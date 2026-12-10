@@ -402,16 +402,14 @@ export default function RecipeCardMainPage({ recipeId }: { recipeId: string }) {
           <div className="flex gap-2">
             <Button
               variant="outline"
-              size="lg"
-              className="flex-1 justify-center bg-background"
+              className="flex-1 h-12 justify-center bg-background font-semibold"
               onClick={() => router.back()}
             >
-              재료 다시 확인하기
+              재료 선택 바꾸기
             </Button>
             <Button
               variant="outline"
-              size="lg"
-              className="flex-1 justify-center bg-background"
+              className="flex-1 h-12 justify-center bg-background font-semibold"
               onClick={() => router.replace("/")}
             >
               다른 레시피 올리기

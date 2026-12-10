@@ -213,15 +213,15 @@ export default function RecipeIngredientPage({ recipeId }: { recipeId: string })
   const isUnresolvable = hasExcludedEssential || hasFailedReplacement || hasUnjudgeable;
 
   if (excluded.length === 0) {
-    ctaLabel = "정리된 레시피 보기";
+    ctaLabel = "재료 그대로 레시피 만들기";
     ctaAction = goBasicRecipe;
   } else if (isUnresolvable) {
     ctaHint = "지금 재료로는 만들기 어려워요.\n레시피를 먼저 정리해 두고, 재료를 준비한 뒤 만들어 보세요.";
-    ctaLabel = "정리된 레시피 보기";
+    ctaLabel = "재료 그대로 레시피 만들기";
     ctaAction = goBasicRecipe;
   } else {
     showDualCta = true;
-    ctaLabel = "내 재료에 맞게 정리하기";
+    ctaLabel = "내 재료에 맞게 레시피 만들기";
     if (hasUnconfirmedReplacement) {
       ctaHint = "대체재가 있는지 확인해 주세요.";
       ctaDisabled = true;
@@ -592,7 +592,7 @@ export default function RecipeIngredientPage({ recipeId }: { recipeId: string })
               disabled={isEditMode}
               onClick={goBasicRecipe}
             >
-              재료 그대로 정리하기
+              재료 그대로 레시피 만들기
             </Button>
           )}
         </div>
