@@ -1,4 +1,4 @@
-import { ExtractionResult, VerdictResult } from "./types";
+import { ExtractionResult, Ingredient, VerdictResult } from "./types";
 
 export const DUMMY_EXTRACTION: ExtractionResult = {
   status: "complete",
@@ -193,13 +193,15 @@ export function getInlineVerdict(
 
 export function getDummyVerdict(
   excludedIds: string[],
-  excludedReplacements: string[] = []
+  excludedReplacements: string[] = [],
+  baseIngredients?: Ingredient[]
 ): VerdictResult {
   const isRetrial = excludedReplacements.length > 0;
+  const sourceIngredients = baseIngredients ?? DUMMY_EXTRACTION.ingredients;
 
   const changes = excludedIds
     .map((id) => {
-      const ing = DUMMY_EXTRACTION.ingredients.find((i) => i.id === id);
+      const ing = sourceIngredients.find((i) => i.id === id);
       if (!ing) return null;
 
       // 재판정: 1차 대체재가 모두 없어요 처리된 경우
@@ -249,11 +251,16 @@ export function getDummyVerdict(
     })
     .filter(Boolean) as VerdictResult["changes"];
 
-  const finalIngredients = DUMMY_EXTRACTION.ingredients
+  const finalIngredients = sourceIngredients
     .filter((ing) => {
       if (!excludedIds.includes(ing.id)) return true;
       const change = changes.find((c) => c.ingredient_id === ing.id);
-      return change?.judgement !== "essential" && change?.judgement !== "optional";
+      // essential: 맞춤 불가이므로 그대로 유지 / optional·uncertain: 생략
+      return (
+        change?.judgement !== "optional" &&
+        change?.judgement !== "uncertain" &&
+        change?.judgement !== "essential"
+      );
     })
     .map((ing) => {
       const change = changes.find((c) => c.ingredient_id === ing.id);
@@ -268,24 +275,47 @@ export function getDummyVerdict(
       return { name: ing.name, amount: ing.amount, category: ing.category, emoji: ing.emoji };
     });
 
-  const finalSteps = DUMMY_EXTRACTION.steps
-    .map((s) => {
-      let step = s;
-      const hamChange = changes.find((c) => c.ingredient_id === "i3");
-      if (hamChange?.judgement === "optional") {
-        if (step.includes("햄")) step = step.replace(" 햄과", "").replace("김치와 햄", "김치");
-      }
-      const papaChange = changes.find((c) => c.ingredient_id === "i7");
-      if (papaChange?.judgement === "optional") {
-        if (step === "대파를 넣고 30초간 볶아 향을 낸다.") return "";
-      }
-      const oilChange = changes.find((c) => c.ingredient_id === "i8");
-      if (oilChange?.judgement === "substitute" && oilChange.replacements[0]?.name) {
-        step = step.replace("식용유", oilChange.replacements[0].name);
-      }
-      return step;
-    })
-    .filter(Boolean);
+  const hamChange = changes.find((c) => c.ingredient_id === "i3");
+  const eggChange = changes.find((c) => c.ingredient_id === "i4");
+  const sesamChange = changes.find((c) => c.ingredient_id === "i5");
+  const soyChange = changes.find((c) => c.ingredient_id === "i6");
+  const papaChange = changes.find((c) => c.ingredient_id === "i7");
+  const oilChange = changes.find((c) => c.ingredient_id === "i8");
+
+  const finalSteps = DUMMY_EXTRACTION.steps.flatMap((s) => {
+    // 단계 전체 제거
+    if (papaChange?.judgement === "optional" && s === "대파를 넣고 30초간 볶아 향을 낸다.") return [];
+    if (eggChange?.judgement === "optional" && s === "달걀 프라이를 올려 완성한다.") return [];
+
+    // 간장+참기름 단계: 원본 텍스트로 판별하여 한번에 처리
+    if (s === "간장을 넣고 볶다가 불을 끄기 직전 참기름을 두른다.") {
+      const soyName =
+        soyChange?.judgement === "substitute" && soyChange.replacements[0]?.name
+          ? soyChange.replacements[0].name
+          : null;
+      const omitSesam = sesamChange?.judgement === "optional";
+      if (soyName && omitSesam) return [`${soyName}으로 간을 맞추며 볶는다.`];
+      if (soyName) return [`${soyName}으로 간을 맞추고 볶다가 불을 끄기 직전 참기름을 두른다.`];
+      if (omitSesam) return ["간장을 넣고 볶는다."];
+      return [s];
+    }
+
+    let step = s;
+
+    // 햄 생략
+    if (hamChange?.judgement === "optional") {
+      step = step.replace("김치와 햄", "김치");
+    }
+
+    // 식용유 대체 (버터이면 열에 맞게 중약불로)
+    if (oilChange?.judgement === "substitute" && oilChange.replacements[0]?.name) {
+      const oilName = oilChange.replacements[0].name;
+      step = step.replace("식용유", oilName);
+      if (oilName === "버터") step = step.replace("중불", "중약불");
+    }
+
+    return [step];
+  });
 
   return {
     changes,

@@ -28,9 +28,12 @@ function RecipeCardDisplay({
   const cookTime = extraction.cook_time;
   const serving = extraction.serving_size;
 
+  // 기본 레시피 기준: 사용자가 편집한 재료(correctedIngredients) → 없으면 원본 extraction
+  const baseIngredients = state.correctedIngredients ?? extraction.ingredients;
+
   const rawIngredients: FinalIngredient[] = showPersonalized
     ? verdict!.final_ingredients
-    : extraction.ingredients.map((i) => ({
+    : baseIngredients.map((i) => ({
         name: i.name,
         amount: i.amount,
         category: i.category,
@@ -49,7 +52,7 @@ function RecipeCardDisplay({
   const changeLabels = showPersonalized
     ? (verdict!.changes ?? [])
         .map((c) => {
-          const ing = extraction.ingredients.find((i) => i.id === c.ingredient_id);
+          const ing = baseIngredients.find((i) => i.id === c.ingredient_id);
           if (!ing) return null;
           if (c.judgement === "substitute" && c.replacements.length > 0) {
             return `${ing.name} → ${c.replacements[0].name}`;

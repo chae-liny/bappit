@@ -41,7 +41,7 @@ export default function RecipeIngredientPage({ recipeId }: { recipeId: string })
     const loaded = loadRecipe(recipeId);
     if (!loaded) { router.replace("/"); return; }
     setState(loaded);
-    setIngredients(loaded.extraction.ingredients);
+    setIngredients(loaded.correctedIngredients ?? loaded.extraction.ingredients);
     setExcluded(loaded.excluded ?? []);
     setReplacementStatus(loaded.replacementStatus ?? {});
     trackEvent("Ingredient Review Viewed", {
@@ -93,6 +93,11 @@ export default function RecipeIngredientPage({ recipeId }: { recipeId: string })
         : i
     );
     setIngredients(updated);
+    if (nameChanged) {
+      // 이름이 바뀌면 이전 판정·대체재 상태 무효화
+      setExcluded((prev) => prev.filter((id) => id !== editingId));
+      clearReplacementStatusFor(editingId);
+    }
     setEditingId(null);
     trackEvent("Ingredients Edited", { edit_type: "modify", recipe_id: recipeId });
   }
@@ -152,66 +157,93 @@ export default function RecipeIngredientPage({ recipeId }: { recipeId: string })
     (i) => excluded.includes(i.id) && i.importance === "essential"
   );
 
-  const hasPendingConfirmation = ingredients
-    .filter((i) => excluded.includes(i.id) && i.importance !== "essential")
-    .some((i) => {
-      const v = getInlineVerdict(i.id);
-      if (!v || v.judgement !== "substitute") return false;
+  // 비필수 제외 재료 중 미해결 여부를 세분화하여 추적
+  let hasUnconfirmedReplacement = false;
+  let hasFailedReplacement = false;   // uncertain 또는 대체재 없음
+  let hasUnjudgeable = false;         // 더미 판정 불가 (커스텀 재료 등)
+
+  for (const ing of ingredients.filter(
+    (i) => excluded.includes(i.id) && i.importance !== "essential"
+  )) {
+    const v = getInlineVerdict(ing.id);
+    if (!v) { hasUnjudgeable = true; continue; }
+    if (v.judgement === "optional") continue;
+    if (v.judgement === "uncertain") { hasFailedReplacement = true; continue; }
+    if (v.judgement === "substitute") {
       const sub = v.replacements[0];
-      if (!sub) return false;
+      if (!sub) { hasFailedReplacement = true; continue; }
       const rStatus = replacementStatus[sub.name];
-      if (!rStatus || rStatus === "unconfirmed") return true;
-      if (rStatus === "dont_have") {
-        const retrial = getInlineVerdict(i.id, [sub.name]);
-        if (!retrial || retrial.judgement !== "substitute") return false;
+      if (!rStatus || rStatus === "unconfirmed") { hasUnconfirmedReplacement = true; continue; }
+      if (rStatus === "have") continue;
+      // dont_have → 재판정
+      const retrial = getInlineVerdict(ing.id, [sub.name]);
+      if (!retrial || retrial.judgement === "uncertain") { hasFailedReplacement = true; continue; }
+      if (retrial.judgement === "optional") continue;
+      if (retrial.judgement === "substitute") {
         const newSub = retrial.replacements[0];
-        if (!newSub) return false;
-        return !replacementStatus[newSub.name] || replacementStatus[newSub.name] === "unconfirmed";
+        if (!newSub) { hasFailedReplacement = true; continue; }
+        const newRStatus = replacementStatus[newSub.name];
+        if (!newRStatus || newRStatus === "unconfirmed") { hasUnconfirmedReplacement = true; continue; }
+        if (newRStatus === "have") continue;
+        hasFailedReplacement = true; // 재판정 대체재도 없음
       }
-      return false;
-    });
+    }
+  }
+
+  const hasUnresolvedIngredient =
+    hasUnconfirmedReplacement || hasFailedReplacement || hasUnjudgeable;
 
   let ctaHint: string | null = null;
   let ctaLabel = "";
   let ctaDisabled = false;
   let ctaAction: (() => void) | null = null;
-  let showBasicRecipeBtn = false;
+  const showBasicRecipeBtn = excluded.length > 0;
 
   if (excluded.length === 0) {
-    ctaLabel = "이대로 만들기";
-    ctaAction = goOriginal;
+    ctaLabel = "기본 레시피 보기";
+    ctaAction = goBasicRecipe;
   } else if (hasExcludedEssential) {
     ctaHint = "지금은 재료가 부족해요. 나중에 만들 수 있도록 기본 레시피를 저장해 보세요.";
     ctaLabel = "레시피에 반영하기";
     ctaDisabled = true;
-    showBasicRecipeBtn = true;
-  } else if (hasPendingConfirmation) {
+  } else if (hasFailedReplacement || hasUnjudgeable) {
+    ctaHint = "대체할 방법을 찾지 못한 재료가 있어요. 맞춤 레시피를 만들 수 없어요.";
+    ctaLabel = "레시피에 반영하기";
+    ctaDisabled = true;
+  } else if (hasUnconfirmedReplacement) {
     ctaHint = "대체재가 있는지 확인해 주세요.";
     ctaLabel = "레시피에 반영하기";
     ctaDisabled = true;
-    showBasicRecipeBtn = true;
   } else {
     ctaLabel = "레시피에 반영하기";
     ctaAction = goPersonalized;
-    showBasicRecipeBtn = true;
   }
 
   // ── 이동 ──
 
-  function goOriginal() {
-    persist({ excluded: [], verdict: undefined, verdictId: undefined, replacementStatus: {} });
-    trackEvent("Original Recipe Confirmed", { recipe_id: recipeId });
+  function goBasicRecipe() {
+    persist({
+      excluded,
+      replacementStatus,
+      correctedIngredients: ingredients,
+      verdict: undefined,
+      verdictId: undefined,
+    });
+    trackEvent("Basic Recipe Saved", { recipe_id: recipeId, excluded_count: excluded.length });
     router.push(`/recipe/${recipeId}/card`);
   }
 
   function goPersonalized() {
+    // 방어 코드: UI 비활성화를 우회한 호출 차단
+    if (hasExcludedEssential || hasUnresolvedIngredient) return;
+
     const excludedReplacements = Object.entries(replacementStatus)
       .filter(([, s]) => s === "dont_have")
       .map(([name]) => name);
 
-    const verdict = getDummyVerdict(excluded, excludedReplacements);
+    const verdict = getDummyVerdict(excluded, excludedReplacements, ingredients);
     const verdictId = crypto.randomUUID();
-    persist({ excluded, verdict, verdictId, replacementStatus });
+    persist({ excluded, verdict, verdictId, replacementStatus, correctedIngredients: ingredients });
 
     const substituted = verdict.changes.filter((c) => c.judgement === "substitute").length;
     const omitted = verdict.changes.filter((c) => c.judgement === "optional").length;
@@ -220,15 +252,6 @@ export default function RecipeIngredientPage({ recipeId }: { recipeId: string })
       substituted_count: substituted,
       omitted_count: omitted,
       recipe_id: recipeId,
-    });
-    router.push(`/recipe/${recipeId}/card`);
-  }
-
-  function goBasicRecipe() {
-    persist({ excluded, replacementStatus, verdict: undefined, verdictId: undefined });
-    trackEvent("Basic Recipe Saved", {
-      recipe_id: recipeId,
-      excluded_count: excluded.length,
     });
     router.push(`/recipe/${recipeId}/card`);
   }
@@ -243,7 +266,6 @@ export default function RecipeIngredientPage({ recipeId }: { recipeId: string })
     );
   }
 
-  const hasEssentialIngredients = ingredients.some((i) => i.importance === "essential");
   const steps = state.extraction.steps;
 
   return (
@@ -299,24 +321,17 @@ export default function RecipeIngredientPage({ recipeId }: { recipeId: string })
           </div>
 
           {/* 안내 문구 */}
-          <div>
+          <div className="!mt-4 mb-4">
             <h2 className="type-heading-1 text-foreground">
               집에 없거나<br />먹지 않는 재료만 눌러주세요.
             </h2>
             <p className="mt-1.5 type-body-1 text-muted-foreground">
-              선택한 재료의 대체, 생략 방법을 찾아드려요.
+              없는 재료를 선택하면 대체·생략 방법을 찾아드려요.
             </p>
           </div>
 
-          {/* 필수 재료 안내 */}
-          {hasEssentialIngredients && (
-            <p className="type-caption text-muted-foreground">
-              필수 재료는 요리를 만드는 데 꼭 필요해요.
-            </p>
-          )}
-
           {/* 재료 목록 */}
-          <div>
+          <div className="!mt-4">
             <div className="flex items-center justify-end mb-2">
               <button
                 onClick={toggleEditMode}

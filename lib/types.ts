@@ -75,6 +75,7 @@ export interface RecipeState {
   imageDataUrl?: string;
   extraction: ExtractionResult;
   excluded: string[];
+  correctedIngredients?: Ingredient[]; // 사용자가 편집·확정한 재료 목록 (기본 레시피의 기준)
   verdict?: VerdictResult;
   verdictId?: string;
   replacementStatus: Record<string, ReplacementStatus>;
