@@ -1,0 +1,70 @@
+import type { Meta, StoryObj } from "@storybook/nextjs-vite";
+import { Badge } from "./badge";
+
+const meta: Meta<typeof Badge> = {
+  title: "UI/Badge",
+  component: Badge,
+  tags: ["autodocs"],
+  argTypes: {
+    variant: {
+      control: "select",
+      options: [
+        "default", "secondary", "destructive", "outline", "ghost", "link",
+        "essential", "substitute", "optional", "uncertain",
+      ],
+    },
+  },
+  args: { children: "뱃지", variant: "default" },
+};
+
+export default meta;
+type Story = StoryObj<typeof Badge>;
+
+// ── Brand Variants ──────────────────────────────────
+export const Default: Story = {};
+
+export const Secondary: Story = {
+  args: { variant: "secondary", children: "Secondary" },
+};
+
+export const Destructive: Story = {
+  args: { variant: "destructive", children: "삭제됨" },
+};
+
+export const Outline: Story = {
+  args: { variant: "outline", children: "Outline" },
+};
+
+// ── Verdict Variants (Semantic) ──────────────────────────────────
+export const Essential: Story = {
+  name: "Verdict / Essential",
+  args: { variant: "essential", children: "못 먹어요" },
+};
+
+export const Substitute: Story = {
+  name: "Verdict / Substitute",
+  args: { variant: "substitute", children: "대체 가능" },
+};
+
+export const Optional: Story = {
+  name: "Verdict / Optional",
+  args: { variant: "optional", children: "생략 가능" },
+};
+
+export const Uncertain: Story = {
+  name: "Verdict / Uncertain",
+  args: { variant: "uncertain", children: "불확실" },
+};
+
+// ── All Verdict Badges ──────────────────────────────────
+export const AllVerdicts: Story = {
+  name: "Verdict / All",
+  render: () => (
+    <div className="flex flex-wrap gap-2 p-4">
+      <Badge variant="essential">못 먹어요</Badge>
+      <Badge variant="substitute">대체 가능</Badge>
+      <Badge variant="optional">생략 가능</Badge>
+      <Badge variant="uncertain">불확실</Badge>
+    </div>
+  ),
+};

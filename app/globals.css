@@ -1,0 +1,241 @@
+@import "tailwindcss";
+@import "shadcn/tailwind.css";
+@import "tw-animate-css";
+
+/* Pretendard Variable — fallback for Storybook / non-Next.js contexts.
+   Next.js (next/font/local) overrides --font-sans via inline style on <html>,
+   so this @font-face is effectively unused in the deployed app (no extra download). */
+@font-face {
+  font-family: "Pretendard Variable";
+  src: url("/fonts/PretendardVariable.woff2") format("woff2");
+  font-weight: 100 900;
+  font-display: swap;
+}
+
+@custom-variant dark (&:is(.dark *));
+
+/* ═══════════════════════════════════════════════════════════════════
+ * DESIGN.md → shadcn token mapping
+ *
+ *  DESIGN.md token          shadcn variable(s)
+ *  ─────────────────────────────────────────────────────────────────
+ *  --ds-primary           → --primary
+ *                           --secondary-foreground
+ *                           --accent-foreground
+ *  --ds-primary-fg        → --primary-foreground
+ *  --ds-foreground        → --foreground
+ *                           --card-foreground
+ *                           --popover-foreground
+ *  --ds-background        → --background
+ *  --ds-muted             → --muted
+ *                           --secondary
+ *                           --accent
+ *  --ds-muted-foreground  → --muted-foreground
+ *  --ds-danger            → --destructive        ← 이름 다름
+ *  --ds-danger-fg         → --destructive-foreground ← 이름 다름
+ *
+ *  매핑 없음 (shadcn 전용): --card --popover --border --input
+ *                           --ring --chart-* --sidebar-*
+ * ═══════════════════════════════════════════════════════════════════ */
+
+@theme inline {
+  /* ── shadcn → Tailwind utility bridge ── */
+  --color-background:              var(--background);
+  --color-foreground:              var(--foreground);
+  --color-card:                    var(--card);
+  --color-card-foreground:         var(--card-foreground);
+  --color-popover:                 var(--popover);
+  --color-popover-foreground:      var(--popover-foreground);
+  --color-primary:                 var(--primary);
+  --color-primary-foreground:      var(--primary-foreground);
+  --color-secondary:               var(--secondary);
+  --color-secondary-foreground:    var(--secondary-foreground);
+  --color-muted:                   var(--muted);
+  --color-muted-foreground:        var(--muted-foreground);
+  --color-subtle-foreground:       var(--subtle-foreground);
+  --color-accent:                  var(--accent);
+  --color-accent-foreground:       var(--accent-foreground);
+  --color-destructive:             var(--destructive);
+  --color-destructive-foreground:  var(--destructive-foreground);
+  --color-border:                  var(--border);
+  --color-input:                   var(--input);
+  --color-ring:                    var(--ring);
+  --color-chart-1:                 var(--chart-1);
+  --color-chart-2:                 var(--chart-2);
+  --color-chart-3:                 var(--chart-3);
+  --color-chart-4:                 var(--chart-4);
+  --color-chart-5:                 var(--chart-5);
+  --color-sidebar:                 var(--sidebar);
+  --color-sidebar-foreground:      var(--sidebar-foreground);
+  --color-sidebar-primary:         var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent:          var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border:          var(--sidebar-border);
+  --color-sidebar-ring:            var(--sidebar-ring);
+
+  /* ── Radius (DESIGN.md) ── */
+  --radius-none: 0px;
+  --radius-xs:   4px;
+  --radius-sm:   8px;
+  --radius-md:   12px;
+  --radius-lg:   16px;
+  --radius-xl:   24px;
+  --radius-full: 9999px;
+
+  /* ── Spacing extras (DESIGN.md) ── */
+  --spacing-page-x:      20px;  /* px-page-x, mx-page-x … */
+  --spacing-bottom-bar:  72px;  /* h-bottom-bar, pb-bottom-bar … */
+  --spacing-content-max: 448px; /* max-w-content-max */
+
+  /* ── Font ── */
+  /* Next.js injects --font-sans via next/font; this default kicks in for Storybook */
+  --font-sans:    "Pretendard Variable", system-ui, -apple-system, BlinkMacSystemFont,
+                  "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif;
+  --font-heading: var(--font-sans);
+}
+
+/* ── Typography Scale (DESIGN.md) ── */
+@utility type-heading-1 {
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 2rem;
+  letter-spacing: -0.02em;
+}
+@utility type-heading-2 {
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 1.75rem;
+  letter-spacing: -0.01em;
+}
+@utility type-heading-3 {
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.5rem;
+  letter-spacing: -0.01em;
+}
+@utility type-body-1 {
+  font-size: 16px;
+  font-weight: 400;
+  line-height: 1.5rem;
+  letter-spacing: -0.01em;
+}
+@utility type-body-2 {
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 1.25rem;
+  letter-spacing: -0.01em;
+}
+@utility type-label {
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.25rem;
+  letter-spacing: -0.01em;
+}
+@utility type-caption {
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 1.125rem;
+  letter-spacing: 0em;
+}
+@utility type-caption-strong {
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.125rem;
+  letter-spacing: 0em;
+}
+
+@layer base {
+  :root {
+    /* ── DESIGN.md Color Tokens (source of truth) ── */
+    --ds-primary:             oklch(0.216 0.006 56.043);
+    --ds-primary-fg:          oklch(0.985 0.001 106.423);
+    --ds-foreground:          oklch(0.147 0.004 49.25);
+    --ds-background:          oklch(1 0 0);
+    --ds-muted:               oklch(0.97 0.001 106.424);
+    --ds-muted-foreground:    oklch(0.553 0.013 58.071);
+    --ds-subtle-foreground:   oklch(0.65 0.012 58.0);  /* 비활성 UI 요소 전용 */
+    --ds-danger:              oklch(0.577 0.245 27.325);
+    --ds-danger-fg:           oklch(0.985 0.001 106.423);
+
+    /* ── shadcn Variables → DESIGN.md tokens ── */
+    --background:              var(--ds-background);
+    --foreground:              var(--ds-foreground);
+    --card:                    var(--ds-background);
+    --card-foreground:         var(--ds-foreground);
+    --popover:                 var(--ds-background);
+    --popover-foreground:      var(--ds-foreground);
+    --primary:                 var(--ds-primary);
+    --primary-foreground:      var(--ds-primary-fg);
+    --secondary:               var(--ds-muted);
+    --secondary-foreground:    var(--ds-primary);
+    --muted:                   var(--ds-muted);
+    --muted-foreground:        var(--ds-muted-foreground);
+    --subtle-foreground:       var(--ds-subtle-foreground);
+    --accent:                  var(--ds-muted);
+    --accent-foreground:       var(--ds-primary);
+    --destructive:             var(--ds-danger);       /* DESIGN.md: danger */
+    --destructive-foreground:  var(--ds-danger-fg);   /* DESIGN.md: danger-fg */
+
+    /* ── shadcn-only (no DESIGN.md equivalent) ── */
+    --border:   oklch(0.923 0.003 48.717);
+    --input:    oklch(0.923 0.003 48.717);
+    --ring:     oklch(0.709 0.01 56.259);
+    --chart-1:  oklch(0.869 0.005 56.366);
+    --chart-2:  oklch(0.553 0.013 58.071);
+    --chart-3:  oklch(0.444 0.011 73.639);
+    --chart-4:  oklch(0.374 0.01 67.558);
+    --chart-5:  oklch(0.268 0.007 34.298);
+    --radius:   1rem;
+    --sidebar:                       oklch(0.985 0.001 106.423);
+    --sidebar-foreground:            var(--ds-foreground);
+    --sidebar-primary:               var(--ds-primary);
+    --sidebar-primary-foreground:    var(--ds-primary-fg);
+    --sidebar-accent:                var(--ds-muted);
+    --sidebar-accent-foreground:     var(--ds-primary);
+    --sidebar-border:                oklch(0.923 0.003 48.717);
+    --sidebar-ring:                  oklch(0.709 0.01 56.259);
+  }
+
+  .dark {
+    /* ── DESIGN.md 토큰 dark 값 재정의 → 연결된 shadcn 변수 자동 반영 ── */
+    --ds-primary:          oklch(0.923 0.003 48.717);
+    --ds-primary-fg:       oklch(0.216 0.006 56.043);
+    --ds-foreground:       oklch(0.985 0.001 106.423);
+    --ds-background:       oklch(0.147 0.004 49.25);
+    --ds-muted:            oklch(0.268 0.007 34.298);
+    --ds-muted-foreground:    oklch(0.709 0.01 56.259);
+    --ds-subtle-foreground:   oklch(0.55 0.009 56.0);
+    --ds-danger:              oklch(0.704 0.191 22.216);
+    --ds-danger-fg:        oklch(0.985 0.001 106.423);
+
+    /* ── shadcn-only dark overrides ── */
+    --card:     oklch(0.216 0.006 56.043);
+    --popover:  oklch(0.216 0.006 56.043);
+    --border:   oklch(1 0 0 / 10%);
+    --input:    oklch(1 0 0 / 15%);
+    --ring:     oklch(0.553 0.013 58.071);
+    --chart-1:  oklch(0.869 0.005 56.366);
+    --chart-2:  oklch(0.553 0.013 58.071);
+    --chart-3:  oklch(0.444 0.011 73.639);
+    --chart-4:  oklch(0.374 0.01 67.558);
+    --chart-5:  oklch(0.268 0.007 34.298);
+    --sidebar:                    oklch(0.216 0.006 56.043);
+    --sidebar-primary:            oklch(0.488 0.243 264.376);
+    --sidebar-border:             oklch(1 0 0 / 10%);
+    --sidebar-ring:               oklch(0.553 0.013 58.071);
+  }
+
+  * {
+    border-color: var(--border);
+  }
+
+  body {
+    background-color: var(--background);
+    color: var(--foreground);
+    font-family: var(--font-sans), -apple-system, BlinkMacSystemFont,
+      "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -webkit-tap-highlight-color: transparent;
+  }
+}

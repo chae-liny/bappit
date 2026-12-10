@@ -1,0 +1,252 @@
+"use client";
+
+import { useEffect, useRef, useState, useCallback } from "react";
+import { useRouter } from "next/navigation";
+import { ChevronLeft, ChevronRight } from "lucide-react";
+import { toast } from "sonner";
+import { getPendingUpload, clearPendingUpload } from "@/lib/pending-upload";
+import { saveRecipe } from "@/lib/recipe-store";
+import { trackEvent } from "@/lib/amplitude";
+import { cn } from "@/lib/utils";
+
+const TOAST_ID = "analyzing";
+const LOADING_TEXTS = [
+  "레시피를 읽고 있어요.",
+  "재료와 조리 방법을 정리하고 있어요.",
+  "레시피를 준비하고 있어요.",
+];
+const TEXT_INTERVAL_MS = 3000;
+
+async function compressImage(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    const url = URL.createObjectURL(file);
+    img.onload = () => {
+      const MAX = 1200;
+      const scale = Math.min(1, MAX / Math.max(img.width, img.height));
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.round(img.width * scale);
+      canvas.height = Math.round(img.height * scale);
+      const ctx = canvas.getContext("2d");
+      if (!ctx) { URL.revokeObjectURL(url); reject(new Error("canvas")); return; }
+      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+      URL.revokeObjectURL(url);
+      resolve(canvas.toDataURL("image/jpeg", 0.75));
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error("load")); };
+    img.src = url;
+  });
+}
+
+export default function AnalyzingPage({ recipeId }: { recipeId: string }) {
+  const router = useRouter();
+  const pending = getPendingUpload();
+  const abortRef = useRef<AbortController | null>(null);
+  const analysisStarted = useRef(false);
+  const touchStartX = useRef(0);
+
+  const previewUrls = pending?.previewUrls ?? [];
+  const files = pending?.files ?? [];
+  const inputType = pending?.inputType ?? "image";
+
+  const [slideIdx, setSlideIdx] = useState(0);
+  const [hasError, setHasError] = useState(false);
+
+  // Show initial loading toast and cycle message every 3s
+  useEffect(() => {
+    toast.loading(LOADING_TEXTS[0], { id: TOAST_ID });
+    return () => { toast.dismiss(TOAST_ID); };
+  }, []);
+
+  useEffect(() => {
+    if (hasError) return;
+    let idx = 0;
+    const id = setInterval(() => {
+      idx = (idx + 1) % LOADING_TEXTS.length;
+      toast.loading(LOADING_TEXTS[idx], { id: TOAST_ID });
+    }, TEXT_INTERVAL_MS);
+    return () => clearInterval(id);
+  }, [hasError]);
+
+  const handleRetry = useCallback(() => {
+    setHasError(false);
+    analysisStarted.current = false;
+    toast.loading(LOADING_TEXTS[0], { id: TOAST_ID });
+  }, []);
+
+  const handleGoHome = useCallback(() => {
+    toast.dismiss(TOAST_ID);
+    clearPendingUpload();
+    router.replace("/");
+  }, [router]);
+
+  const runAnalysis = useCallback(async () => {
+    if (analysisStarted.current) return;
+    analysisStarted.current = true;
+
+    const ctrl = new AbortController();
+    abortRef.current = ctrl;
+
+    try {
+      let imageDataUrl: string | undefined;
+      if (inputType === "image" && files.length > 0) {
+        imageDataUrl = await compressImage(files[0]);
+      }
+
+      const formData = new FormData();
+      if (inputType === "image" && files.length > 0) {
+        formData.append("image", files[0]);
+      } else if (inputType === "text" && pending?.text) {
+        formData.append("text", pending.text);
+      }
+      formData.append("recipeId", recipeId);
+
+      const res = await fetch("/api/extract", {
+        method: "POST",
+        body: formData,
+        signal: ctrl.signal,
+      });
+      if (!res.ok) throw new Error("extraction_failed");
+
+      const extraction = await res.json();
+
+      trackEvent("Recipe Extracted", {
+        success: true,
+        status: extraction.status,
+        ingredient_count: extraction.ingredients?.length ?? 0,
+        recipe_id: recipeId,
+      });
+
+      saveRecipe({ recipeId, imageDataUrl, extraction, excluded: [], replacementStatus: {} });
+      clearPendingUpload();
+      router.replace(`/recipe/${recipeId}`);
+    } catch (err) {
+      if ((err as Error)?.name === "AbortError") return;
+      analysisStarted.current = false;
+      setHasError(true);
+      toast.error("레시피를 불러오지 못했어요.", {
+        id: TOAST_ID,
+        duration: Infinity,
+        action: {
+          label: "다시 시도",
+          onClick: () => {
+            handleRetry();
+            // runAnalysis is called after hasError resets via useEffect
+            setTimeout(() => {
+              analysisStarted.current = false;
+              runAnalysis();
+            }, 0);
+          },
+        },
+        cancel: { label: "홈으로", onClick: handleGoHome },
+      });
+      trackEvent("Recipe Extracted", {
+        success: false,
+        recipe_id: recipeId,
+        fail_reason: (err as Error)?.message ?? "unknown",
+      });
+    }
+  }, [recipeId, files, inputType, pending, router, handleRetry, handleGoHome]);
+
+  useEffect(() => {
+    if (!pending) { router.replace("/"); return; }
+    runAnalysis();
+    return () => {
+      abortRef.current?.abort();
+      analysisStarted.current = false;
+    };
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  function prevSlide() { setSlideIdx((i) => Math.max(0, i - 1)); }
+  function nextSlide() { setSlideIdx((i) => Math.min(previewUrls.length - 1, i + 1)); }
+
+  function handleTouchStart(e: React.TouchEvent) {
+    touchStartX.current = e.touches[0].clientX;
+  }
+  function handleTouchEnd(e: React.TouchEvent) {
+    const diff = touchStartX.current - e.changedTouches[0].clientX;
+    if (Math.abs(diff) > 50) {
+      if (diff > 0) nextSlide();
+      else prevSlide();
+    }
+  }
+
+  const hasImages = previewUrls.length > 0;
+  const isMulti = previewUrls.length > 1;
+
+  return (
+    <div className="fixed inset-0 bg-black">
+      {hasImages ? (
+        <div
+          className="w-full h-full relative overflow-hidden select-none"
+          onTouchStart={handleTouchStart}
+          onTouchEnd={handleTouchEnd}
+        >
+          {previewUrls.map((url, i) => (
+            <div
+              key={i}
+              className={cn(
+                "absolute inset-0 flex items-center justify-center transition-opacity duration-200",
+                i === slideIdx ? "opacity-100" : "opacity-0 pointer-events-none"
+              )}
+            >
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={url}
+                alt={`레시피 이미지 ${i + 1}`}
+                className="max-w-full max-h-full object-contain"
+                draggable={false}
+              />
+            </div>
+          ))}
+
+          {isMulti && slideIdx > 0 && (
+            <button
+              onClick={prevSlide}
+              className="absolute left-3 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-black/50 flex items-center justify-center text-white z-10"
+              aria-label="이전 이미지"
+            >
+              <ChevronLeft className="w-5 h-5" />
+            </button>
+          )}
+          {isMulti && slideIdx < previewUrls.length - 1 && (
+            <button
+              onClick={nextSlide}
+              className="absolute right-3 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-black/50 flex items-center justify-center text-white z-10"
+              aria-label="다음 이미지"
+            >
+              <ChevronRight className="w-5 h-5" />
+            </button>
+          )}
+
+          {isMulti && (
+            <div className="absolute top-4 right-4 px-2.5 py-1 rounded-full bg-black/50 text-white text-xs font-medium z-10">
+              {slideIdx + 1} / {previewUrls.length}
+            </div>
+          )}
+
+          {isMulti && (
+            <div className="absolute bottom-16 left-0 right-0 flex items-center justify-center gap-1.5 z-10">
+              {previewUrls.map((_, i) => (
+                <div
+                  key={i}
+                  className={cn(
+                    "rounded-full transition-all duration-200",
+                    i === slideIdx ? "w-5 h-1.5 bg-white" : "w-1.5 h-1.5 bg-white/50"
+                  )}
+                />
+              ))}
+            </div>
+          )}
+        </div>
+      ) : (
+        /* Text mode: spinner only when not in error */
+        <div className="w-full h-full flex items-center justify-center">
+          {!hasError && (
+            <div className="w-10 h-10 border-2 border-white/20 border-t-white rounded-full animate-spin" />
+          )}
+        </div>
+      )}
+    </div>
+  );
+}

@@ -1,0 +1,389 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
+import { ChevronLeft, Download, RotateCcw, PlusCircle, Sparkles } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { loadRecipe } from "@/lib/recipe-store";
+import { FinalIngredient, RecipeState } from "@/lib/types";
+import { trackEvent } from "@/lib/amplitude";
+import { cn } from "@/lib/utils";
+
+// ─── Recipe card display (also the PNG export target) ────────────────────────
+
+function RecipeCardDisplay({
+  state,
+  exportRef,
+}: {
+  state: RecipeState;
+  exportRef?: React.RefObject<HTMLDivElement>;
+}) {
+  const { extraction, verdict } = state;
+  const isPersonalized = !!verdict;
+
+  const title = extraction.title ?? "나만의 레시피";
+  const dishEmoji = extraction.emoji ?? "🍽️";
+  const intro = extraction.intro;
+  const cookTime = extraction.cook_time;
+  const serving = extraction.serving_size;
+  const cookingMethod = extraction.cooking_method;
+
+  const rawIngredients: FinalIngredient[] = isPersonalized
+    ? verdict!.final_ingredients
+    : extraction.ingredients.map((i) => ({
+        name: i.name,
+        amount: i.amount,
+        category: i.category,
+        emoji: i.emoji,
+      }));
+
+  const mainIngredients = rawIngredients.filter((i) => !i.category || i.category === "main");
+  const seasoningIngredients = rawIngredients.filter(
+    (i) => i.category === "seasoning" || i.category === "other"
+  );
+  const hasGroups = mainIngredients.length > 0 && seasoningIngredients.length > 0;
+
+  const steps = isPersonalized ? verdict!.final_steps : extraction.steps;
+  const tips = isPersonalized ? verdict!.tips : extraction.source_tips;
+
+  const changeLabels = isPersonalized
+    ? (verdict!.changes ?? [])
+        .map((c) => {
+          const ing = extraction.ingredients.find((i) => i.id === c.ingredient_id);
+          if (!ing) return null;
+          if (c.judgement === "substitute" && c.replacements.length > 0) {
+            return `${ing.name} → ${c.replacements[0].name}`;
+          }
+          if (c.judgement === "optional") return `${ing.name} 생략`;
+          return null;
+        })
+        .filter(Boolean) as string[]
+    : [];
+
+  const hasMemo = tips.length > 0 || changeLabels.length > 0;
+
+  const IngredientCard = ({ ing }: { ing: FinalIngredient }) => (
+    <div className="rounded-lg p-3 flex items-center gap-3" style={{ backgroundColor: "#FAFAF9" }}>
+      {ing.emoji && <span className="text-xl leading-none shrink-0">{ing.emoji}</span>}
+      <div className="min-w-0">
+        <p className="type-heading-3 text-gray-900 leading-snug truncate">{ing.name}</p>
+        {ing.amount && (
+          <p className="type-body-2 tabular-nums" style={{ color: "#726558" }}>{ing.amount}</p>
+        )}
+      </div>
+    </div>
+  );
+
+  return (
+    <div
+      ref={exportRef as React.RefObject<HTMLDivElement>}
+      className="rounded-xl overflow-hidden shadow-sm"
+      style={{
+        backgroundColor: "#FFFFFF",
+        fontFamily:
+          "var(--font-sans), 'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Noto Sans KR', 'Malgun Gothic', sans-serif",
+      }}
+    >
+      {/* 01. 요리 소개 */}
+      <div className="p-6" style={{ borderBottom: "1px solid #E8E4DF" }}>
+        <div className="flex items-center gap-4">
+          <span className="text-5xl leading-none shrink-0">{dishEmoji}</span>
+          <div className="min-w-0">
+            <h2 className="type-heading-1 text-gray-900">{title}</h2>
+            {(cookTime || serving) && (
+              <div className="flex flex-wrap gap-2 mt-2">
+                {cookTime && (
+                  <span
+                    className="type-caption-strong px-2.5 py-1 rounded-full"
+                    style={{ backgroundColor: "#EDEAE7", color: "#363028" }}
+                  >
+                    ⏱ {cookTime}
+                  </span>
+                )}
+                {serving && (
+                  <span
+                    className="type-caption-strong px-2.5 py-1 rounded-full"
+                    style={{ backgroundColor: "#EDEAE7", color: "#363028" }}
+                  >
+                    👤 {serving}
+                  </span>
+                )}
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+
+      {/* 02. 재료 준비 */}
+      <div className="px-6 py-5" style={{ borderBottom: "1px solid #E8E4DF" }}>
+        <p
+          className="type-caption-strong tracking-widest uppercase mb-4"
+          style={{ color: "#363028" }}
+        >
+          재료
+        </p>
+        {hasGroups ? (
+          <div className="space-y-4">
+            <div>
+              <div className="grid grid-cols-2 gap-2">
+                {mainIngredients.map((ing, i) => (
+                  <IngredientCard key={i} ing={ing} />
+                ))}
+              </div>
+            </div>
+            <div>
+              <div className="divide-y" style={{ borderColor: "#E8E4DF" }}>
+                {seasoningIngredients.map((ing, i) => (
+                  <div key={i} className="flex items-center justify-between gap-3 py-2.5">
+                    <div className="flex items-center gap-2 min-w-0">
+                      {ing.emoji && <span className="text-base shrink-0">{ing.emoji}</span>}
+                      <span className="type-heading-3 text-gray-900">{ing.name}</span>
+                    </div>
+                    {ing.amount && (
+                      <span className="type-body-2 shrink-0 tabular-nums" style={{ color: "#726558" }}>{ing.amount}</span>
+                    )}
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        ) : (
+          <div className="grid grid-cols-2 gap-2">
+            {rawIngredients.map((ing, i) => <IngredientCard key={i} ing={ing} />)}
+          </div>
+        )}
+      </div>
+
+      {/* 03. 조리 순서 */}
+      <div className="px-6 py-5" style={{ borderBottom: "1px solid #E8E4DF" }}>
+        <p
+          className="type-caption-strong tracking-widest uppercase mb-4"
+          style={{ color: "#363028" }}
+        >
+          조리 순서
+        </p>
+        <ol className="space-y-4">
+          {steps.map((step, i) => (
+            <li key={i} className="flex gap-4 items-start">
+              <span
+                className="shrink-0 font-black leading-none w-7 text-right"
+                style={{ color: "#363028", fontSize: "22px", fontVariantNumeric: "tabular-nums" }}
+              >
+                {i + 1}
+              </span>
+              <span className="type-body-2 text-gray-700 pt-0.5">{step}</span>
+            </li>
+          ))}
+        </ol>
+      </div>
+
+      {/* 04. 요리 메모 */}
+      {hasMemo && (
+        <div className="px-6 py-5" style={{ borderBottom: "1px solid #E8E4DF" }}>
+          <div className="rounded-lg p-4" style={{ backgroundColor: "#EDEAE7" }}>
+            <p className="type-caption-strong mb-2" style={{ color: "#363028" }}>
+              💡 요리 메모
+            </p>
+            {tips.map((tip, i) => (
+              <p key={i} className="type-caption" style={{ color: "#585046" }}>
+                · {tip}
+              </p>
+            ))}
+            {changeLabels.map((label, i) => (
+              <p key={`c${i}`} className="type-caption mt-1" style={{ color: "#585046" }}>
+                📝 {label}
+              </p>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* 05. 하단 정보 */}
+      <div className="px-6 py-4 flex items-center justify-between">
+        {extraction.source ? (
+          <p className="type-caption text-gray-400 truncate pr-4">
+            출처 {extraction.source}
+          </p>
+        ) : (
+          <span />
+        )}
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src="/bappit.svg" alt="bappit" width={58} height={14} className="shrink-0" />
+      </div>
+    </div>
+  );
+}
+
+// ─── Main page ────────────────────────────────────────────────────────────────
+
+export default function RecipeCardMainPage({ recipeId }: { recipeId: string }) {
+  const router = useRouter();
+  const cardRef = useRef<HTMLDivElement>(null);
+  const [state, setState] = useState<RecipeState | null>(null);
+  const [isExporting, setIsExporting] = useState(false);
+  const [exportError, setExportError] = useState<string | null>(null);
+
+  const isPersonalized = !!state?.verdict;
+
+  useEffect(() => {
+    const loaded = loadRecipe(recipeId);
+    if (!loaded) {
+      router.replace("/");
+      return;
+    }
+    setState(loaded);
+    trackEvent("Recipe Card Viewed", {
+      recipe_id: recipeId,
+      recipe_type: loaded.verdict ? "personalized" : "original",
+    });
+  }, [recipeId, router]);
+
+  async function handleExport() {
+    if (!cardRef.current || isExporting) return;
+    setIsExporting(true);
+    setExportError(null);
+    try {
+      const html2canvas = (await import("html2canvas")).default;
+      const canvas = await html2canvas(cardRef.current, {
+        scale: 2.5,
+        useCORS: true,
+        backgroundColor: "#FFFFFF",
+        logging: false,
+      });
+
+      const dataUrl = canvas.toDataURL("image/png");
+      const title = state?.extraction.title ?? "recipe";
+      const filename = `${title.replace(/\s+/g, "_")}_레시피.png`;
+      const recipeType = isPersonalized ? "personalized" : "original";
+
+      if (navigator.share) {
+        try {
+          const blob = await (await fetch(dataUrl)).blob();
+          const file = new File([blob], filename, { type: "image/png" });
+          if (navigator.canShare({ files: [file] })) {
+            await navigator.share({ files: [file], title: `${title} 레시피` });
+            trackEvent("Recipe Exported", {
+              export_method: "share",
+              recipe_type: recipeType,
+              recipe_id: recipeId,
+            });
+            return;
+          }
+        } catch {
+          // Fall through to download
+        }
+      }
+
+      const a = document.createElement("a");
+      a.href = dataUrl;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      trackEvent("Recipe Exported", {
+        export_method: "download",
+        recipe_type: recipeType,
+        recipe_id: recipeId,
+      });
+    } catch {
+      setExportError("이미지를 저장하지 못했어요. 길게 눌러 직접 저장해 주세요.");
+      const recipeType = isPersonalized ? "personalized" : "original";
+      trackEvent("Recipe Export Failed", { fail_reason: "html2canvas_error", recipe_type: recipeType, recipe_id: recipeId });
+    } finally {
+      setIsExporting(false);
+    }
+  }
+
+  if (!state) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <div className="w-6 h-6 border-2 border-primary/30 border-t-primary rounded-full animate-spin" />
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-screen flex flex-col" style={{ backgroundColor: "#FAFAF9" }}>
+      {/* Header */}
+      <div className="sticky top-0 z-10 border-b border-border px-5 py-4 flex items-center gap-3" style={{ backgroundColor: "#FAFAF9" }}>
+        <button
+          onClick={() => router.back()}
+          className="text-muted-foreground hover:text-foreground transition-colors"
+        >
+          <ChevronLeft className="w-5 h-5" />
+        </button>
+        <h1 className="type-heading-3 flex-1 truncate">
+          {state.extraction.title ?? "레시피"}
+          {isPersonalized && (
+            <span className="ml-2 type-caption text-muted-foreground">맞춤 적용됨</span>
+          )}
+        </h1>
+        {isPersonalized && <Sparkles className="w-4 h-4 text-foreground shrink-0" />}
+      </div>
+
+      <div className="flex-1 max-w-md mx-auto w-full px-5 py-5 pb-40">
+        {exportError && (
+          <div className="mb-4 p-3.5 rounded-lg bg-amber-50 border border-amber-200">
+            <p className="type-caption text-amber-800">{exportError}</p>
+          </div>
+        )}
+
+        <RecipeCardDisplay
+          state={state}
+          exportRef={cardRef as React.RefObject<HTMLDivElement>}
+        />
+
+        <p className="mt-3 text-center type-caption text-muted-foreground">
+          위 카드를 길게 눌러 사진으로 저장할 수도 있어요
+        </p>
+      </div>
+
+      {/* Sticky CTAs */}
+      <div className="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-content-max border-t border-border p-4" style={{ backgroundColor: "#FAFAF9" }}>
+        <div className="space-y-2">
+          <Button
+            variant="brand"
+            size="lg"
+            className="w-full font-semibold"
+            onClick={handleExport}
+            disabled={isExporting}
+          >
+            {isExporting ? (
+              <span className="flex items-center gap-2">
+                <span className="w-4 h-4 border-2 border-white/40 border-t-white rounded-full animate-spin" />
+                저장 중…
+              </span>
+            ) : (
+              <>
+                <Download className="w-4 h-4" />
+                이미지 저장하기
+              </>
+            )}
+          </Button>
+
+          <div className="flex gap-2">
+            <Button
+              variant="outline"
+              size="lg"
+              className="flex-1"
+              onClick={() => router.back()}
+            >
+              <RotateCcw className="w-3.5 h-3.5" />
+              재료 다시 확인하기
+            </Button>
+            <Button
+              variant="outline"
+              size="lg"
+              className="flex-1"
+              onClick={() => router.replace("/")}
+            >
+              <PlusCircle className="w-3.5 h-3.5" />
+              다른 레시피
+            </Button>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  );
+}
