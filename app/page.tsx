@@ -3,7 +3,7 @@
 import { useRef } from "react";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
-import { Images, FileText, Info } from "lucide-react";
+import { Plus, FileText, Info } from "lucide-react";
 import { setPendingUpload } from "@/lib/pending-upload";
 import { trackEvent } from "@/lib/amplitude";
 import { cn } from "@/lib/utils";
@@ -82,8 +82,8 @@ export default function UploadPage() {
             "border-border hover:border-primary/40 hover:bg-muted/50 active:bg-muted"
           )}
         >
-          <div className="w-12 h-12 rounded-lg bg-muted flex items-center justify-center">
-            <Images className="w-6 h-6 text-foreground" />
+          <div className="w-12 h-12 rounded-lg bg-primary flex items-center justify-center">
+            <Plus className="w-6 h-6 text-primary-foreground" />
           </div>
           <div className="text-center">
             <p className="type-heading-3">사진을 올려주세요</p>

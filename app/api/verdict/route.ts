@@ -11,12 +11,12 @@ interface VerdictRequest {
 export async function POST(req: NextRequest) {
   try {
     const body: VerdictRequest = await req.json();
-    const { excludedIds = [], excludedReplacements = [] } = body;
+    const { excludedIds = [] } = body;
 
     // Simulate network latency
     await new Promise((r) => setTimeout(r, 1500));
 
-    const verdict = getDummyVerdict(excludedIds, excludedReplacements);
+    const verdict = getDummyVerdict(excludedIds);
     return NextResponse.json(verdict);
   } catch {
     return NextResponse.json({ error: "verdict_failed" }, { status: 500 });

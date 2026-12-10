@@ -73,6 +73,28 @@
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
   --color-sidebar-border:          var(--sidebar-border);
   --color-sidebar-ring:            var(--sidebar-ring);
+  --color-surface:                 var(--surface);
+  --color-danger-subtle:           var(--danger-subtle);
+  /* Verdict semantic colors */
+  --color-verdict-essential-bg:        var(--verdict-essential-bg);
+  --color-verdict-essential-fg:        var(--verdict-essential-fg);
+  --color-verdict-essential-border:    var(--verdict-essential-border);
+  --color-verdict-substitute-bg:       var(--verdict-substitute-bg);
+  --color-verdict-substitute-fg:       var(--verdict-substitute-fg);
+  --color-verdict-substitute-border:   var(--verdict-substitute-border);
+  --color-verdict-optional-bg:         var(--verdict-optional-bg);
+  --color-verdict-optional-fg:         var(--verdict-optional-fg);
+  --color-verdict-optional-border:     var(--verdict-optional-border);
+  --color-verdict-uncertain-bg:        var(--verdict-uncertain-bg);
+  --color-verdict-uncertain-fg:        var(--verdict-uncertain-fg);
+  --color-verdict-uncertain-border:    var(--verdict-uncertain-border);
+  --color-verdict-method-bg:           var(--verdict-method-bg);
+  --color-verdict-method-fg:           var(--verdict-method-fg);
+  --color-verdict-method-border:       var(--verdict-method-border);
+  /* Warning (export error, non-critical alert) */
+  --color-warning-subtle:              var(--warning-subtle);
+  --color-warning-fg:                  var(--warning-fg);
+  --color-warning-border:              var(--warning-border);
 
   /* ── Radius (DESIGN.md) ── */
   --radius-none: 0px;
@@ -153,10 +175,32 @@
     --ds-foreground:          oklch(0.147 0.004 49.25);
     --ds-background:          oklch(1 0 0);
     --ds-muted:               oklch(0.97 0.001 106.424);
+    --ds-surface:             oklch(0.936 0.004 60.0);   /* muted보다 약간 진한 중간 배경 */
     --ds-muted-foreground:    oklch(0.553 0.013 58.071);
     --ds-subtle-foreground:   oklch(0.65 0.012 58.0);  /* 비활성 UI 요소 전용 */
-    --ds-danger:              oklch(0.577 0.245 27.325);
+    --ds-danger:              #e42939;
+    --ds-danger-subtle:       oklch(0.957 0.028 27.0);    /* 연한 레드 카드 배경 */
     --ds-danger-fg:           oklch(0.985 0.001 106.423);
+    /* Verdict semantic colors (의도적 예외 — amber·red·green 계열 유지) */
+    --ds-verdict-essential-bg:        #fee2e2;
+    --ds-verdict-essential-fg:        #b91c1c;
+    --ds-verdict-essential-border:    #fecaca;
+    --ds-verdict-substitute-bg:       #fef3c7;
+    --ds-verdict-substitute-fg:       #92400e;
+    --ds-verdict-substitute-border:   #fde68a;
+    --ds-verdict-optional-bg:         #dcfce7;
+    --ds-verdict-optional-fg:         #166534;
+    --ds-verdict-optional-border:     #bbf7d0;
+    --ds-verdict-uncertain-bg:        #f3f4f6;
+    --ds-verdict-uncertain-fg:        #4b5563;
+    --ds-verdict-uncertain-border:    #e5e7eb;
+    --ds-verdict-method-bg:           #dbeafe;
+    --ds-verdict-method-fg:           #1e40af;
+    --ds-verdict-method-border:       #bfdbfe;
+    /* Warning (export error, non-critical alert) */
+    --ds-warning-subtle:              #fffbeb;
+    --ds-warning-fg:                  #92400e;
+    --ds-warning-border:              #fde68a;
 
     /* ── shadcn Variables → DESIGN.md tokens ── */
     --background:              var(--ds-background);
@@ -170,12 +214,34 @@
     --secondary:               var(--ds-muted);
     --secondary-foreground:    var(--ds-primary);
     --muted:                   var(--ds-muted);
+    --surface:                 var(--ds-surface);
     --muted-foreground:        var(--ds-muted-foreground);
+    /* Verdict semantic colors (의도적 예외 — 판정 의미를 색으로 전달) */
+    --verdict-essential-bg:         var(--ds-verdict-essential-bg);
+    --verdict-essential-fg:         var(--ds-verdict-essential-fg);
+    --verdict-essential-border:     var(--ds-verdict-essential-border);
+    --verdict-substitute-bg:        var(--ds-verdict-substitute-bg);
+    --verdict-substitute-fg:        var(--ds-verdict-substitute-fg);
+    --verdict-substitute-border:    var(--ds-verdict-substitute-border);
+    --verdict-optional-bg:          var(--ds-verdict-optional-bg);
+    --verdict-optional-fg:          var(--ds-verdict-optional-fg);
+    --verdict-optional-border:      var(--ds-verdict-optional-border);
+    --verdict-uncertain-bg:         var(--ds-verdict-uncertain-bg);
+    --verdict-uncertain-fg:         var(--ds-verdict-uncertain-fg);
+    --verdict-uncertain-border:     var(--ds-verdict-uncertain-border);
+    --verdict-method-bg:            var(--ds-verdict-method-bg);
+    --verdict-method-fg:            var(--ds-verdict-method-fg);
+    --verdict-method-border:        var(--ds-verdict-method-border);
+    /* Warning */
+    --warning-subtle:               var(--ds-warning-subtle);
+    --warning-fg:                   var(--ds-warning-fg);
+    --warning-border:               var(--ds-warning-border);
     --subtle-foreground:       var(--ds-subtle-foreground);
     --accent:                  var(--ds-muted);
     --accent-foreground:       var(--ds-primary);
     --destructive:             var(--ds-danger);       /* DESIGN.md: danger */
     --destructive-foreground:  var(--ds-danger-fg);   /* DESIGN.md: danger-fg */
+    --danger-subtle:           var(--ds-danger-subtle);
 
     /* ── shadcn-only (no DESIGN.md equivalent) ── */
     --border:   oklch(0.923 0.003 48.717);

@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { ChevronLeft, Download, RotateCcw, PlusCircle, Sparkles } from "lucide-react";
+import { ChevronLeft, Download } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { loadRecipe } from "@/lib/recipe-store";
 import { FinalIngredient, RecipeState } from "@/lib/types";
@@ -58,6 +58,7 @@ function RecipeCardDisplay({
             return `${ing.name} → ${c.replacements[0].name}`;
           }
           if (c.judgement === "optional") return `${ing.name} 생략`;
+          if (c.judgement === "method_change") return `${ing.name} → 조리법 변경`;
           return null;
         })
         .filter(Boolean) as string[]
@@ -70,7 +71,7 @@ function RecipeCardDisplay({
     <div className="rounded-lg p-3 flex items-center gap-3" style={{ backgroundColor: "#FAFAF9" }}>
       {ing.emoji && <span className="text-xl leading-none shrink-0">{ing.emoji}</span>}
       <div className="min-w-0">
-        <p className="type-heading-3 text-gray-900 leading-snug truncate">{ing.name}</p>
+        <p className="type-heading-3 leading-snug truncate" style={{ color: "#1E1A14" }}>{ing.name}</p>
         {ing.amount && (
           <p className="type-body-2 tabular-nums" style={{ color: "#726558" }}>{ing.amount}</p>
         )}
@@ -93,7 +94,7 @@ function RecipeCardDisplay({
         <div className="flex items-center gap-4">
           <span className="text-5xl leading-none shrink-0">{dishEmoji}</span>
           <div className="min-w-0">
-            <h2 className="type-heading-1 text-gray-900">{title}</h2>
+            <h2 className="type-heading-1" style={{ color: "#1E1A14" }}>{title}</h2>
             {(cookTime || serving) && (
               <div className="flex flex-wrap gap-2 mt-2">
                 {cookTime && (
@@ -141,7 +142,7 @@ function RecipeCardDisplay({
                   <div key={i} className="flex items-center justify-between gap-3 py-2.5">
                     <div className="flex items-center gap-2 min-w-0">
                       {ing.emoji && <span className="text-base shrink-0">{ing.emoji}</span>}
-                      <span className="type-heading-3 text-gray-900">{ing.name}</span>
+                      <span className="type-heading-3" style={{ color: "#1E1A14" }}>{ing.name}</span>
                     </div>
                     {ing.amount && (
                       <span className="type-body-2 shrink-0 tabular-nums" style={{ color: "#726558" }}>{ing.amount}</span>
@@ -164,7 +165,7 @@ function RecipeCardDisplay({
           className="type-caption-strong tracking-widest uppercase mb-4"
           style={{ color: "#363028" }}
         >
-          조리 순서
+          조리 방법
         </p>
         <ol className="space-y-4">
           {steps.map((step, i) => (
@@ -175,7 +176,7 @@ function RecipeCardDisplay({
               >
                 {i + 1}
               </span>
-              <span className="type-body-2 text-gray-700 pt-0.5">{step}</span>
+              <span className="type-body-2 pt-0.5" style={{ color: "#726558" }}>{step}</span>
             </li>
           ))}
         </ol>
@@ -186,7 +187,7 @@ function RecipeCardDisplay({
         <div className="px-6 py-5" style={{ borderBottom: hasTips ? "1px solid #E8E4DF" : undefined }}>
           <p className="type-caption-strong" style={{ color: "#363028" }}>내 재료에 맞게 바꿨어요</p>
           <p className="mt-1 type-caption" style={{ color: "#726558" }}>
-            {changeLabels.join("  ·  ")}
+            {changeLabels.join(", ")}
           </p>
         </div>
       )}
@@ -210,7 +211,7 @@ function RecipeCardDisplay({
       {/* 06. 하단 정보 */}
       <div className="px-6 py-4 flex items-center justify-between">
         {extraction.source ? (
-          <p className="type-caption text-gray-400 truncate pr-4">
+          <p className="type-caption truncate pr-4" style={{ color: "#9E8C7C" }}>
             출처 {extraction.source}
           </p>
         ) : (
@@ -331,13 +332,12 @@ export default function RecipeCardMainPage({ recipeId }: { recipeId: string }) {
         <h1 className="type-heading-3 flex-1 truncate">
           {state.extraction.title ?? "레시피"}
         </h1>
-        {isPersonalized && <Sparkles className="w-4 h-4 text-foreground shrink-0" />}
       </div>
 
       <div className="flex-1 max-w-md mx-auto w-full px-5 py-5 pb-40">
         {exportError && (
-          <div className="mb-4 p-3.5 rounded-lg bg-amber-50 border border-amber-200">
-            <p className="type-caption text-amber-800">{exportError}</p>
+          <div className="mb-4 p-3.5 rounded-lg bg-warning-subtle border border-warning-border">
+            <p className="type-caption text-warning-fg">{exportError}</p>
           </div>
         )}
 
@@ -403,20 +403,18 @@ export default function RecipeCardMainPage({ recipeId }: { recipeId: string }) {
             <Button
               variant="outline"
               size="lg"
-              className="flex-1"
+              className="flex-1 justify-center bg-background"
               onClick={() => router.back()}
             >
-              <RotateCcw className="w-3.5 h-3.5" />
               재료 다시 확인하기
             </Button>
             <Button
               variant="outline"
               size="lg"
-              className="flex-1"
+              className="flex-1 justify-center bg-background"
               onClick={() => router.replace("/")}
             >
-              <PlusCircle className="w-3.5 h-3.5" />
-              다른 레시피
+              다른 레시피 올리기
             </Button>
           </div>
         </div>

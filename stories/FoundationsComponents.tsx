@@ -4,6 +4,7 @@ const colors = [
   { name: "foreground",        token: "--ds-foreground",        hex: "#1E1A14",                       util: "text-foreground" },
   { name: "background",        token: "--ds-background",        hex: "#FFFFFF",                       util: "bg-background" },
   { name: "muted",             token: "--ds-muted",             hex: "#F7F6F4",                       util: "bg-muted" },
+  { name: "surface",           token: "--ds-surface",           hex: "#EDEAE7",                       util: "bg-surface" },
   { name: "muted-foreground",  token: "--ds-muted-foreground",  hex: "#726558",                       util: "text-muted-foreground" },
   { name: "danger",            token: "--ds-danger",            hex: "oklch(0.577 0.245 27.325)",     util: "bg-destructive" },
   { name: "danger-fg",         token: "--ds-danger-fg",         hex: "#FAFAF8",                       util: "text-destructive-foreground" },

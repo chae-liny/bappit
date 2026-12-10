@@ -31,7 +31,7 @@ export interface ExtractionResult {
   warnings: string[];
 }
 
-export type VerdictJudgement = "essential" | "substitute" | "optional" | "uncertain";
+export type VerdictJudgement = "essential" | "substitute" | "optional" | "uncertain" | "method_change";
 
 export interface Replacement {
   name: string;
@@ -45,6 +45,7 @@ export interface IngredientChange {
   replacements: Replacement[];
   reason: string;
   taste_note?: string | null;
+  tool?: { name: string } | null;
 }
 
 export interface FinalIngredient {

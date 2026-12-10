@@ -3,16 +3,37 @@
 import { useState, useEffect, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import {
-  ChevronLeft, Check, Minus, Pencil, X, Plus,
-  ChevronDown, ChevronUp, Eye,
+  ChevronLeft, Check, Pencil, X, Plus,
+  ChevronDown, ChevronUp, ArrowLeftRight,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { loadRecipe, saveRecipe } from "@/lib/recipe-store";
-import { Ingredient, ReplacementStatus, RecipeState } from "@/lib/types";
+import { Ingredient, ReplacementStatus, RecipeState, VerdictResult } from "@/lib/types";
 import { trackEvent } from "@/lib/amplitude";
 import { cn } from "@/lib/utils";
 import { getDummyVerdict, getInlineVerdict } from "@/lib/dummy-data";
+
+const toLines = (text: string) => text.replace(/([.!?])\s+/g, "$1\n");
+
+// 한국어 목적격 조사 (을/를)
+function eulReul(name: string): string {
+  const code = name.charCodeAt(name.length - 1);
+  if (code >= 0xac00 && code <= 0xd7a3) return (code - 0xac00) % 28 !== 0 ? "을" : "를";
+  return "를";
+}
+
+// 한국어 주격 조사 (이/가)
+function iGa(name: string): string {
+  const code = name.charCodeAt(name.length - 1);
+  if (code >= 0xac00 && code <= 0xd7a3) return (code - 0xac00) % 28 !== 0 ? "이" : "가";
+  return "이";
+}
+
+function unresolvedMessage(ingName: string): string {
+  const p = eulReul(ingName);
+  return `${ingName}${p} 대신할 재료를 찾지 못했어요.\n이 레시피는 ${ingName}${p} 준비한 뒤 만들어 보세요.`;
+}
 
 export default function RecipeIngredientPage({ recipeId }: { recipeId: string }) {
   const router = useRouter();
@@ -169,24 +190,14 @@ export default function RecipeIngredientPage({ recipeId }: { recipeId: string })
     if (!v) { hasUnjudgeable = true; continue; }
     if (v.judgement === "optional") continue;
     if (v.judgement === "uncertain") { hasFailedReplacement = true; continue; }
+    if (v.judgement === "method_change") continue; // 항상 해결됨
     if (v.judgement === "substitute") {
       const sub = v.replacements[0];
       if (!sub) { hasFailedReplacement = true; continue; }
       const rStatus = replacementStatus[sub.name];
       if (!rStatus || rStatus === "unconfirmed") { hasUnconfirmedReplacement = true; continue; }
       if (rStatus === "have") continue;
-      // dont_have → 재판정
-      const retrial = getInlineVerdict(ing.id, [sub.name]);
-      if (!retrial || retrial.judgement === "uncertain") { hasFailedReplacement = true; continue; }
-      if (retrial.judgement === "optional") continue;
-      if (retrial.judgement === "substitute") {
-        const newSub = retrial.replacements[0];
-        if (!newSub) { hasFailedReplacement = true; continue; }
-        const newRStatus = replacementStatus[newSub.name];
-        if (!newRStatus || newRStatus === "unconfirmed") { hasUnconfirmedReplacement = true; continue; }
-        if (newRStatus === "have") continue;
-        hasFailedReplacement = true; // 재판정 대체재도 없음
-      }
+      hasFailedReplacement = true; // dont_have → 미해결 (재판정 없음)
     }
   }
 
@@ -197,37 +208,67 @@ export default function RecipeIngredientPage({ recipeId }: { recipeId: string })
   let ctaLabel = "";
   let ctaDisabled = false;
   let ctaAction: (() => void) | null = null;
-  const showBasicRecipeBtn = excluded.length > 0;
+  let showDualCta = false;
+
+  const isUnresolvable = hasExcludedEssential || hasFailedReplacement || hasUnjudgeable;
 
   if (excluded.length === 0) {
-    ctaLabel = "기본 레시피 보기";
+    ctaLabel = "정리된 레시피 보기";
     ctaAction = goBasicRecipe;
-  } else if (hasExcludedEssential) {
-    ctaHint = "지금은 재료가 부족해요. 나중에 만들 수 있도록 기본 레시피를 저장해 보세요.";
-    ctaLabel = "레시피에 반영하기";
-    ctaDisabled = true;
-  } else if (hasFailedReplacement || hasUnjudgeable) {
-    ctaHint = "대체할 방법을 찾지 못한 재료가 있어요. 맞춤 레시피를 만들 수 없어요.";
-    ctaLabel = "레시피에 반영하기";
-    ctaDisabled = true;
-  } else if (hasUnconfirmedReplacement) {
-    ctaHint = "대체재가 있는지 확인해 주세요.";
-    ctaLabel = "레시피에 반영하기";
-    ctaDisabled = true;
+  } else if (isUnresolvable) {
+    ctaHint = "지금 재료로는 만들기 어려워요.\n레시피를 먼저 정리해 두고, 재료를 준비한 뒤 만들어 보세요.";
+    ctaLabel = "정리된 레시피 보기";
+    ctaAction = goBasicRecipe;
   } else {
-    ctaLabel = "레시피에 반영하기";
-    ctaAction = goPersonalized;
+    showDualCta = true;
+    ctaLabel = "내 재료에 맞게 정리하기";
+    if (hasUnconfirmedReplacement) {
+      ctaHint = "대체재가 있는지 확인해 주세요.";
+      ctaDisabled = true;
+    } else {
+      ctaAction = goPersonalized;
+    }
   }
 
   // ── 이동 ──
 
   function goBasicRecipe() {
+    let verdictResult: VerdictResult | undefined;
+    let verdictIdResult: string | undefined;
+
+    if (excluded.length > 0 && state) {
+      const simpleChanges = excluded
+        .map((id) => {
+          const ing = ingredients.find((i) => i.id === id);
+          if (!ing) return null;
+          return {
+            ingredient_id: id,
+            judgement: "optional" as const,
+            replacements: [],
+            reason: "재료 목록에서 제외했어요.",
+            taste_note: null,
+          };
+        })
+        .filter(Boolean) as VerdictResult["changes"];
+
+      verdictResult = {
+        changes: simpleChanges,
+        final_ingredients: ingredients
+          .filter((i) => !excluded.includes(i.id))
+          .map((i) => ({ name: i.name, amount: i.amount, category: i.category, emoji: i.emoji ?? null })),
+        final_steps: state.extraction.steps,
+        tips: state.extraction.source_tips,
+        warnings: [],
+      };
+      verdictIdResult = crypto.randomUUID();
+    }
+
     persist({
       excluded,
       replacementStatus,
       correctedIngredients: ingredients,
-      verdict: undefined,
-      verdictId: undefined,
+      verdict: verdictResult,
+      verdictId: verdictIdResult,
     });
     trackEvent("Basic Recipe Saved", { recipe_id: recipeId, excluded_count: excluded.length });
     router.push(`/recipe/${recipeId}/card`);
@@ -237,20 +278,18 @@ export default function RecipeIngredientPage({ recipeId }: { recipeId: string })
     // 방어 코드: UI 비활성화를 우회한 호출 차단
     if (hasExcludedEssential || hasUnresolvedIngredient) return;
 
-    const excludedReplacements = Object.entries(replacementStatus)
-      .filter(([, s]) => s === "dont_have")
-      .map(([name]) => name);
-
-    const verdict = getDummyVerdict(excluded, excludedReplacements, ingredients);
+    const verdict = getDummyVerdict(excluded, ingredients);
     const verdictId = crypto.randomUUID();
     persist({ excluded, verdict, verdictId, replacementStatus, correctedIngredients: ingredients });
 
     const substituted = verdict.changes.filter((c) => c.judgement === "substitute").length;
     const omitted = verdict.changes.filter((c) => c.judgement === "optional").length;
+    const methodChanged = verdict.changes.filter((c) => c.judgement === "method_change").length;
     trackEvent("Recipe Personalized", {
       excluded_count: excluded.length,
       substituted_count: substituted,
       omitted_count: omitted,
+      method_changed_count: methodChanged,
       recipe_id: recipeId,
     });
     router.push(`/recipe/${recipeId}/card`);
@@ -289,7 +328,7 @@ export default function RecipeIngredientPage({ recipeId }: { recipeId: string })
       )}
 
       {/* Header */}
-      <div className="sticky top-0 z-10 bg-background/95 backdrop-blur-sm border-b border-border px-5 py-4 flex items-center gap-3">
+      <div className="sticky top-0 z-10 bg-muted border-b border-border px-5 py-4 flex items-center gap-3">
         <button
           onClick={() => router.back()}
           className="text-muted-foreground hover:text-foreground transition-colors"
@@ -300,56 +339,55 @@ export default function RecipeIngredientPage({ recipeId }: { recipeId: string })
         <h1 className="type-heading-3 truncate flex-1">재료 확인</h1>
       </div>
 
-      <div className="flex-1 max-w-content-max mx-auto w-full pb-40">
+      <div className="flex-1 max-w-content-max mx-auto w-full pb-40 bg-muted">
         <div className="px-5 pt-5 space-y-5">
 
           {/* 불러온 레시피 */}
-          <div className="flex items-center justify-between gap-3 px-4 py-3 rounded-xl bg-secondary">
+          <div className="flex items-center justify-between gap-3 px-4 py-3 rounded-xl bg-surface mb-6">
             <div className="min-w-0">
               <p className="type-caption text-muted-foreground">불러온 레시피</p>
               <p className="type-heading-3 truncate">{state.extraction.title ?? "레시피"}</p>
             </div>
-            {state.imageDataUrl && (
-              <button
-                onClick={() => setShowOriginal(true)}
-                className="shrink-0 flex items-center gap-1.5 type-caption text-muted-foreground hover:text-foreground transition-colors"
-              >
-                <Eye className="w-3.5 h-3.5" />
-                원본 보기
-              </button>
-            )}
+            <button
+              onClick={() => setShowOriginal(true)}
+              className="shrink-0 type-caption text-muted-foreground hover:text-foreground transition-colors"
+            >
+              이미지 보기
+            </button>
           </div>
 
           {/* 안내 문구 */}
-          <div className="!mt-4 mb-4">
+          <div className="!mt-4 mb-0">
             <h2 className="type-heading-1 text-foreground">
-              집에 없거나<br />먹지 않는 재료만 눌러주세요.
+              집에 없는 재료를 눌러주세요.
             </h2>
             <p className="mt-1.5 type-body-1 text-muted-foreground">
-              없는 재료를 선택하면 대체·생략 방법을 찾아드려요.
+              선택한 재료의 대체, 생략 방법을 찾아드려요.<br />없다면 바로 레시피를 만들어봐요.
             </p>
           </div>
 
           {/* 재료 목록 */}
-          <div className="!mt-4">
+          <div className="!mt-0">
             <div className="flex items-center justify-end mb-2">
               <button
                 onClick={toggleEditMode}
-                className="flex items-center gap-1 type-caption-strong text-muted-foreground hover:text-foreground transition-colors"
+                className="px-2 type-caption-strong text-muted-foreground hover:text-foreground transition-colors"
               >
-                <Pencil className="w-3 h-3" />
                 {isEditMode ? "완료" : "편집"}
               </button>
             </div>
 
-            <div className="rounded-xl border border-border bg-card divide-y divide-border overflow-hidden">
+            <div className="space-y-2">
               {ingredients.map((ing) => {
                 const isExcluded = excluded.includes(ing.id);
                 const isEditing = editingId === ing.id;
                 const isEssential = ing.importance === "essential";
 
                 return (
-                  <div key={ing.id}>
+                  <div
+                    key={ing.id}
+                    className="rounded-xl overflow-hidden bg-background"
+                  >
                     {isEditing ? (
                       <div className="p-3 flex gap-2">
                         <Input
@@ -378,8 +416,9 @@ export default function RecipeIngredientPage({ recipeId }: { recipeId: string })
                         {/* 재료 행 */}
                         <div
                           className={cn(
-                            "p-3 flex items-center gap-3",
-                            !isEditMode && "cursor-pointer active:bg-muted/50"
+                            "pt-3 px-3 flex items-center gap-3",
+                            isExcluded ? "pb-1" : "pb-3",
+                            !isEditMode && "cursor-pointer active:bg-muted/30 transition-colors"
                           )}
                           onClick={() => !isEditMode && toggleExcluded(ing.id)}
                           role={!isEditMode ? "button" : undefined}
@@ -387,16 +426,16 @@ export default function RecipeIngredientPage({ recipeId }: { recipeId: string })
                           <div
                             className={cn(
                               "shrink-0 w-7 h-7 rounded-full flex items-center justify-center transition-colors",
-                              isExcluded ? "bg-red-500 text-white" : "bg-primary text-primary-foreground"
+                              isExcluded ? "bg-destructive text-destructive-foreground" : "bg-primary text-primary-foreground"
                             )}
                           >
                             {isExcluded
-                              ? <Minus className="w-3.5 h-3.5" strokeWidth={3} />
+                              ? <X className="w-3.5 h-3.5" strokeWidth={3} />
                               : <Check className="w-3.5 h-3.5" strokeWidth={3} />
                             }
                           </div>
 
-                          <div className={cn("flex-1 min-w-0", isExcluded && !isEditMode && "opacity-40")}>
+                          <div className="flex-1 min-w-0">
                             <span className="type-heading-3">{ing.name}</span>
                             {ing.amount && (
                               <span className="ml-1.5 type-body-2 text-muted-foreground">{ing.amount}</span>
@@ -404,8 +443,23 @@ export default function RecipeIngredientPage({ recipeId }: { recipeId: string })
                           </div>
 
                           {isEssential && !isEditMode && (
-                            <span className="shrink-0 type-caption-strong text-muted-foreground px-2 py-0.5 rounded-xs border border-border">
+                            <span className="shrink-0 type-caption-strong text-muted-foreground bg-surface px-2.5 py-0.5 rounded-full">
                               필수
+                            </span>
+                          )}
+                          {isExcluded && !isEssential && !isEditMode && getInlineVerdict(ing.id)?.judgement === "method_change" && (
+                            <span className="shrink-0 type-caption-strong text-verdict-method-fg bg-verdict-method-bg px-2.5 py-0.5 rounded-full">
+                              조리법 변경
+                            </span>
+                          )}
+                          {isExcluded && !isEssential && !isEditMode && getInlineVerdict(ing.id)?.judgement === "substitute" && (
+                            <span className="shrink-0 type-caption-strong text-verdict-substitute-fg bg-verdict-substitute-bg px-2.5 py-0.5 rounded-full">
+                              재료 변경
+                            </span>
+                          )}
+                          {isExcluded && !isEssential && !isEditMode && getInlineVerdict(ing.id)?.judgement === "optional" && (
+                            <span className="shrink-0 type-caption-strong text-verdict-optional-fg bg-verdict-optional-bg px-2.5 py-0.5 rounded-full">
+                              없어도 가능
                             </span>
                           )}
 
@@ -426,18 +480,21 @@ export default function RecipeIngredientPage({ recipeId }: { recipeId: string })
 
                         {/* 필수 재료 제외: 인라인 경고 */}
                         {isExcluded && isEssential && ing.importance_reason && (
-                          <p className="pb-3 pr-3 type-caption text-muted-foreground" style={{ paddingLeft: "52px" }}>
-                            {ing.importance_reason}
+                          <p className="pb-3 pr-3 type-body-2 text-foreground whitespace-pre-line" style={{ paddingLeft: "52px", paddingTop: "4px" }}>
+                            {toLines(ing.importance_reason)}
                           </p>
                         )}
 
-                        {/* 비필수 재료 제외: 인라인 대체 판정 */}
-                        {isExcluded && !isEssential && !isEditMode && (
-                          <InlineVerdictSection
-                            ingredientId={ing.id}
-                            replacementStatus={replacementStatus}
-                            setReplStatus={setReplStatus}
-                          />
+                        {/* 비필수 재료 제외: 인라인 대체 판정 (필수 재료 부족 상태이면 숨김) */}
+                        {isExcluded && !isEssential && !isEditMode && !hasExcludedEssential && (
+                          <div>
+                            <InlineVerdictSection
+                              ingredientId={ing.id}
+                              ingredientName={ing.name}
+                              replacementStatus={replacementStatus}
+                              setReplStatus={setReplStatus}
+                            />
+                          </div>
                         )}
                       </>
                     )}
@@ -446,7 +503,7 @@ export default function RecipeIngredientPage({ recipeId }: { recipeId: string })
               })}
 
               {isEditMode && (
-                <div className="p-3">
+                <div className="rounded-xl bg-background p-3">
                   {addingNew ? (
                     <div className="flex gap-2">
                       <Input
@@ -490,7 +547,7 @@ export default function RecipeIngredientPage({ recipeId }: { recipeId: string })
               onClick={() => setStepsOpen((p) => !p)}
               className="w-full flex items-center justify-between py-3 type-label"
             >
-              <span>조리 순서 {steps.length}단계</span>
+              <span>조리 방법 {steps.length}단계</span>
               {stepsOpen
                 ? <ChevronUp className="w-4 h-4 text-muted-foreground" />
                 : <ChevronDown className="w-4 h-4 text-muted-foreground" />
@@ -513,10 +570,10 @@ export default function RecipeIngredientPage({ recipeId }: { recipeId: string })
       </div>
 
       {/* Sticky CTA */}
-      <div className="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-content-max bg-background/95 backdrop-blur-sm border-t border-border p-4">
+      <div className="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-content-max bg-muted border-t border-border p-4">
         <div className="space-y-2">
           {ctaHint && (
-            <p className="type-caption text-muted-foreground text-center">{ctaHint}</p>
+            <p className="type-caption text-muted-foreground text-center whitespace-pre-line">{ctaHint}</p>
           )}
           <Button
             variant="brand"
@@ -527,15 +584,15 @@ export default function RecipeIngredientPage({ recipeId }: { recipeId: string })
           >
             {ctaLabel}
           </Button>
-          {showBasicRecipeBtn && (
+          {showDualCta && (
             <Button
               variant="outline"
               size="lg"
-              className="w-full"
+              className="w-full bg-background"
               disabled={isEditMode}
               onClick={goBasicRecipe}
             >
-              기본 레시피 보기
+              재료 그대로 정리하기
             </Button>
           )}
         </div>
@@ -548,10 +605,12 @@ export default function RecipeIngredientPage({ recipeId }: { recipeId: string })
 
 function InlineVerdictSection({
   ingredientId,
+  ingredientName,
   replacementStatus,
   setReplStatus,
 }: {
   ingredientId: string;
+  ingredientName: string;
   replacementStatus: Record<string, ReplacementStatus>;
   setReplStatus: (name: string, s: ReplacementStatus) => void;
 }) {
@@ -562,43 +621,55 @@ function InlineVerdictSection({
 
   if (verdict.judgement === "optional") {
     return (
-      <p className="pb-3 pr-3 type-caption text-muted-foreground" style={pl}>
-        {verdict.reason}
+      <p className="pb-3 pr-3 type-body-2 text-foreground whitespace-pre-line" style={pl}>
+        {toLines(verdict.reason)}
       </p>
     );
   }
 
   if (verdict.judgement === "substitute") {
-    const sub = verdict.replacements[0];
-    if (!sub) return null;
-    const rStatus = replacementStatus[sub.name];
+    const reps = verdict.replacements;
+    if (reps.length === 0) return null;
+    // 단일·조합 대체 모두 첫 번째 항목 이름을 상태 키로 사용
+    const statusKey = reps[0].name;
+    const rStatus = replacementStatus[statusKey];
 
     return (
       <div className="pb-3 pr-3 space-y-2.5" style={pl}>
-        <div className="flex items-baseline gap-2">
+        {/* 대체재 목록 */}
+        <div className="flex flex-wrap items-baseline gap-x-1.5 gap-y-1">
+          <ArrowLeftRight className="w-4 h-4 text-muted-foreground shrink-0 self-center" />
           <span className="type-caption text-muted-foreground shrink-0">대신</span>
-          <span className="type-label">{sub.name}</span>
-          {sub.amount && (
-            <span className="type-body-2 text-muted-foreground">{sub.amount}</span>
-          )}
+          {reps.map((r, i) => (
+            <span key={r.name} className="inline-flex items-baseline gap-1">
+              <span className="type-heading-3">{r.name}</span>
+              {r.amount && (
+                <span className="type-body-1 text-muted-foreground">{r.amount}</span>
+              )}
+              {i < reps.length - 1 && (
+                <span className="type-caption text-muted-foreground">+</span>
+              )}
+            </span>
+          ))}
         </div>
-        <p className="type-caption text-muted-foreground">{verdict.reason}</p>
-        {verdict.taste_note && (
-          <p className="type-caption text-muted-foreground">{verdict.taste_note}</p>
-        )}
+        <p className="type-body-2 text-foreground whitespace-pre-line">
+          {toLines([verdict.reason, verdict.taste_note].filter(Boolean).join(" "))}
+        </p>
 
         {(!rStatus || rStatus === "unconfirmed") && (
           <div className="flex gap-2">
             <button
-              onClick={(e) => { e.stopPropagation(); setReplStatus(sub.name, "have"); }}
-              className="flex-1 py-1.5 rounded-lg border border-border type-label text-foreground hover:bg-muted transition-colors"
+              onClick={(e) => { e.stopPropagation(); setReplStatus(statusKey, "have"); }}
+              className="flex-1 py-1.5 rounded-lg border border-border type-label text-foreground hover:bg-muted transition-colors flex items-center justify-center gap-1.5"
             >
+              <Check className="w-3.5 h-3.5 text-verdict-optional-fg" strokeWidth={2.5} />
               있어요
             </button>
             <button
-              onClick={(e) => { e.stopPropagation(); setReplStatus(sub.name, "dont_have"); }}
-              className="flex-1 py-1.5 rounded-lg border border-border type-label text-foreground hover:bg-muted transition-colors"
+              onClick={(e) => { e.stopPropagation(); setReplStatus(statusKey, "dont_have"); }}
+              className="flex-1 py-1.5 rounded-lg border border-border type-label text-foreground hover:bg-muted transition-colors flex items-center justify-center gap-1.5"
             >
+              <X className="w-3.5 h-3.5 text-destructive" strokeWidth={2.5} />
               없어요
             </button>
           </div>
@@ -608,7 +679,7 @@ function InlineVerdictSection({
           <div className="flex items-center gap-2">
             <span className="type-label text-foreground">✓ 있어요</span>
             <button
-              onClick={(e) => { e.stopPropagation(); setReplStatus(sub.name, "unconfirmed"); }}
+              onClick={(e) => { e.stopPropagation(); setReplStatus(statusKey, "unconfirmed"); }}
               className="type-caption text-muted-foreground underline"
             >
               변경
@@ -617,12 +688,20 @@ function InlineVerdictSection({
         )}
 
         {rStatus === "dont_have" && (
-          <RetrialVerdictSection
-            ingredientId={ingredientId}
-            excludedReplacement={sub.name}
-            replacementStatus={replacementStatus}
-            setReplStatus={setReplStatus}
-          />
+          <div className="space-y-2">
+            <div className="flex items-center gap-2">
+              <span className="type-label text-foreground">✗ 없어요</span>
+              <button
+                onClick={(e) => { e.stopPropagation(); setReplStatus(statusKey, "unconfirmed"); }}
+                className="type-caption text-muted-foreground underline"
+              >
+                변경
+              </button>
+            </div>
+            <p className="type-body-2 text-foreground whitespace-pre-line">
+              {unresolvedMessage(ingredientName)}
+            </p>
+          </div>
         )}
       </div>
     );
@@ -630,94 +709,42 @@ function InlineVerdictSection({
 
   if (verdict.judgement === "uncertain") {
     return (
-      <p className="pb-3 pr-3 type-caption text-muted-foreground" style={pl}>
-        {verdict.reason}
+      <p className="pb-3 pr-3 type-body-2 text-foreground whitespace-pre-line" style={pl}>
+        {toLines(verdict.reason)}
       </p>
+    );
+  }
+
+  if (verdict.judgement === "method_change") {
+    const lines = verdict.reason.split("\n");
+    const headline = lines[0];
+    const body = lines.slice(1).join("\n");
+
+    return (
+      <div className="pb-3 pr-3 space-y-2.5" style={pl}>
+        {/* 핵심 안내 (굵게) */}
+        <p className="type-heading-3 text-foreground flex items-center gap-1.5">
+          <ArrowLeftRight className="w-4 h-4 text-muted-foreground shrink-0" />
+          {headline}
+        </p>
+
+        {/* 변경된 조리법 + 맛·식감 차이 (문장 단위 줄바꿈) */}
+        {(body || verdict.taste_note) && (
+          <p className="type-body-2 text-foreground whitespace-pre-line">
+            {toLines([body, verdict.taste_note].filter(Boolean).join(" "))}
+          </p>
+        )}
+
+        {/* 필요한 도구 안내 (확인 불필요, 정보 제공만) */}
+        {verdict.tool && (
+          <p className="type-body-2 text-muted-foreground">
+            이 방법에는 <span className="type-label text-foreground">{verdict.tool.name}</span>{iGa(verdict.tool.name)} 필요해요.
+          </p>
+        )}
+      </div>
     );
   }
 
   return null;
 }
 
-// ─── 없어요 → 재판정 결과 ────────────────────────────────────────────────────
-
-function RetrialVerdictSection({
-  ingredientId,
-  excludedReplacement,
-  replacementStatus,
-  setReplStatus,
-}: {
-  ingredientId: string;
-  excludedReplacement: string;
-  replacementStatus: Record<string, ReplacementStatus>;
-  setReplStatus: (name: string, s: ReplacementStatus) => void;
-}) {
-  const retrial = getInlineVerdict(ingredientId, [excludedReplacement]);
-
-  return (
-    <div className="space-y-2.5">
-      <div className="flex items-center gap-2">
-        <span className="type-label text-foreground">✗ 없어요</span>
-        <button
-          onClick={(e) => { e.stopPropagation(); setReplStatus(excludedReplacement, "unconfirmed"); }}
-          className="type-caption text-muted-foreground underline"
-        >
-          변경
-        </button>
-      </div>
-
-      {retrial && retrial.judgement === "substitute" && retrial.replacements[0] && (() => {
-        const newSub = retrial.replacements[0];
-        const newRStatus = replacementStatus[newSub.name];
-        return (
-          <div className="space-y-2">
-            <div className="flex items-baseline gap-2">
-              <span className="type-caption text-muted-foreground shrink-0">대신</span>
-              <span className="type-label">{newSub.name}</span>
-              {newSub.amount && (
-                <span className="type-body-2 text-muted-foreground">{newSub.amount}</span>
-              )}
-            </div>
-            <p className="type-caption text-muted-foreground">{retrial.reason}</p>
-            {(!newRStatus || newRStatus === "unconfirmed") && (
-              <div className="flex gap-2">
-                <button
-                  onClick={(e) => { e.stopPropagation(); setReplStatus(newSub.name, "have"); }}
-                  className="flex-1 py-1.5 rounded-lg border border-border type-label text-foreground hover:bg-muted transition-colors"
-                >
-                  있어요
-                </button>
-                <button
-                  onClick={(e) => { e.stopPropagation(); setReplStatus(newSub.name, "dont_have"); }}
-                  className="flex-1 py-1.5 rounded-lg border border-border type-label text-foreground hover:bg-muted transition-colors"
-                >
-                  없어요
-                </button>
-              </div>
-            )}
-            {newRStatus === "have" && (
-              <div className="flex items-center gap-2">
-                <span className="type-label text-foreground">✓ 있어요</span>
-                <button
-                  onClick={(e) => { e.stopPropagation(); setReplStatus(newSub.name, "unconfirmed"); }}
-                  className="type-caption text-muted-foreground underline"
-                >
-                  변경
-                </button>
-              </div>
-            )}
-            {newRStatus === "dont_have" && (
-              <p className="type-caption text-muted-foreground">
-                다른 적절한 대체재를 찾기 어려워요. 필요한 재료를 준비해 주세요.
-              </p>
-            )}
-          </div>
-        );
-      })()}
-
-      {retrial && retrial.judgement !== "substitute" && (
-        <p className="type-caption text-muted-foreground">{retrial.reason}</p>
-      )}
-    </div>
-  );
-}

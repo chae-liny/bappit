@@ -18,10 +18,11 @@ const badgeVariants = cva(
         ghost:
           "hover:bg-muted hover:text-muted-foreground dark:hover:bg-muted/50",
         link: "text-primary underline-offset-4 hover:underline",
-        essential: "bg-red-100 text-red-700 border-red-200",
-        substitute: "bg-amber-100 text-amber-700 border-amber-200",
-        optional: "bg-green-100 text-green-700 border-green-200",
-        uncertain: "bg-gray-100 text-gray-600 border-gray-200",
+        essential: "bg-verdict-essential-bg text-verdict-essential-fg border-verdict-essential-border",
+        substitute: "bg-verdict-substitute-bg text-verdict-substitute-fg border-verdict-substitute-border",
+        optional: "bg-verdict-optional-bg text-verdict-optional-fg border-verdict-optional-border",
+        uncertain: "bg-verdict-uncertain-bg text-verdict-uncertain-fg border-verdict-uncertain-border",
+        method_change: "bg-verdict-method-bg text-verdict-method-fg border-verdict-method-border",
       },
     },
     defaultVariants: {

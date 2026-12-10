@@ -26,7 +26,7 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="ko" className={cn("font-sans", pretendard.variable)}>
-      <body className="bg-muted min-h-dvh">
+      <body className="bg-muted-foreground min-h-dvh">
         <div className="max-w-content-max mx-auto bg-background min-h-dvh relative">
           {children}
           <Toaster
