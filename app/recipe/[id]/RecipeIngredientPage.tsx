@@ -175,21 +175,25 @@ export default function RecipeIngredientPage({ recipeId }: { recipeId: string })
   let ctaLabel = "";
   let ctaDisabled = false;
   let ctaAction: (() => void) | null = null;
+  let showBasicRecipeBtn = false;
 
   if (excluded.length === 0) {
     ctaLabel = "이대로 만들기";
     ctaAction = goOriginal;
   } else if (hasExcludedEssential) {
-    ctaHint = "필수 재료가 부족해요.";
+    ctaHint = "지금은 재료가 부족해요. 나중에 만들 수 있도록 기본 레시피를 저장해 보세요.";
     ctaLabel = "레시피에 반영하기";
     ctaDisabled = true;
+    showBasicRecipeBtn = true;
   } else if (hasPendingConfirmation) {
     ctaHint = "대체재가 있는지 확인해 주세요.";
     ctaLabel = "레시피에 반영하기";
     ctaDisabled = true;
+    showBasicRecipeBtn = true;
   } else {
     ctaLabel = "레시피에 반영하기";
     ctaAction = goPersonalized;
+    showBasicRecipeBtn = true;
   }
 
   // ── 이동 ──
@@ -216,6 +220,15 @@ export default function RecipeIngredientPage({ recipeId }: { recipeId: string })
       substituted_count: substituted,
       omitted_count: omitted,
       recipe_id: recipeId,
+    });
+    router.push(`/recipe/${recipeId}/card`);
+  }
+
+  function goBasicRecipe() {
+    persist({ excluded, replacementStatus, verdict: undefined, verdictId: undefined });
+    trackEvent("Basic Recipe Saved", {
+      recipe_id: recipeId,
+      excluded_count: excluded.length,
     });
     router.push(`/recipe/${recipeId}/card`);
   }
@@ -499,6 +512,17 @@ export default function RecipeIngredientPage({ recipeId }: { recipeId: string })
           >
             {ctaLabel}
           </Button>
+          {showBasicRecipeBtn && (
+            <Button
+              variant="outline"
+              size="lg"
+              className="w-full"
+              disabled={isEditMode}
+              onClick={goBasicRecipe}
+            >
+              기본 레시피 보기
+            </Button>
+          )}
         </div>
       </div>
     </div>

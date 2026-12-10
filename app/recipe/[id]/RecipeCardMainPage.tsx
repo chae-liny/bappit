@@ -14,21 +14,21 @@ import { cn } from "@/lib/utils";
 function RecipeCardDisplay({
   state,
   exportRef,
+  mode,
 }: {
   state: RecipeState;
   exportRef?: React.RefObject<HTMLDivElement>;
+  mode: "original" | "personalized";
 }) {
   const { extraction, verdict } = state;
-  const isPersonalized = !!verdict;
+  const showPersonalized = mode === "personalized" && !!verdict;
 
   const title = extraction.title ?? "나만의 레시피";
   const dishEmoji = extraction.emoji ?? "🍽️";
-  const intro = extraction.intro;
   const cookTime = extraction.cook_time;
   const serving = extraction.serving_size;
-  const cookingMethod = extraction.cooking_method;
 
-  const rawIngredients: FinalIngredient[] = isPersonalized
+  const rawIngredients: FinalIngredient[] = showPersonalized
     ? verdict!.final_ingredients
     : extraction.ingredients.map((i) => ({
         name: i.name,
@@ -43,10 +43,10 @@ function RecipeCardDisplay({
   );
   const hasGroups = mainIngredients.length > 0 && seasoningIngredients.length > 0;
 
-  const steps = isPersonalized ? verdict!.final_steps : extraction.steps;
-  const tips = isPersonalized ? verdict!.tips : extraction.source_tips;
+  const steps = showPersonalized ? verdict!.final_steps : extraction.steps;
+  const tips = showPersonalized ? verdict!.tips : extraction.source_tips;
 
-  const changeLabels = isPersonalized
+  const changeLabels = showPersonalized
     ? (verdict!.changes ?? [])
         .map((c) => {
           const ing = extraction.ingredients.find((i) => i.id === c.ingredient_id);
@@ -60,7 +60,8 @@ function RecipeCardDisplay({
         .filter(Boolean) as string[]
     : [];
 
-  const hasMemo = tips.length > 0 || changeLabels.length > 0;
+  const hasTips = tips.length > 0;
+  const hasChanges = changeLabels.length > 0;
 
   const IngredientCard = ({ ing }: { ing: FinalIngredient }) => (
     <div className="rounded-lg p-3 flex items-center gap-3" style={{ backgroundColor: "#FAFAF9" }}>
@@ -177,8 +178,18 @@ function RecipeCardDisplay({
         </ol>
       </div>
 
-      {/* 04. 요리 메모 */}
-      {hasMemo && (
+      {/* 04. 재료 변경 안내 (맞춤 레시피에서만) */}
+      {hasChanges && (
+        <div className="px-6 py-5" style={{ borderBottom: hasTips ? "1px solid #E8E4DF" : undefined }}>
+          <p className="type-caption-strong" style={{ color: "#363028" }}>내 재료에 맞게 바꿨어요</p>
+          <p className="mt-1 type-caption" style={{ color: "#726558" }}>
+            {changeLabels.join("  ·  ")}
+          </p>
+        </div>
+      )}
+
+      {/* 05. 요리 메모 (tips만) */}
+      {hasTips && (
         <div className="px-6 py-5" style={{ borderBottom: "1px solid #E8E4DF" }}>
           <div className="rounded-lg p-4" style={{ backgroundColor: "#EDEAE7" }}>
             <p className="type-caption-strong mb-2" style={{ color: "#363028" }}>
@@ -189,16 +200,11 @@ function RecipeCardDisplay({
                 · {tip}
               </p>
             ))}
-            {changeLabels.map((label, i) => (
-              <p key={`c${i}`} className="type-caption mt-1" style={{ color: "#585046" }}>
-                📝 {label}
-              </p>
-            ))}
           </div>
         </div>
       )}
 
-      {/* 05. 하단 정보 */}
+      {/* 06. 하단 정보 */}
       <div className="px-6 py-4 flex items-center justify-between">
         {extraction.source ? (
           <p className="type-caption text-gray-400 truncate pr-4">
@@ -222,8 +228,10 @@ export default function RecipeCardMainPage({ recipeId }: { recipeId: string }) {
   const [state, setState] = useState<RecipeState | null>(null);
   const [isExporting, setIsExporting] = useState(false);
   const [exportError, setExportError] = useState<string | null>(null);
+  const [activeTab, setActiveTab] = useState<"original" | "personalized">("personalized");
 
   const isPersonalized = !!state?.verdict;
+  const mode: "original" | "personalized" = isPersonalized ? activeTab : "original";
 
   useEffect(() => {
     const loaded = loadRecipe(recipeId);
@@ -237,6 +245,11 @@ export default function RecipeCardMainPage({ recipeId }: { recipeId: string }) {
       recipe_type: loaded.verdict ? "personalized" : "original",
     });
   }, [recipeId, router]);
+
+  function handleTabChange(tab: "original" | "personalized") {
+    setActiveTab(tab);
+    trackEvent("Recipe Tab Switched", { to: tab, recipe_id: recipeId });
+  }
 
   async function handleExport() {
     if (!cardRef.current || isExporting) return;
@@ -254,7 +267,7 @@ export default function RecipeCardMainPage({ recipeId }: { recipeId: string }) {
       const dataUrl = canvas.toDataURL("image/png");
       const title = state?.extraction.title ?? "recipe";
       const filename = `${title.replace(/\s+/g, "_")}_레시피.png`;
-      const recipeType = isPersonalized ? "personalized" : "original";
+      const recipeType = isPersonalized && activeTab === "personalized" ? "personalized" : "original";
 
       if (navigator.share) {
         try {
@@ -287,7 +300,7 @@ export default function RecipeCardMainPage({ recipeId }: { recipeId: string }) {
       });
     } catch {
       setExportError("이미지를 저장하지 못했어요. 길게 눌러 직접 저장해 주세요.");
-      const recipeType = isPersonalized ? "personalized" : "original";
+      const recipeType = isPersonalized && activeTab === "personalized" ? "personalized" : "original";
       trackEvent("Recipe Export Failed", { fail_reason: "html2canvas_error", recipe_type: recipeType, recipe_id: recipeId });
     } finally {
       setIsExporting(false);
@@ -314,9 +327,6 @@ export default function RecipeCardMainPage({ recipeId }: { recipeId: string }) {
         </button>
         <h1 className="type-heading-3 flex-1 truncate">
           {state.extraction.title ?? "레시피"}
-          {isPersonalized && (
-            <span className="ml-2 type-caption text-muted-foreground">맞춤 적용됨</span>
-          )}
         </h1>
         {isPersonalized && <Sparkles className="w-4 h-4 text-foreground shrink-0" />}
       </div>
@@ -328,9 +338,34 @@ export default function RecipeCardMainPage({ recipeId }: { recipeId: string }) {
           </div>
         )}
 
+        {/* 탭 선택 (개인화 완료 시에만) */}
+        {isPersonalized && (
+          <div className="flex rounded-full border border-border bg-secondary p-0.5 mb-4">
+            <button
+              onClick={() => handleTabChange("original")}
+              className={cn(
+                "flex-1 py-1.5 rounded-full type-caption-strong transition-colors text-center",
+                activeTab === "original" ? "bg-background text-foreground" : "text-muted-foreground"
+              )}
+            >
+              기본 레시피
+            </button>
+            <button
+              onClick={() => handleTabChange("personalized")}
+              className={cn(
+                "flex-1 py-1.5 rounded-full type-caption-strong transition-colors text-center",
+                activeTab === "personalized" ? "bg-background text-foreground" : "text-muted-foreground"
+              )}
+            >
+              맞춤 레시피
+            </button>
+          </div>
+        )}
+
         <RecipeCardDisplay
           state={state}
           exportRef={cardRef as React.RefObject<HTMLDivElement>}
+          mode={mode}
         />
 
         <p className="mt-3 text-center type-caption text-muted-foreground">
@@ -383,7 +418,6 @@ export default function RecipeCardMainPage({ recipeId }: { recipeId: string }) {
           </div>
         </div>
       </div>
-
     </div>
   );
 }

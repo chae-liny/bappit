@@ -58,8 +58,8 @@ export default function UploadPage() {
         <div className="mb-12 flex items-start justify-between gap-1">
           {[
             { emoji: "📷", step: "올리고", desc: "SNS 레시피 캡처" },
-            { emoji: "🍳", step: "바꾸고", desc: "내 재료에 맞게" },
-            { emoji: "📄", step: "저장하고", desc: "나만의 레시피 한 장" },
+            { emoji: "🍳", step: "확인하고", desc: "필요한 재료와 대체 방법" },
+            { emoji: "📄", step: "저장하고", desc: "깔끔한 레시피 한 장" },
           ].map(({ emoji, step, desc }, i) => (
             <div key={step} className="flex items-start gap-1 flex-1">
               <div className="flex-1 flex flex-col items-center gap-1.5">
