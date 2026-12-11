@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { Ingredient } from "@/lib/types";
 
 const GEMINI_API_KEY = process.env.GEMINI_API_KEY;
-const MODEL = "gemini-2.0-flash-lite";
+const MODEL = "gemini-3.5-flash-lite";
 const GEMINI_URL = `https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`;
 
 const SYSTEM_PROMPT = `당신은 한국어 레시피 맞춤화 전문가입니다. 사용자가 없는 재료들에 대해 대체재를 제안하고 맞춤 레시피를 생성하세요.
