@@ -162,7 +162,7 @@ function RecipeCardDisplay({
               <span className="shrink-0 w-5 h-5 rounded-full bg-primary flex items-center justify-center">
                 <span className="type-label text-primary-foreground leading-none" style={{ fontSize: "10px" }}>{i + 1}</span>
               </span>
-              <span className="type-body-2 pt-0.5 text-muted-foreground">{step}</span>
+              <span className="type-body-2 pt-0.5 text-secondary-text">{step}</span>
             </li>
           ))}
         </ol>
