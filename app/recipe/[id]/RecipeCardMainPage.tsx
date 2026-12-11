@@ -241,6 +241,7 @@ export default function RecipeCardMainPage({ recipeId }: { recipeId: string }) {
       const dataUrl = await toPng(cardRef.current, {
         pixelRatio: 2.5,
         backgroundColor: "#FFFFFF",
+        cacheBust: true,
       });
       const title = state?.extraction.title ?? "recipe";
       const filename = `${title.replace(/\s+/g, "_")}_레시피.png`;
