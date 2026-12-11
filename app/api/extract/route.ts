@@ -38,6 +38,7 @@ const SYSTEM_PROMPT = `당신은 한국어 레시피 추출 전문가입니다. 
 - emoji: 요리를 나타내는 단일 이모지 (없으면 null)
 - ingredients: 순서대로 i1, i2, ... ID 부여. 주재료 먼저, 양념/소스 나중
 - category: 주재료 → "main", 양념/소스/기름/향신료 → "seasoning", 기타 → "other"
+- ingredients[].emoji: category가 "main"인 재료에만 단일 이모지 부여, "seasoning"·"other"는 반드시 null
 - importance:
   "essential" = 이 재료 없이는 요리 완성 불가 (보수적으로 분류)
   "substitutable" = 역할은 있지만 대체 가능
@@ -111,6 +112,14 @@ export async function POST(req: NextRequest) {
     // 레시피 판독 불가 → 400으로 반환
     if (extraction.status === "unreadable") {
       return NextResponse.json({ error: "unreadable" }, { status: 400 });
+    }
+
+    // main 외 재료 emoji 강제 제거 (AI 무시 방어)
+    if (Array.isArray(extraction.ingredients)) {
+      extraction.ingredients = extraction.ingredients.map((ing: { category?: string; emoji?: string | null; [key: string]: unknown }) => ({
+        ...ing,
+        emoji: ing.category === "main" ? (ing.emoji ?? null) : null,
+      }));
     }
 
     return NextResponse.json(extraction);
