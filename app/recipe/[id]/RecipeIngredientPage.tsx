@@ -223,7 +223,7 @@ export default function RecipeIngredientPage({ recipeId }: { recipeId: string })
     showDualCta = true;
     ctaLabel = "내 재료에 맞게 레시피 만들기";
     if (hasUnconfirmedReplacement) {
-      ctaHint = "대체재가 있는지 확인해 주세요.";
+      ctaHint = "대체 재료가 있는지 확인해 주세요.";
       ctaDisabled = true;
     } else {
       ctaAction = goPersonalized;
