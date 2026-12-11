@@ -169,6 +169,14 @@
   letter-spacing: 0em;
 }
 
+/* PNG 내보내기 중 truncate → 줄바꿈 허용 */
+.exporting .truncate {
+  overflow: visible !important;
+  text-overflow: clip !important;
+  white-space: normal !important;
+  word-break: keep-all;
+}
+
 @layer base {
   :root {
     /* ── DESIGN.md Color Tokens (source of truth) ── */

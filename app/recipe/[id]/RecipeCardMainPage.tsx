@@ -73,7 +73,7 @@ function RecipeCardDisplay({
       <div className="flex items-center gap-1 min-w-0">
         <p className="type-heading-3 leading-snug truncate text-foreground">{ing.name}</p>
         {ing.amount && (
-          <span className="type-body-2 tabular-nums shrink-0 text-muted-foreground">{ing.amount}</span>
+          <span className="type-body-2 tabular-nums shrink-0 text-secondary-text">{ing.amount}</span>
         )}
       </div>
     </div>
@@ -137,7 +137,7 @@ function RecipeCardDisplay({
                       <span className="type-body-2 text-foreground truncate">{ing.name}</span>
                     </div>
                     {ing.amount && (
-                      <span className="type-caption shrink-0 tabular-nums text-muted-foreground">{ing.amount}</span>
+                      <span className="type-caption shrink-0 tabular-nums text-secondary-text">{ing.amount}</span>
                     )}
                   </div>
                 ))}
@@ -234,50 +234,106 @@ export default function RecipeCardMainPage({ recipeId }: { recipeId: string }) {
     if (!cardRef.current || isExporting) return;
     setIsExporting(true);
     setExportError(null);
+
+    const TARGET_W = 1080;
+    const TARGET_H = 2340;
+
     try {
       const { toPng } = await import("html-to-image");
-      const dataUrl = await toPng(cardRef.current, {
-        pixelRatio: 2.5,
-        backgroundColor: "#FFFFFF",
-        cacheBust: true,
-      });
-      const title = state?.extraction.title ?? "recipe";
-      const filename = `${title.replace(/\s+/g, "_")}_레시피.png`;
-      const recipeType = isPersonalized && activeTab === "personalized" ? "personalized" : "original";
+      const el = cardRef.current;
 
-      if (navigator.share) {
-        try {
-          const blob = await (await fetch(dataUrl)).blob();
-          const file = new File([blob], filename, { type: "image/png" });
-          if (navigator.canShare({ files: [file] })) {
-            await navigator.share({ files: [file], title: `${title} 레시피` });
-            trackEvent("Recipe Exported", {
-              export_method: "share",
-              recipe_type: recipeType,
-              recipe_id: recipeId,
-            });
-            return;
-          }
-        } catch {
-          // Fall through to download
+      // 카드의 현재 CSS 너비를 기준으로 1080px 출력에 맞는 pixelRatio 계산
+      const cssWidth = el.getBoundingClientRect().width;
+      const pixelRatio = TARGET_W / cssWidth;
+
+      // truncate → 줄바꿈 허용 (computed style 반영됨)
+      el.classList.add("exporting");
+      let fullDataUrl: string;
+      try {
+        fullDataUrl = await toPng(el, {
+          pixelRatio,
+          backgroundColor: "#FFFFFF",
+          cacheBust: true,
+        });
+      } finally {
+        el.classList.remove("exporting");
+      }
+
+      // 전체 이미지 로드 후 2340px 단위 페이지 분리
+      const img = new Image();
+      img.src = fullDataUrl;
+      await new Promise<void>((resolve) => { img.onload = () => resolve(); });
+
+      const totalHeight = img.height;
+      const pages: string[] = [];
+
+      if (totalHeight <= TARGET_H) {
+        // 단일 페이지: 하단 여백을 흰색으로 패딩해 규격 통일
+        const canvas = document.createElement("canvas");
+        canvas.width = TARGET_W;
+        canvas.height = TARGET_H;
+        const ctx = canvas.getContext("2d")!;
+        ctx.fillStyle = "#FFFFFF";
+        ctx.fillRect(0, 0, TARGET_W, TARGET_H);
+        ctx.drawImage(img, 0, 0);
+        pages.push(canvas.toDataURL("image/png"));
+      } else {
+        // 다중 페이지: TARGET_H 단위로 슬라이스
+        let offset = 0;
+        while (offset < totalHeight) {
+          const sliceH = Math.min(TARGET_H, totalHeight - offset);
+          const canvas = document.createElement("canvas");
+          canvas.width = TARGET_W;
+          canvas.height = TARGET_H;
+          const ctx = canvas.getContext("2d")!;
+          ctx.fillStyle = "#FFFFFF";
+          ctx.fillRect(0, 0, TARGET_W, TARGET_H);
+          ctx.drawImage(img, 0, offset, TARGET_W, sliceH, 0, 0, TARGET_W, sliceH);
+          pages.push(canvas.toDataURL("image/png"));
+          offset += TARGET_H;
         }
       }
 
-      const a = document.createElement("a");
-      a.href = dataUrl;
-      a.download = filename;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
+      const baseTitle = state?.extraction.title ?? "recipe";
+      const safeName = baseTitle.replace(/\s+/g, "_");
+      const recipeType = isPersonalized && activeTab === "personalized" ? "personalized" : "original";
+      const makeFilename = (i: number) =>
+        `${safeName}_레시피${pages.length > 1 ? `_${i + 1}` : ""}.png`;
+
+      // 단일 페이지일 때만 공유 시도
+      if (pages.length === 1 && navigator.share) {
+        try {
+          const blob = await (await fetch(pages[0])).blob();
+          const file = new File([blob], makeFilename(0), { type: "image/png" });
+          if (navigator.canShare({ files: [file] })) {
+            await navigator.share({ files: [file], title: `${baseTitle} 레시피` });
+            trackEvent("Recipe Exported", { export_method: "share", recipe_type: recipeType, recipe_id: recipeId, pages: 1 });
+            return;
+          }
+        } catch {
+          // 공유 실패 시 다운로드로 전환
+        }
+      }
+
+      for (let i = 0; i < pages.length; i++) {
+        const a = document.createElement("a");
+        a.href = pages[i];
+        a.download = makeFilename(i);
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        if (i < pages.length - 1) await new Promise((r) => setTimeout(r, 400));
+      }
+
       trackEvent("Recipe Exported", {
         export_method: "download",
         recipe_type: recipeType,
         recipe_id: recipeId,
+        pages: pages.length,
       });
     } catch {
       setExportError("이미지를 저장하지 못했어요. 다시 시도해 주세요.");
-      const recipeType = isPersonalized && activeTab === "personalized" ? "personalized" : "original";
-      trackEvent("Recipe Export Failed", { fail_reason: "html2canvas_error", recipe_type: recipeType, recipe_id: recipeId });
+      trackEvent("Recipe Export Failed", { fail_reason: "export_error", recipe_id: recipeId });
     } finally {
       setIsExporting(false);
     }
