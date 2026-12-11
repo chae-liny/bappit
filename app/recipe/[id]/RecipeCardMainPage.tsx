@@ -68,12 +68,12 @@ function RecipeCardDisplay({
   const hasChanges = changeLabels.length > 0;
 
   const IngredientCard = ({ ing }: { ing: FinalIngredient }) => (
-    <div className="rounded-lg p-3 flex items-center gap-3" style={{ backgroundColor: "#FAFAF9" }}>
-      {ing.emoji && <span className="text-xl leading-none shrink-0">{ing.emoji}</span>}
-      <div className="min-w-0">
+    <div className="rounded-lg p-3 flex flex-col gap-2" style={{ backgroundColor: "#FAFAF9" }}>
+      {ing.emoji && <span className="text-xl leading-none">{ing.emoji}</span>}
+      <div className="flex items-center justify-between gap-1 min-w-0">
         <p className="type-heading-3 leading-snug truncate" style={{ color: "#1E1A14" }}>{ing.name}</p>
         {ing.amount && (
-          <p className="type-body-2 tabular-nums" style={{ color: "#726558" }}>{ing.amount}</p>
+          <span className="type-body-2 tabular-nums shrink-0" style={{ color: "#726558" }}>{ing.amount}</span>
         )}
       </div>
     </div>
