@@ -156,14 +156,11 @@ function RecipeCardDisplay({
         <p className="type-caption-strong mb-4 text-primary">
           조리 방법
         </p>
-        <ol className="space-y-4">
+        <ol className="space-y-2">
           {steps.map((step, i) => (
-            <li key={i} className="flex gap-4 items-start">
-              <span
-                className="shrink-0 font-black leading-none w-7 text-right text-primary"
-                style={{ fontSize: "22px", fontVariantNumeric: "tabular-nums" }}
-              >
-                {i + 1}
+            <li key={i} className="flex gap-3 items-start">
+              <span className="shrink-0 w-5 h-5 rounded-full bg-primary flex items-center justify-center">
+                <span className="type-label text-primary-foreground leading-none" style={{ fontSize: "10px" }}>{i + 1}</span>
               </span>
               <span className="type-body-2 pt-0.5 text-muted-foreground">{step}</span>
             </li>
