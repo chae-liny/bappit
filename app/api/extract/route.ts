@@ -72,6 +72,10 @@ const SYSTEM_PROMPT = `당신은 한국어 레시피 추출 전문가입니다. 
 - cook_time: 레시피에 명시된 경우 그 값 사용, 없으면 재료 양·조리 단계 수·조리법을 보고 합리적으로 추정하여 "약 N분" 또는 "약 N시간" 형식으로 반드시 채움 (null 금지)
 - serving_size: 레시피에 명시된 경우 그 값 사용, 없으면 재료 분량을 보고 합리적으로 추정하여 "N인분" 형식으로 반드시 채움 (null 금지)
 - steps: 번호 없이 순서대로 나열. 각 단계는 완전한 한국어 문장
+- source_tips: 요리 과정·식사·보관과 직접 관련된 실용적인 팁만 포함. 다음은 절대 포함하지 않음:
+  마무리 인사 (예: "맛있게 드세요", "꼭 만들어 드시길 바랍니다", "즐거운 식사 되세요")
+  홍보·계정 언급 (예: "팔로우 해주세요", "레시피 더 보기")
+  감사 표현 (예: "시청해 주셔서 감사합니다", "좋아요 부탁드려요")
 - 모든 텍스트는 한국어로 작성`;
 
 export async function POST(req: NextRequest) {
@@ -144,6 +148,25 @@ export async function POST(req: NextRequest) {
         ...ing,
         emoji: ing.category === "main" ? (ing.emoji ?? null) : null,
       }));
+    }
+
+    // source_tips에서 인사·홍보·감사 문구 필터링
+    const TIP_BLOCKLIST = [
+      /맛있게\s*드세요/,
+      /즐거운\s*식사/,
+      /꼭\s*만들어/,
+      /팔로우/,
+      /구독/,
+      /좋아요/,
+      /감사합니다/,
+      /시청해/,
+      /봐\s*주세요/,
+      /응원해/,
+    ];
+    if (Array.isArray(extraction.source_tips)) {
+      extraction.source_tips = extraction.source_tips.filter(
+        (tip: string) => !TIP_BLOCKLIST.some((re) => re.test(tip))
+      );
     }
 
     return NextResponse.json(extraction);
