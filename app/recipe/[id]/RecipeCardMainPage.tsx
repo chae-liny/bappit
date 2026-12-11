@@ -150,18 +150,18 @@ function RecipeCardDisplay({
               </div>
             </div>
             <div>
-              <div className="divide-y divide-border">
+              <div className="grid grid-cols-2 gap-x-4 gap-y-2">
                 {seasoningIngredients.map((ing, i) => {
                   const subLabel = getSubLabel(ing.name);
                   return (
-                    <div key={i} className="flex items-center justify-between gap-3 py-2.5">
-                      <div className="flex items-center gap-2 min-w-0">
-                        {ing.emoji && <span className="text-base shrink-0">{ing.emoji}</span>}
-                        <span className="type-heading-3 text-foreground">{ing.name}</span>
+                    <div key={i} className="flex items-center justify-between gap-2 min-w-0">
+                      <div className="flex items-center gap-1.5 min-w-0">
+                        {ing.emoji && <span className="text-sm shrink-0">{ing.emoji}</span>}
+                        <span className="type-body-2 text-foreground truncate">{ing.name}</span>
                         {subLabel && <span className="type-caption shrink-0 text-subtle-foreground">{subLabel}</span>}
                       </div>
                       {ing.amount && (
-                        <span className="type-body-2 shrink-0 tabular-nums text-muted-foreground">{ing.amount}</span>
+                        <span className="type-caption shrink-0 tabular-nums text-muted-foreground">{ing.amount}</span>
                       )}
                     </div>
                   );
