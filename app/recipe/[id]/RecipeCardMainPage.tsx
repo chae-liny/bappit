@@ -172,16 +172,14 @@ function RecipeCardDisplay({
 {/* 05. 요리 메모 (tips만) */}
       {hasTips && (
         <div className="px-6 py-5 border-b border-border">
-          <div className="rounded-lg p-4 bg-surface">
-            <p className="type-caption-strong mb-2 text-primary">
-              💡 요리 메모
+          <p className="type-caption-strong mb-1 text-primary">
+            요리 메모
+          </p>
+          {tips.map((tip, i) => (
+            <p key={i} className="type-caption text-muted-foreground">
+              · {tip}
             </p>
-            {tips.map((tip, i) => (
-              <p key={i} className="type-caption text-muted-foreground">
-                · {tip}
-              </p>
-            ))}
-          </div>
+          ))}
         </div>
       )}
 
