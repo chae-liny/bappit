@@ -46,10 +46,10 @@ export default function UploadPage() {
         {/* Hero */}
         <div className="mb-12">
           <Image src="/bappit.svg" alt="bappit" width={100} height={24} className="mb-4" priority />
-          <h1 className="type-heading-1 text-foreground">
+          <h1 className="type-heading-1 text-primary-text">
             저장한 레시피, 내게 딱 맞게.
           </h1>
-          <p className="mt-2 text-muted-foreground type-body-2">
+          <p className="mt-2 type-body-2 text-secondary-text">
             SNS 레시피를 한 장으로 정리하고, 없는 재료는 바꿔보세요.
           </p>
         </div>

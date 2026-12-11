@@ -3,6 +3,8 @@ version: alpha
 name: 밥핏 (Bappit)
 description: Korean recipe personalization mobile web app — warm stone palette, clean editorial style
 colors:
+  primary-text: "#111111"
+  secondary-text: "#555555"
   primary: "#363028"
   primary-foreground: "#FAFAF8"
   foreground: "#1E1A14"
@@ -155,8 +157,10 @@ UI는 **따뜻한 스톤 팔레트**를 중심으로 한다. 오렌지나 강렬
 
 팔레트는 하나의 웜 스톤 계열로 구성된다. 보조 브랜드 컬러는 없다.
 
-- **Primary (#363028):** 거의 검은 웜 브라운. 주요 액션 버튼, 카드 헤더, 번호 뱃지 등 핵심 UI 요소에만 사용한다. "이것이 가장 중요한 대상"을 나타내는 유일한 강조색이다.
-- **Foreground (#1E1A14):** 본문 텍스트 기본값. Primary보다 약간 밝아 버튼과 텍스트를 구분한다.
+- **Primary-text (#111111):** 텍스트·아이콘 전용. 타이틀·강조 문구에 사용하는 뉴트럴 near-black. 버튼·배경과 무관하다. Tailwind: `text-primary-text`.
+- **Secondary-text (#555555):** 텍스트·아이콘 전용. 설명·보조 문구에 사용하는 뉴트럴 중간 그레이. Tailwind: `text-secondary-text`.
+- **Primary (#363028):** 거의 검은 웜 브라운. 주요 액션 버튼, 카드 헤더, 번호 뱃지 등 핵심 UI 요소(버튼 배경)에만 사용한다.
+- **Foreground (#1E1A14):** 컴포넌트 기본 텍스트값(shadcn 연동). 새 화면에서는 primary-text / secondary-text를 우선 사용한다.
 - **Muted (#F7F6F4):** 카드 배경, 비활성 영역, 보조 컨테이너에 사용하는 따뜻한 오프화이트.
 - **Muted-foreground (#726558):** 보조 텍스트, 플레이스홀더, 메타 정보에 사용하는 중간 톤.
 - **Border (#E8E4DF):** 카드 구분선, 입력 필드 테두리, 섹션 분리선.

@@ -74,6 +74,8 @@
   --color-sidebar-border:          var(--sidebar-border);
   --color-sidebar-ring:            var(--sidebar-ring);
   --color-surface:                 var(--surface);
+  --color-primary-text:            var(--primary-text);
+  --color-secondary-text:          var(--secondary-text);
   --color-danger-subtle:           var(--danger-subtle);
   /* Verdict semantic colors */
   --color-verdict-essential-bg:        var(--verdict-essential-bg);
@@ -202,6 +204,10 @@
     --ds-warning-fg:                  #92400e;
     --ds-warning-border:              #fde68a;
 
+    /* ── 텍스트 / 아이콘 전용 컬러 (버튼·배경과 무관) ── */
+    --ds-primary-text:    #111111;   /* 타이틀·강조 텍스트: 자연스러운 near-black */
+    --ds-secondary-text:  #555555;   /* 설명·보조 텍스트: 중간 뉴트럴 그레이 */
+
     /* ── shadcn Variables → DESIGN.md tokens ── */
     --background:              var(--ds-background);
     --foreground:              var(--ds-foreground);
@@ -237,6 +243,8 @@
     --warning-fg:                   var(--ds-warning-fg);
     --warning-border:               var(--ds-warning-border);
     --subtle-foreground:       var(--ds-subtle-foreground);
+    --primary-text:            var(--ds-primary-text);
+    --secondary-text:          var(--ds-secondary-text);
     --accent:                  var(--ds-muted);
     --accent-foreground:       var(--ds-primary);
     --destructive:             var(--ds-danger);       /* DESIGN.md: danger */
