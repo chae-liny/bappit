@@ -99,7 +99,7 @@ function RecipeCardDisplay({
               <div className="flex flex-wrap gap-2 mt-2">
                 {cookTime && (
                   <span
-                    className="type-caption-strong px-2.5 py-1 rounded-full"
+                    className="type-caption-strong px-2.5 py-1 rounded-full whitespace-nowrap"
                     style={{ backgroundColor: "#EDEAE7", color: "#363028" }}
                   >
                     ⏱ {cookTime}
@@ -107,7 +107,7 @@ function RecipeCardDisplay({
                 )}
                 {serving && (
                   <span
-                    className="type-caption-strong px-2.5 py-1 rounded-full"
+                    className="type-caption-strong px-2.5 py-1 rounded-full whitespace-nowrap"
                     style={{ backgroundColor: "#EDEAE7", color: "#363028" }}
                   >
                     👤 {serving}
