@@ -88,13 +88,13 @@ function RecipeCardDisplay({
   };
 
   const IngredientCard = ({ ing, subLabel }: { ing: FinalIngredient; subLabel?: string | null }) => (
-    <div className="rounded-lg p-3 flex flex-col items-center gap-2" style={{ backgroundColor: "#FAFAF9" }}>
+    <div className="rounded-lg p-3 flex flex-col items-center gap-2 bg-muted">
       {ing.emoji && <span className="text-xl leading-none">{ing.emoji}</span>}
       <div className="flex items-center gap-1 min-w-0">
-        <p className="type-heading-3 leading-snug truncate" style={{ color: "#1E1A14" }}>{ing.name}</p>
-        {subLabel && <span className="type-caption shrink-0" style={{ color: "#9E8C7C" }}>{subLabel}</span>}
+        <p className="type-heading-3 leading-snug truncate text-foreground">{ing.name}</p>
+        {subLabel && <span className="type-caption shrink-0 text-subtle-foreground">{subLabel}</span>}
         {ing.amount && (
-          <span className="type-body-2 tabular-nums shrink-0" style={{ color: "#726558" }}>{ing.amount}</span>
+          <span className="type-body-2 tabular-nums shrink-0 text-muted-foreground">{ing.amount}</span>
         )}
       </div>
     </div>
@@ -103,34 +103,27 @@ function RecipeCardDisplay({
   return (
     <div
       ref={exportRef as React.RefObject<HTMLDivElement>}
-      className="rounded-xl overflow-hidden shadow-sm"
+      className="rounded-xl overflow-hidden shadow-sm bg-background"
       style={{
-        backgroundColor: "#FFFFFF",
         fontFamily:
           "var(--font-sans), 'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Noto Sans KR', 'Malgun Gothic', sans-serif",
       }}
     >
       {/* 01. 요리 소개 */}
-      <div className="p-6" style={{ borderBottom: "1px solid #E8E4DF" }}>
+      <div className="p-6 border-b border-border">
         <div className="flex items-center gap-4">
           <span className="text-5xl leading-none shrink-0">{dishEmoji}</span>
           <div className="min-w-0">
-            <h2 className="type-heading-1" style={{ color: "#1E1A14" }}>{title}</h2>
+            <h2 className="type-heading-1 text-foreground">{title}</h2>
             {(cookTime || serving) && (
               <div className="flex flex-wrap gap-2 mt-2">
                 {cookTime && (
-                  <span
-                    className="type-caption-strong px-2.5 py-1 rounded-full whitespace-nowrap"
-                    style={{ backgroundColor: "#EDEAE7", color: "#363028" }}
-                  >
+                  <span className="type-caption-strong px-2.5 py-1 rounded-full whitespace-nowrap bg-surface text-primary">
                     ⏱ {cookTime}
                   </span>
                 )}
                 {serving && (
-                  <span
-                    className="type-caption-strong px-2.5 py-1 rounded-full whitespace-nowrap"
-                    style={{ backgroundColor: "#EDEAE7", color: "#363028" }}
-                  >
+                  <span className="type-caption-strong px-2.5 py-1 rounded-full whitespace-nowrap bg-surface text-primary">
                     👤 {serving}
                   </span>
                 )}
@@ -141,11 +134,8 @@ function RecipeCardDisplay({
       </div>
 
       {/* 02. 재료 준비 */}
-      <div className="px-6 py-5" style={{ borderBottom: "1px solid #E8E4DF" }}>
-        <p
-          className="type-caption-strong tracking-widest uppercase mb-2"
-          style={{ color: "#363028" }}
-        >
+      <div className="px-6 py-5 border-b border-border">
+        <p className="type-caption-strong tracking-widest uppercase mb-2 text-primary">
           재료
         </p>
         {hasGroups ? (
@@ -158,18 +148,18 @@ function RecipeCardDisplay({
               </div>
             </div>
             <div>
-              <div className="divide-y" style={{ borderColor: "#E8E4DF" }}>
+              <div className="divide-y divide-border">
                 {seasoningIngredients.map((ing, i) => {
                   const subLabel = getSubLabel(ing.name);
                   return (
                     <div key={i} className="flex items-center justify-between gap-3 py-2.5">
                       <div className="flex items-center gap-2 min-w-0">
                         {ing.emoji && <span className="text-base shrink-0">{ing.emoji}</span>}
-                        <span className="type-heading-3" style={{ color: "#1E1A14" }}>{ing.name}</span>
-                        {subLabel && <span className="type-caption shrink-0" style={{ color: "#9E8C7C" }}>{subLabel}</span>}
+                        <span className="type-heading-3 text-foreground">{ing.name}</span>
+                        {subLabel && <span className="type-caption shrink-0 text-subtle-foreground">{subLabel}</span>}
                       </div>
                       {ing.amount && (
-                        <span className="type-body-2 shrink-0 tabular-nums" style={{ color: "#726558" }}>{ing.amount}</span>
+                        <span className="type-body-2 shrink-0 tabular-nums text-muted-foreground">{ing.amount}</span>
                       )}
                     </div>
                   );
@@ -185,23 +175,20 @@ function RecipeCardDisplay({
       </div>
 
       {/* 03. 조리 순서 */}
-      <div className="px-6 py-5" style={{ borderBottom: "1px solid #E8E4DF" }}>
-        <p
-          className="type-caption-strong tracking-widest uppercase mb-4"
-          style={{ color: "#363028" }}
-        >
+      <div className="px-6 py-5 border-b border-border">
+        <p className="type-caption-strong tracking-widest uppercase mb-4 text-primary">
           조리 방법
         </p>
         <ol className="space-y-4">
           {steps.map((step, i) => (
             <li key={i} className="flex gap-4 items-start">
               <span
-                className="shrink-0 font-black leading-none w-7 text-right"
-                style={{ color: "#363028", fontSize: "22px", fontVariantNumeric: "tabular-nums" }}
+                className="shrink-0 font-black leading-none w-7 text-right text-primary"
+                style={{ fontSize: "22px", fontVariantNumeric: "tabular-nums" }}
               >
                 {i + 1}
               </span>
-              <span className="type-body-2 pt-0.5" style={{ color: "#726558" }}>{step}</span>
+              <span className="type-body-2 pt-0.5 text-muted-foreground">{step}</span>
             </li>
           ))}
         </ol>
@@ -209,9 +196,9 @@ function RecipeCardDisplay({
 
       {/* 04. 재료 변경 안내 (맞춤 레시피에서만) */}
       {hasChanges && (
-        <div className="px-6 py-5" style={{ borderBottom: hasTips ? "1px solid #E8E4DF" : undefined }}>
-          <p className="type-caption-strong" style={{ color: "#363028" }}>내 재료에 맞게 바꿨어요</p>
-          <p className="mt-1 type-caption" style={{ color: "#726558" }}>
+        <div className={`px-6 py-5${hasTips ? " border-b border-border" : ""}`}>
+          <p className="type-caption-strong text-primary">내 재료에 맞게 바꿨어요</p>
+          <p className="mt-1 type-caption text-muted-foreground">
             {changeLabels.join(", ")}
           </p>
         </div>
@@ -219,13 +206,13 @@ function RecipeCardDisplay({
 
       {/* 05. 요리 메모 (tips만) */}
       {hasTips && (
-        <div className="px-6 py-5" style={{ borderBottom: "1px solid #E8E4DF" }}>
-          <div className="rounded-lg p-4" style={{ backgroundColor: "#EDEAE7" }}>
-            <p className="type-caption-strong mb-2" style={{ color: "#363028" }}>
+        <div className="px-6 py-5 border-b border-border">
+          <div className="rounded-lg p-4 bg-surface">
+            <p className="type-caption-strong mb-2 text-primary">
               💡 요리 메모
             </p>
             {tips.map((tip, i) => (
-              <p key={i} className="type-caption" style={{ color: "#585046" }}>
+              <p key={i} className="type-caption text-muted-foreground">
                 · {tip}
               </p>
             ))}
@@ -236,7 +223,7 @@ function RecipeCardDisplay({
       {/* 06. 하단 정보 */}
       <div className="px-6 py-4 flex items-center justify-between">
         {extraction.source ? (
-          <p className="type-caption truncate pr-4" style={{ color: "#9E8C7C" }}>
+          <p className="type-caption truncate pr-4 text-subtle-foreground">
             출처 {extraction.source}
           </p>
         ) : (
@@ -341,9 +328,9 @@ export default function RecipeCardMainPage({ recipeId }: { recipeId: string }) {
   }
 
   return (
-    <div className="min-h-screen flex flex-col" style={{ backgroundColor: "#FAFAF9" }}>
+    <div className="min-h-screen flex flex-col bg-muted">
       {/* Header */}
-      <div className="sticky top-0 z-10 border-b border-border px-5 py-4 flex items-center gap-3" style={{ backgroundColor: "#FAFAF9" }}>
+      <div className="sticky top-0 z-10 border-b border-border px-5 py-4 flex items-center gap-3 bg-muted">
         <button
           onClick={() => router.back()}
           className="text-secondary-text hover:text-foreground transition-colors"
@@ -395,7 +382,7 @@ export default function RecipeCardMainPage({ recipeId }: { recipeId: string }) {
       </div>
 
       {/* Sticky CTAs */}
-      <div className="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-content-max border-t border-border p-4" style={{ backgroundColor: "#FAFAF9" }}>
+      <div className="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-content-max border-t border-border p-4 bg-muted">
         <div className="space-y-2">
           <Button
             variant="brand"
