@@ -12,7 +12,7 @@ import { loadRecipe, saveRecipe } from "@/lib/recipe-store";
 import { Ingredient, ReplacementStatus, RecipeState, VerdictResult } from "@/lib/types";
 import { trackEvent } from "@/lib/amplitude";
 import { cn } from "@/lib/utils";
-import { getDummyVerdict, getInlineVerdict } from "@/lib/dummy-data";
+import { getDummyVerdict, getInlineVerdict, getInlineVerdictFromIngredient } from "@/lib/dummy-data";
 
 const toLines = (text: string) => text.replace(/([.!?])\s+/g, "$1\n");
 
@@ -55,6 +55,9 @@ export default function RecipeIngredientPage({ recipeId }: { recipeId: string })
 
   // 대체재 보유 여부
   const [replacementStatus, setReplacementStatus] = useState<Record<string, ReplacementStatus>>({});
+
+  // 맞춤 레시피 생성 로딩
+  const [isPersonalizing, setIsPersonalizing] = useState(false);
 
   // ── Load ──
 
@@ -186,7 +189,7 @@ export default function RecipeIngredientPage({ recipeId }: { recipeId: string })
   for (const ing of ingredients.filter(
     (i) => excluded.includes(i.id) && i.importance !== "essential"
   )) {
-    const v = getInlineVerdict(ing.id);
+    const v = getInlineVerdict(ing.id) ?? getInlineVerdictFromIngredient(ing);
     if (!v) { hasUnjudgeable = true; continue; }
     if (v.judgement === "optional") continue;
     if (v.judgement === "uncertain") { hasFailedReplacement = true; continue; }
@@ -274,25 +277,47 @@ export default function RecipeIngredientPage({ recipeId }: { recipeId: string })
     router.push(`/recipe/${recipeId}/card`);
   }
 
-  function goPersonalized() {
-    // 방어 코드: UI 비활성화를 우회한 호출 차단
-    if (hasExcludedEssential || hasUnresolvedIngredient) return;
+  async function goPersonalized() {
+    if (hasExcludedEssential || hasUnresolvedIngredient || isPersonalizing) return;
+    setIsPersonalizing(true);
 
-    const verdict = getDummyVerdict(excluded, ingredients);
-    const verdictId = crypto.randomUUID();
-    persist({ excluded, verdict, verdictId, replacementStatus, correctedIngredients: ingredients });
+    try {
+      const res = await fetch("/api/verdict", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          excludedIds: excluded,
+          ingredients,
+          steps: state?.extraction.steps ?? [],
+          title: state?.extraction.title ?? "",
+        }),
+      });
 
-    const substituted = verdict.changes.filter((c) => c.judgement === "substitute").length;
-    const omitted = verdict.changes.filter((c) => c.judgement === "optional").length;
-    const methodChanged = verdict.changes.filter((c) => c.judgement === "method_change").length;
-    trackEvent("Recipe Personalized", {
-      excluded_count: excluded.length,
-      substituted_count: substituted,
-      omitted_count: omitted,
-      method_changed_count: methodChanged,
-      recipe_id: recipeId,
-    });
-    router.push(`/recipe/${recipeId}/card`);
+      let verdict;
+      if (res.ok) {
+        verdict = await res.json();
+      } else {
+        // API 실패 시 더미 fallback
+        verdict = getDummyVerdict(excluded, ingredients);
+      }
+
+      const verdictId = crypto.randomUUID();
+      persist({ excluded, verdict, verdictId, replacementStatus, correctedIngredients: ingredients });
+
+      const substituted = verdict.changes.filter((c: { judgement: string }) => c.judgement === "substitute").length;
+      const omitted = verdict.changes.filter((c: { judgement: string }) => c.judgement === "optional").length;
+      const methodChanged = verdict.changes.filter((c: { judgement: string }) => c.judgement === "method_change").length;
+      trackEvent("Recipe Personalized", {
+        excluded_count: excluded.length,
+        substituted_count: substituted,
+        omitted_count: omitted,
+        method_changed_count: methodChanged,
+        recipe_id: recipeId,
+      });
+      router.push(`/recipe/${recipeId}/card`);
+    } finally {
+      setIsPersonalizing(false);
+    }
   }
 
   // ── 렌더 ──
@@ -447,21 +472,20 @@ export default function RecipeIngredientPage({ recipeId }: { recipeId: string })
                               필수
                             </span>
                           )}
-                          {isExcluded && !isEssential && !isEditMode && getInlineVerdict(ing.id)?.judgement === "method_change" && (
-                            <span className="shrink-0 type-caption-strong text-verdict-method-fg bg-verdict-method-bg px-2.5 py-0.5 rounded-full">
-                              조리법 변경
-                            </span>
-                          )}
-                          {isExcluded && !isEssential && !isEditMode && getInlineVerdict(ing.id)?.judgement === "substitute" && (
-                            <span className="shrink-0 type-caption-strong text-verdict-substitute-fg bg-verdict-substitute-bg px-2.5 py-0.5 rounded-full">
-                              재료 변경
-                            </span>
-                          )}
-                          {isExcluded && !isEssential && !isEditMode && getInlineVerdict(ing.id)?.judgement === "optional" && (
-                            <span className="shrink-0 type-caption-strong text-verdict-optional-fg bg-verdict-optional-bg px-2.5 py-0.5 rounded-full">
-                              없어도 가능
-                            </span>
-                          )}
+                          {isExcluded && !isEssential && !isEditMode && (() => {
+                            const iv = getInlineVerdict(ing.id) ?? getInlineVerdictFromIngredient(ing);
+                            if (!iv) return null;
+                            if (iv.judgement === "method_change") return (
+                              <span className="shrink-0 type-caption-strong text-verdict-method-fg bg-verdict-method-bg px-2.5 py-0.5 rounded-full">조리법 변경</span>
+                            );
+                            if (iv.judgement === "substitute") return (
+                              <span className="shrink-0 type-caption-strong text-verdict-substitute-fg bg-verdict-substitute-bg px-2.5 py-0.5 rounded-full">재료 변경</span>
+                            );
+                            if (iv.judgement === "optional") return (
+                              <span className="shrink-0 type-caption-strong text-verdict-optional-fg bg-verdict-optional-bg px-2.5 py-0.5 rounded-full">없어도 가능</span>
+                            );
+                            return null;
+                          })()}
 
                           {isEditMode && (
                             <div
@@ -491,6 +515,7 @@ export default function RecipeIngredientPage({ recipeId }: { recipeId: string })
                             <InlineVerdictSection
                               ingredientId={ing.id}
                               ingredientName={ing.name}
+                              ingredient={ing}
                               replacementStatus={replacementStatus}
                               setReplStatus={setReplStatus}
                             />
@@ -579,10 +604,10 @@ export default function RecipeIngredientPage({ recipeId }: { recipeId: string })
             variant="brand"
             size="lg"
             className="w-full font-semibold"
-            disabled={ctaDisabled || isEditMode}
+            disabled={ctaDisabled || isEditMode || isPersonalizing}
             onClick={() => ctaAction?.()}
           >
-            {ctaLabel}
+            {isPersonalizing ? "맞춤 레시피 생성 중…" : ctaLabel}
           </Button>
           {showDualCta && (
             <Button
@@ -606,15 +631,17 @@ export default function RecipeIngredientPage({ recipeId }: { recipeId: string })
 function InlineVerdictSection({
   ingredientId,
   ingredientName,
+  ingredient,
   replacementStatus,
   setReplStatus,
 }: {
   ingredientId: string;
   ingredientName: string;
+  ingredient?: Ingredient;
   replacementStatus: Record<string, ReplacementStatus>;
   setReplStatus: (name: string, s: ReplacementStatus) => void;
 }) {
-  const verdict = getInlineVerdict(ingredientId);
+  const verdict = getInlineVerdict(ingredientId) ?? (ingredient ? getInlineVerdictFromIngredient(ingredient) : null);
   if (!verdict) return null;
 
   const pl = { paddingLeft: "52px" };

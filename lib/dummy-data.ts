@@ -183,6 +183,24 @@ export function getInlineVerdict(ingredientId: string): InlineVerdict | null {
   };
 }
 
+// 실제 AI 추출 재료 기반 inline verdict (importance 필드 사용)
+export function getInlineVerdictFromIngredient(ing: Ingredient): InlineVerdict | null {
+  if (!ing.importance) return null;
+  const judgementMap: Record<string, InlineVerdict["judgement"]> = {
+    essential: "essential",
+    substitutable: "substitute",
+    optional: "optional",
+    uncertain: "uncertain",
+  };
+  return {
+    judgement: judgementMap[ing.importance] ?? "uncertain",
+    replacements: [],
+    reason: ing.importance_reason ?? "",
+    taste_note: null,
+    tool: null,
+  };
+}
+
 export function getDummyVerdict(
   excludedIds: string[],
   baseIngredients?: Ingredient[]
