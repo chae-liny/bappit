@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { ChevronLeft, Download } from "lucide-react";
+import { ChevronLeft, Clock, Download, User } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { loadRecipe } from "@/lib/recipe-store";
 import { FinalIngredient, RecipeState } from "@/lib/types";
@@ -118,13 +118,15 @@ function RecipeCardDisplay({
             {(cookTime || serving) && (
               <div className="flex flex-wrap gap-2 mt-2">
                 {cookTime && (
-                  <span className="type-caption-strong px-2.5 py-1 rounded-full whitespace-nowrap bg-surface text-primary">
-                    ⏱ {cookTime}
+                  <span className="type-caption-strong px-2.5 py-1 rounded-full whitespace-nowrap bg-surface text-primary flex items-center gap-1">
+                    <Clock className="w-3 h-3 shrink-0" />
+                    {cookTime}
                   </span>
                 )}
                 {serving && (
-                  <span className="type-caption-strong px-2.5 py-1 rounded-full whitespace-nowrap bg-surface text-primary">
-                    👤 {serving}
+                  <span className="type-caption-strong px-2.5 py-1 rounded-full whitespace-nowrap bg-surface text-primary flex items-center gap-1">
+                    <User className="w-3 h-3 shrink-0" />
+                    {serving}
                   </span>
                 )}
               </div>
