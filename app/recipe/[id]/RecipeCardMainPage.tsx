@@ -153,7 +153,7 @@ function RecipeCardDisplay({
 
       {/* 03. 조리 순서 */}
       <div className="px-6 py-5 border-b border-border">
-        <p className="type-caption-strong mb-4 text-primary">
+        <p className="type-caption-strong mb-2 text-primary">
           조리 방법
         </p>
         <ol className="space-y-2">
