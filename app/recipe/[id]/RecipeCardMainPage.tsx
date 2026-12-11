@@ -67,11 +67,32 @@ function RecipeCardDisplay({
   const hasTips = tips.length > 0;
   const hasChanges = changeLabels.length > 0;
 
-  const IngredientCard = ({ ing }: { ing: FinalIngredient }) => (
+  // 대체 재료 레이블 (맞춤 레시피 전용)
+  const replaceLabels = new Map<string, string>();
+  if (showPersonalized && verdict) {
+    for (const change of verdict.changes) {
+      if (change.judgement !== "substitute") continue;
+      const orig = baseIngredients.find((i) => i.id === change.ingredient_id);
+      if (!orig) continue;
+      for (const rep of change.replacements) {
+        replaceLabels.set(rep.name, `${orig.name} 대체`);
+      }
+    }
+  }
+  const getSubLabel = (ingName: string): string | null => {
+    for (const part of ingName.split("·")) {
+      const label = replaceLabels.get(part);
+      if (label) return label;
+    }
+    return null;
+  };
+
+  const IngredientCard = ({ ing, subLabel }: { ing: FinalIngredient; subLabel?: string | null }) => (
     <div className="rounded-lg p-3 flex flex-col items-center gap-2" style={{ backgroundColor: "#FAFAF9" }}>
       {ing.emoji && <span className="text-xl leading-none">{ing.emoji}</span>}
       <div className="flex items-center gap-1 min-w-0">
         <p className="type-heading-3 leading-snug truncate" style={{ color: "#1E1A14" }}>{ing.name}</p>
+        {subLabel && <span className="type-caption shrink-0" style={{ color: "#9E8C7C" }}>{subLabel}</span>}
         {ing.amount && (
           <span className="type-body-2 tabular-nums shrink-0" style={{ color: "#726558" }}>{ing.amount}</span>
         )}
@@ -122,7 +143,7 @@ function RecipeCardDisplay({
       {/* 02. 재료 준비 */}
       <div className="px-6 py-5" style={{ borderBottom: "1px solid #E8E4DF" }}>
         <p
-          className="type-caption-strong tracking-widest uppercase mb-4"
+          className="type-caption-strong tracking-widest uppercase mb-2"
           style={{ color: "#363028" }}
         >
           재료
@@ -132,29 +153,33 @@ function RecipeCardDisplay({
             <div>
               <div className="grid grid-cols-3 gap-2">
                 {mainIngredients.map((ing, i) => (
-                  <IngredientCard key={i} ing={ing} />
+                  <IngredientCard key={i} ing={ing} subLabel={getSubLabel(ing.name)} />
                 ))}
               </div>
             </div>
             <div>
               <div className="divide-y" style={{ borderColor: "#E8E4DF" }}>
-                {seasoningIngredients.map((ing, i) => (
-                  <div key={i} className="flex items-center justify-between gap-3 py-2.5">
-                    <div className="flex items-center gap-2 min-w-0">
-                      {ing.emoji && <span className="text-base shrink-0">{ing.emoji}</span>}
-                      <span className="type-heading-3" style={{ color: "#1E1A14" }}>{ing.name}</span>
+                {seasoningIngredients.map((ing, i) => {
+                  const subLabel = getSubLabel(ing.name);
+                  return (
+                    <div key={i} className="flex items-center justify-between gap-3 py-2.5">
+                      <div className="flex items-center gap-2 min-w-0">
+                        {ing.emoji && <span className="text-base shrink-0">{ing.emoji}</span>}
+                        <span className="type-heading-3" style={{ color: "#1E1A14" }}>{ing.name}</span>
+                        {subLabel && <span className="type-caption shrink-0" style={{ color: "#9E8C7C" }}>{subLabel}</span>}
+                      </div>
+                      {ing.amount && (
+                        <span className="type-body-2 shrink-0 tabular-nums" style={{ color: "#726558" }}>{ing.amount}</span>
+                      )}
                     </div>
-                    {ing.amount && (
-                      <span className="type-body-2 shrink-0 tabular-nums" style={{ color: "#726558" }}>{ing.amount}</span>
-                    )}
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             </div>
           </div>
         ) : (
           <div className="grid grid-cols-3 gap-2">
-            {rawIngredients.map((ing, i) => <IngredientCard key={i} ing={ing} />)}
+            {rawIngredients.map((ing, i) => <IngredientCard key={i} ing={ing} subLabel={getSubLabel(ing.name)} />)}
           </div>
         )}
       </div>
