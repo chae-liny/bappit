@@ -260,15 +260,11 @@ export default function RecipeCardMainPage({ recipeId }: { recipeId: string }) {
     setIsExporting(true);
     setExportError(null);
     try {
-      const html2canvas = (await import("html2canvas")).default;
-      const canvas = await html2canvas(cardRef.current, {
-        scale: 2.5,
-        useCORS: true,
+      const { toPng } = await import("html-to-image");
+      const dataUrl = await toPng(cardRef.current, {
+        pixelRatio: 2.5,
         backgroundColor: "#FFFFFF",
-        logging: false,
       });
-
-      const dataUrl = canvas.toDataURL("image/png");
       const title = state?.extraction.title ?? "recipe";
       const filename = `${title.replace(/\s+/g, "_")}_레시피.png`;
       const recipeType = isPersonalized && activeTab === "personalized" ? "personalized" : "original";
@@ -303,7 +299,7 @@ export default function RecipeCardMainPage({ recipeId }: { recipeId: string }) {
         recipe_id: recipeId,
       });
     } catch {
-      setExportError("이미지를 저장하지 못했어요. 길게 눌러 직접 저장해 주세요.");
+      setExportError("이미지를 저장하지 못했어요. 다시 시도해 주세요.");
       const recipeType = isPersonalized && activeTab === "personalized" ? "personalized" : "original";
       trackEvent("Recipe Export Failed", { fail_reason: "html2canvas_error", recipe_type: recipeType, recipe_id: recipeId });
     } finally {
@@ -371,9 +367,6 @@ export default function RecipeCardMainPage({ recipeId }: { recipeId: string }) {
           mode={mode}
         />
 
-        <p className="mt-3 text-center type-caption text-muted-foreground">
-          위 카드를 길게 눌러 사진으로 저장할 수도 있어요
-        </p>
       </div>
 
       {/* Sticky CTAs */}
