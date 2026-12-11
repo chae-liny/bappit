@@ -375,7 +375,7 @@ export default function RecipeCardMainPage({ recipeId }: { recipeId: string }) {
             <button
               onClick={() => handleTabChange("original")}
               className={cn(
-                "flex-1 py-1.5 rounded-full type-caption-strong transition-colors text-center",
+                "flex-1 py-1.5 rounded-full type-label transition-colors text-center",
                 activeTab === "original" ? "bg-background text-foreground" : "text-secondary-text"
               )}
             >
@@ -384,7 +384,7 @@ export default function RecipeCardMainPage({ recipeId }: { recipeId: string }) {
             <button
               onClick={() => handleTabChange("personalized")}
               className={cn(
-                "flex-1 py-1.5 rounded-full type-caption-strong transition-colors text-center",
+                "flex-1 py-1.5 rounded-full type-label transition-colors text-center",
                 activeTab === "personalized" ? "bg-background text-foreground" : "text-secondary-text"
               )}
             >
