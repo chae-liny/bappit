@@ -95,7 +95,7 @@ function RecipeCardDisplay({
           <div className="min-w-0">
             <h2 className="type-heading-1 text-foreground">{title}</h2>
             {(cookTime || serving) && (
-              <div className="flex flex-wrap gap-2 mt-2">
+              <div className="flex flex-wrap gap-3 mt-2">
                 {cookTime && (
                   <span className="type-caption text-muted-foreground flex items-center gap-1">
                     <Clock className="w-3 h-3 shrink-0" />
