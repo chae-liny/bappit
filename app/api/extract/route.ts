@@ -23,7 +23,14 @@ const SYSTEM_PROMPT = `당신은 한국어 레시피 추출 전문가입니다. 
       "category": "main" | "seasoning" | "other",
       "emoji": string | null,
       "importance": "essential" | "substitutable" | "optional" | "uncertain",
-      "importance_reason": string
+      "importance_reason": string,
+      "substitute_info": {
+        "judgement": "substitute" | "optional" | "method_change" | "uncertain",
+        "replacements": [{"name": string, "amount": string | null}],
+        "guidance": string,
+        "taste_note": string | null,
+        "tool": string | null
+      } | null
     }
   ],
   "steps": string[],
@@ -44,7 +51,24 @@ const SYSTEM_PROMPT = `당신은 한국어 레시피 추출 전문가입니다. 
   "substitutable" = 역할은 있지만 대체 가능
   "optional" = 생략해도 완성 가능
   "uncertain" = 정보 부족으로 판단 불가
-- importance_reason: 1~2문장 한국어 설명 (왜 필수/대체 가능/생략 가능한지)
+- importance_reason: 이 재료의 역할을 1문장으로 설명 (왜 필수/대체/생략 가능한지 이유)
+- substitute_info: importance가 "essential"이면 null. 나머지는 반드시 채움
+  substitute_info.judgement 선택 기준:
+    "substitute" = 레시피 내 다른 재료 또는 흔한 재료로 대체 가능
+    "optional" = 대체 없이 생략해도 완성 가능
+    "method_change" = 재료 없이 조리 방법 변경으로 해결 가능
+    "uncertain" = 적절한 대체·생략 방법을 확신할 수 없음
+  substitute_info.replacements:
+    "substitute"일 때 구체적인 대체재 이름과 분량을 1~3개 제시 (레시피 내 재료 우선)
+    "optional"·"method_change"·"uncertain"일 때 빈 배열
+  substitute_info.guidance:
+    사용자가 이 재료 없이 어떻게 요리할 수 있는지 실질적인 방법을 1~2문장으로 작성
+    재료의 역할 설명이 아니라 구체적인 행동 지침을 작성할 것
+    예시(substitute): "간장 1큰술로 대체하면 비슷한 짠맛을 낼 수 있어요."
+    예시(optional): "생략해도 돼요. 없으면 고소함이 약간 줄어들 수 있어요."
+    예시(method_change): "코팅 팬에 물 2큰술을 넣고 볶으면 기름 없이도 완성할 수 있어요."
+  substitute_info.taste_note: 대체·생략 시 맛·식감 변화 (없으면 null)
+  substitute_info.tool: method_change 시 필요한 도구 이름 (없으면 null)
 - cook_time: 레시피에 명시된 경우 그 값 사용, 없으면 재료 양·조리 단계 수·조리법을 보고 합리적으로 추정하여 "약 N분" 또는 "약 N시간" 형식으로 반드시 채움 (null 금지)
 - serving_size: 레시피에 명시된 경우 그 값 사용, 없으면 재료 분량을 보고 합리적으로 추정하여 "N인분" 형식으로 반드시 채움 (null 금지)
 - steps: 번호 없이 순서대로 나열. 각 단계는 완전한 한국어 문장

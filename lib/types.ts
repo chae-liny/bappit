@@ -6,6 +6,14 @@ export type ExtractionStatus = "complete" | "partial" | "unreadable" | "multiple
 // "uncertain" = 정보 부족으로 확정 불가
 export type IngredientImportance = "essential" | "substitutable" | "optional" | "uncertain";
 
+export interface SubstituteInfo {
+  judgement: "substitute" | "optional" | "method_change" | "uncertain";
+  replacements: { name: string; amount: string | null }[];
+  guidance: string;        // 1~2문장 실질적 행동 안내
+  taste_note?: string | null;
+  tool?: string | null;    // method_change 시 필요한 도구
+}
+
 export interface Ingredient {
   id: string;
   name: string;
@@ -14,6 +22,7 @@ export interface Ingredient {
   emoji?: string | null;
   importance?: IngredientImportance;
   importance_reason?: string;
+  substitute_info?: SubstituteInfo | null;
 }
 
 export interface ExtractionResult {

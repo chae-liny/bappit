@@ -27,37 +27,92 @@ export const DUMMY_EXTRACTION: ExtractionResult = {
     {
       id: "i4", name: "식용유", amount: "1큰술", category: "seasoning", emoji: null,
       importance: "substitutable",
-      importance_reason: "볶음에 필요한 기름이에요. 없으면 조리가 어려워요.",
+      importance_reason: "볶음에 필요한 기름이에요.",
+      substitute_info: {
+        judgement: "method_change",
+        replacements: [],
+        guidance: "코팅 팬에 물 2큰술을 넣고 팽이버섯을 익히면 기름 없이도 완성할 수 있어요.",
+        taste_note: "기름에 볶았을 때보다 고소한 맛이 줄어들 수 있어요.",
+        tool: "코팅 팬",
+      },
     },
     {
       id: "i5", name: "진간장", amount: "1큰술", category: "seasoning", emoji: null,
       importance: "substitutable",
-      importance_reason: "간을 맞추는 재료예요. 소금으로 대체할 수 있어요.",
+      importance_reason: "간을 맞추는 재료예요.",
+      substitute_info: {
+        judgement: "substitute",
+        replacements: [{ name: "소금", amount: "약간" }],
+        guidance: "소금으로 간을 맞출 수 있어요. 조금씩 넣으면서 맛을 보며 조절하세요.",
+        taste_note: "진간장 특유의 감칠맛은 줄어들 수 있어요.",
+        tool: null,
+      },
     },
     {
       id: "i6", name: "굴소스", amount: "1작은술", category: "seasoning", emoji: null,
       importance: "substitutable",
-      importance_reason: "감칠맛을 더하는 재료예요. 간장·설탕·액젓 조합으로 대체할 수 있어요.",
+      importance_reason: "감칠맛을 더하는 재료예요.",
+      substitute_info: {
+        judgement: "substitute",
+        replacements: [
+          { name: "간장", amount: "1/2큰술" },
+          { name: "설탕", amount: "1/4작은술" },
+        ],
+        guidance: "간장 1/2큰술 + 설탕 1/4작은술을 섞어 대체하면 비슷한 짠맛과 단맛을 낼 수 있어요.",
+        taste_note: "굴소스 특유의 감칠맛이 약해질 수 있어요.",
+        tool: null,
+      },
     },
     {
       id: "i7", name: "알룰로스", amount: "1큰술", category: "seasoning", emoji: null,
       importance: "substitutable",
-      importance_reason: "단맛을 더하는 저당 재료예요. 설탕으로 대체할 수 있어요.",
+      importance_reason: "단맛을 더하는 저당 재료예요.",
+      substitute_info: {
+        judgement: "substitute",
+        replacements: [{ name: "설탕", amount: "1큰술" }],
+        guidance: "설탕 1큰술로 대체할 수 있어요.",
+        taste_note: "당류와 칼로리가 높아져요.",
+        tool: null,
+      },
     },
     {
       id: "i8", name: "스리라차", amount: "1작은술", category: "seasoning", emoji: null,
       importance: "substitutable",
-      importance_reason: "매콤한 맛을 더하는 재료예요. 고추장과 식초로 대체할 수 있어요.",
+      importance_reason: "매콤한 맛을 더하는 재료예요.",
+      substitute_info: {
+        judgement: "substitute",
+        replacements: [
+          { name: "고추장", amount: "1/2작은술" },
+          { name: "식초", amount: "1/4작은술" },
+        ],
+        guidance: "고추장 1/2작은술 + 식초 1/4작은술을 섞어 대체하면 매콤하고 새콤한 맛을 낼 수 있어요.",
+        taste_note: "고추장 특유의 맛이 더해져요.",
+        tool: null,
+      },
     },
     {
       id: "i9", name: "참기름", amount: "1작은술", category: "seasoning", emoji: null,
       importance: "optional",
-      importance_reason: "마지막에 더하는 풍미 재료예요. 없어도 완성할 수 있지만 고소함이 줄어들어요.",
+      importance_reason: "마지막에 더하는 풍미 재료예요.",
+      substitute_info: {
+        judgement: "optional",
+        replacements: [],
+        guidance: "생략해도 돼요. 없으면 고소한 향이 약간 줄어들 수 있어요.",
+        taste_note: null,
+        tool: null,
+      },
     },
     {
       id: "i10", name: "통깨", amount: "약간", category: "seasoning", emoji: null,
       importance: "optional",
-      importance_reason: "마무리 고명이에요. 없어도 완성도에 큰 영향을 주지 않아요.",
+      importance_reason: "마무리 고명이에요.",
+      substitute_info: {
+        judgement: "optional",
+        replacements: [],
+        guidance: "생략해도 완성도에 큰 영향이 없어요.",
+        taste_note: null,
+        tool: null,
+      },
     },
   ],
   steps: [
@@ -183,9 +238,23 @@ export function getInlineVerdict(ingredientId: string): InlineVerdict | null {
   };
 }
 
-// 실제 AI 추출 재료 기반 inline verdict (importance 필드 사용)
+// 실제 AI 추출 재료 기반 inline verdict — substitute_info 우선, 없으면 importance 폴백
 export function getInlineVerdictFromIngredient(ing: Ingredient): InlineVerdict | null {
   if (!ing.importance) return null;
+
+  // substitute_info가 있으면 그걸 사용 (추출 단계에서 생성된 구체적 정보)
+  if (ing.substitute_info) {
+    const si = ing.substitute_info;
+    return {
+      judgement: si.judgement,
+      replacements: si.replacements.map((r) => ({ ...r, emoji: null })),
+      reason: si.guidance,
+      taste_note: si.taste_note ?? null,
+      tool: si.tool ? { name: si.tool } : null,
+    };
+  }
+
+  // 폴백: importance만으로 판정
   const judgementMap: Record<string, InlineVerdict["judgement"]> = {
     essential: "essential",
     substitutable: "substitute",

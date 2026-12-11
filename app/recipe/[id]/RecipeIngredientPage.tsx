@@ -497,7 +497,7 @@ export default function RecipeIngredientPage({ recipeId }: { recipeId: string })
                               <span className="shrink-0 type-caption-strong text-verdict-method-fg bg-verdict-method-bg px-2.5 py-0.5 rounded-full">조리법 변경</span>
                             );
                             if (iv.judgement === "substitute") return (
-                              <span className="shrink-0 type-caption-strong text-verdict-substitute-fg bg-verdict-substitute-bg px-2.5 py-0.5 rounded-full">재료 변경</span>
+                              <span className="shrink-0 type-caption-strong text-verdict-substitute-fg bg-verdict-substitute-bg px-2.5 py-0.5 rounded-full">대체 가능</span>
                             );
                             if (iv.judgement === "optional") return (
                               <span className="shrink-0 type-caption-strong text-verdict-optional-fg bg-verdict-optional-bg px-2.5 py-0.5 rounded-full">없어도 가능</span>
@@ -768,29 +768,19 @@ function InlineVerdictSection({
   }
 
   if (verdict.judgement === "method_change") {
-    const lines = verdict.reason.split("\n");
-    const headline = lines[0];
-    const body = lines.slice(1).join("\n");
-
+    const toolName = typeof verdict.tool === "string" ? verdict.tool : verdict.tool?.name ?? null;
     return (
       <div className="pb-3 pr-3 space-y-2.5" style={pl}>
-        {/* 핵심 안내 (굵게) */}
-        <p className="type-heading-3 text-foreground flex items-center gap-1.5">
-          <ArrowLeftRight className="w-4 h-4 text-secondary-text shrink-0" />
-          {headline}
+        <p className="type-body-2 text-foreground flex items-start gap-1.5">
+          <ArrowLeftRight className="w-4 h-4 text-secondary-text shrink-0 mt-0.5" />
+          <span className="whitespace-pre-line">{toLines(verdict.reason)}</span>
         </p>
-
-        {/* 변경된 조리법 + 맛·식감 차이 (문장 단위 줄바꿈) */}
-        {(body || verdict.taste_note) && (
-          <p className="type-body-2 text-foreground whitespace-pre-line">
-            {toLines([body, verdict.taste_note].filter(Boolean).join(" "))}
-          </p>
+        {verdict.taste_note && (
+          <p className="type-body-2 text-foreground whitespace-pre-line">{toLines(verdict.taste_note)}</p>
         )}
-
-        {/* 필요한 도구 안내 (확인 불필요, 정보 제공만) */}
-        {verdict.tool && (
+        {toolName && (
           <p className="type-body-2 text-secondary-text">
-            이 방법에는 <span className="type-label text-foreground">{verdict.tool.name}</span>{iGa(verdict.tool.name)} 필요해요.
+            이 방법에는 <span className="type-label text-foreground">{toolName}</span>{iGa(toolName)} 필요해요.
           </p>
         )}
       </div>
