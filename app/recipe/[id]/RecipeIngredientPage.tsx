@@ -199,7 +199,8 @@ export default function RecipeIngredientPage({ recipeId }: { recipeId: string })
     if (v.judgement === "method_change") continue; // 항상 해결됨
     if (v.judgement === "substitute") {
       const sub = v.replacements[0];
-      if (!sub) { hasFailedReplacement = true; continue; }
+      // 대체재 목록 없음 = 추출 단계에서 미확정 → verdict API가 처리하므로 통과
+      if (!sub) continue;
       const rStatus = replacementStatus[sub.name];
       if (!rStatus || rStatus === "unconfirmed") { hasUnconfirmedReplacement = true; continue; }
       if (rStatus === "have") continue;
@@ -664,7 +665,14 @@ function InlineVerdictSection({
 
   if (verdict.judgement === "substitute") {
     const reps = verdict.replacements;
-    if (reps.length === 0) return null;
+    // 대체재 목록이 없으면 (추출 단계에서 아직 미확정) 사유 텍스트만 표시
+    if (reps.length === 0) {
+      return verdict.reason ? (
+        <p className="pb-3 pr-3 type-body-2 text-foreground whitespace-pre-line" style={pl}>
+          {toLines(verdict.reason)}
+        </p>
+      ) : null;
+    }
     // 단일·조합 대체 모두 첫 번째 항목 이름을 상태 키로 사용
     const statusKey = reps[0].name;
     const rStatus = replacementStatus[statusKey];
