@@ -196,17 +196,8 @@ function RecipeCardDisplay({
         </ol>
       </div>
 
-      {/* 04. 재료 변경 안내 (맞춤 레시피에서만) */}
-      {hasChanges && (
-        <div className={`px-6 py-5${hasTips ? " border-b border-border" : ""}`}>
-          <p className="type-caption-strong text-primary">내 재료에 맞게 바꿨어요</p>
-          <p className="mt-1 type-caption text-muted-foreground">
-            {changeLabels.join(", ")}
-          </p>
-        </div>
-      )}
 
-      {/* 05. 요리 메모 (tips만) */}
+{/* 05. 요리 메모 (tips만) */}
       {hasTips && (
         <div className="px-6 py-5 border-b border-border">
           <div className="rounded-lg p-4 bg-surface">
