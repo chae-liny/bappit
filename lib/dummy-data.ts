@@ -201,20 +201,41 @@ export function getDummyVerdict(
     })
     .filter(Boolean) as VerdictResult["changes"];
 
-  // finalIngredients: 조합 대체 지원을 위해 flatMap 사용
+  // ── 중복 재료 충돌 감지 ────────────────────────────────────────────────────
+  // 굴소스(i6) 대체재에 간장이 포함되고 진간장(i5)이 유지되면 간장 종류 중복 발생
+  const oysterExcluded = excludedIds.includes("i6");
+  const soyKept        = !excludedIds.includes("i5");
+  const aluExcluded    = excludedIds.includes("i7");
+
+  // 간장 흡수: 진간장(기존) + 간장(대체) → 진간장 증량으로 통합
+  const soyAbsorbed = oysterExcluded && soyKept;
+  // 설탕 통합: 굴소스 대체(1/4작은술) + 알룰로스 대체(1큰술) 동시 발생 시 설탕 중복 → 통합
+  const sugarMerged = oysterExcluded && aluExcluded;
+
+  // finalIngredients: 조합 대체 지원 + 중복 재료 통합
   const finalIngredients = sourceIngredients.flatMap((ing) => {
     if (!excludedIds.includes(ing.id)) {
+      // 진간장: 굴소스 대체재 간장과 동일 역할 → 증량하여 통합
+      if (ing.id === "i5" && soyAbsorbed) {
+        return [{ name: ing.name, amount: "1½큰술", category: ing.category, emoji: ing.emoji }];
+      }
       return [{ name: ing.name, amount: ing.amount, category: ing.category, emoji: ing.emoji }];
     }
     const change = changes.find((c) => c.ingredient_id === ing.id);
     if (!change) return [{ name: ing.name, amount: ing.amount, category: ing.category, emoji: ing.emoji }];
     if (change.judgement === "optional" || change.judgement === "uncertain" || change.judgement === "essential" || change.judgement === "method_change") return [];
     if (change.judgement === "substitute" && change.replacements.length > 0) {
-      // 대체재를 하나의 항목으로 합쳐 원본 재료 순서를 유지
-      const name = change.replacements.map((r) => r.name).join("·");
-      const amounts = change.replacements.map((r) => r.amount).filter(Boolean);
+      let reps = change.replacements;
+      // 굴소스 대체 시: 간장→진간장으로 흡수, 설탕→알룰로스 대체와 통합
+      if (ing.id === "i6") {
+        if (soyAbsorbed) reps = reps.filter((r) => r.name !== "간장");
+        if (sugarMerged) reps = reps.filter((r) => r.name !== "설탕");
+      }
+      if (reps.length === 0) return [];
+      const name = reps.map((r) => r.name).join("·");
+      const amounts = reps.map((r) => r.amount).filter(Boolean);
       const amount = amounts.length > 0 ? amounts.join("·") : null;
-      return [{ name, amount, category: ing.category, emoji: change.replacements[0].emoji ?? null }];
+      return [{ name, amount, category: ing.category, emoji: reps[0].emoji ?? null }];
     }
     return [{ name: ing.name, amount: ing.amount, category: ing.category, emoji: ing.emoji }];
   });
@@ -252,9 +273,12 @@ export function getDummyVerdict(
         seasonings.push("진간장");
       }
 
-      // 굴소스 (조합 대체 가능)
+      // 굴소스 (조합 대체 — 흡수·통합된 재료는 별도 추가 불필요)
       if (oysterChange?.judgement === "substitute" && oysterChange.replacements.length > 0) {
-        seasonings.push(oysterChange.replacements.map((r) => r.name).join(", "));
+        let reps = oysterChange.replacements;
+        if (soyAbsorbed) reps = reps.filter((r) => r.name !== "간장");
+        if (sugarMerged) reps = reps.filter((r) => r.name !== "설탕");
+        if (reps.length > 0) seasonings.push(reps.map((r) => r.name).join(", "));
       } else if (oysterChange?.judgement !== "optional" && oysterChange?.judgement !== "uncertain") {
         seasonings.push("굴소스");
       }

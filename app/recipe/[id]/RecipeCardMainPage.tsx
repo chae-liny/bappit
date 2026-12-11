@@ -130,7 +130,7 @@ function RecipeCardDisplay({
         {hasGroups ? (
           <div className="space-y-4">
             <div>
-              <div className="grid grid-cols-2 gap-2">
+              <div className="grid grid-cols-3 gap-2">
                 {mainIngredients.map((ing, i) => (
                   <IngredientCard key={i} ing={ing} />
                 ))}
@@ -153,7 +153,7 @@ function RecipeCardDisplay({
             </div>
           </div>
         ) : (
-          <div className="grid grid-cols-2 gap-2">
+          <div className="grid grid-cols-3 gap-2">
             {rawIngredients.map((ing, i) => <IngredientCard key={i} ing={ing} />)}
           </div>
         )}
