@@ -350,7 +350,7 @@ export default function RecipeIngredientPage({ recipeId }: { recipeId: string })
             </div>
             <button
               onClick={() => setShowOriginal(true)}
-              className="shrink-0 type-caption text-secondary-text hover:text-foreground transition-colors"
+              className="shrink-0 type-caption-strong text-secondary-text hover:text-foreground transition-colors"
             >
               이미지 보기
             </button>
