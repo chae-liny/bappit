@@ -66,7 +66,16 @@ export default function RecipeIngredientPage({ recipeId }: { recipeId: string })
     const loaded = loadRecipe(recipeId);
     if (!loaded) { router.replace("/"); return; }
     setState(loaded);
-    setIngredients(loaded.correctedIngredients ?? loaded.extraction.ingredients);
+    const rawIngredients = loaded.correctedIngredients ?? loaded.extraction.ingredients;
+    // 필수 재료 상단 정렬 — 원본 순서(ID 숫자) 기준 stable sort, 한 번만 적용
+    const idIndex = (id: string) => parseInt(id.replace(/\D/g, "") || "9999", 10);
+    const sortedIngredients = [...rawIngredients].sort((a, b) => {
+      const aE = a.importance === "essential" ? 0 : 1;
+      const bE = b.importance === "essential" ? 0 : 1;
+      if (aE !== bE) return aE - bE;
+      return idIndex(a.id) - idIndex(b.id);
+    });
+    setIngredients(sortedIngredients);
     setExcluded(loaded.excluded ?? []);
     setReplacementStatus(loaded.replacementStatus ?? {});
     trackEvent("Ingredient Review Viewed", {

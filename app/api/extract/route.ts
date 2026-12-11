@@ -36,7 +36,7 @@ const SYSTEM_PROMPT = `당신은 한국어 레시피 추출 전문가입니다. 
 - status: 모든 정보 추출 가능 → "complete", 일부 누락 → "partial", 레시피 판독 불가 → "unreadable", 여러 레시피 감지 → "multiple_recipes"
 - 레시피가 아닌 이미지/텍스트이면 status를 "unreadable"로 반환
 - emoji: 요리를 나타내는 단일 이모지 (없으면 null)
-- ingredients: 순서대로 i1, i2, ... ID 부여. 주재료 먼저, 양념/소스 나중
+- ingredients: 원본 레시피에 기재된 순서 그대로 i1, i2, ... ID 부여 (순서 변경 금지)
 - category: 주재료 → "main", 양념/소스/기름/향신료 → "seasoning", 기타 → "other"
 - ingredients[].emoji: category가 "main"인 재료에만 단일 이모지 부여, "seasoning"·"other"는 반드시 null
 - importance:
