@@ -12,7 +12,8 @@ import { loadRecipe, saveRecipe } from "@/lib/recipe-store";
 import { Ingredient, ReplacementStatus, RecipeState, VerdictResult } from "@/lib/types";
 import { trackEvent } from "@/lib/amplitude";
 import { cn } from "@/lib/utils";
-import { getDummyVerdict, getInlineVerdict, getInlineVerdictFromIngredient } from "@/lib/dummy-data";
+import { getInlineVerdict, getInlineVerdictFromIngredient, InlineVerdict } from "@/lib/dummy-data";
+import { toast } from "sonner";
 
 const toLines = (text: string) => text.replace(/([.!?])\s+/g, "$1\n");
 
@@ -148,7 +149,9 @@ export default function RecipeIngredientPage({ recipeId }: { recipeId: string })
   // ── 대체재 상태 초기화 ──
 
   function clearReplacementStatusFor(ingredientId: string) {
-    const verdict = getInlineVerdict(ingredientId);
+    const ing = ingredients.find((i) => i.id === ingredientId);
+    const verdict: InlineVerdict | null =
+      (ing ? getInlineVerdictFromIngredient(ing) : null) ?? getInlineVerdict(ingredientId);
     if (!verdict) return;
     const names = verdict.replacements.map((r) => r.name);
     if (names.length === 0) return;
@@ -189,7 +192,7 @@ export default function RecipeIngredientPage({ recipeId }: { recipeId: string })
   for (const ing of ingredients.filter(
     (i) => excluded.includes(i.id) && i.importance !== "essential"
   )) {
-    const v = getInlineVerdict(ing.id) ?? getInlineVerdictFromIngredient(ing);
+    const v = getInlineVerdictFromIngredient(ing) ?? getInlineVerdict(ing.id);
     if (!v) { hasUnjudgeable = true; continue; }
     if (v.judgement === "optional") continue;
     if (v.judgement === "uncertain") { hasFailedReplacement = true; continue; }
@@ -293,13 +296,18 @@ export default function RecipeIngredientPage({ recipeId }: { recipeId: string })
         }),
       });
 
-      let verdict;
-      if (res.ok) {
-        verdict = await res.json();
-      } else {
-        // API 실패 시 더미 fallback
-        verdict = getDummyVerdict(excluded, ingredients);
+      if (!res.ok) {
+        const body = await res.json().catch(() => ({}));
+        const errorCode = body.error ?? "verdict_failed";
+        let errorMsg = "맞춤 레시피를 생성하지 못했어요. 다시 시도해 주세요.";
+        if (errorCode === "quota_exceeded") {
+          errorMsg = "무료 사용 한도를 초과했어요. 잠시 후 다시 시도해 주세요.";
+        }
+        toast.error(errorMsg);
+        return;
       }
+
+      const verdict = await res.json();
 
       const verdictId = crypto.randomUUID();
       persist({ excluded, verdict, verdictId, replacementStatus, correctedIngredients: ingredients });
@@ -473,7 +481,7 @@ export default function RecipeIngredientPage({ recipeId }: { recipeId: string })
                             </span>
                           )}
                           {isExcluded && !isEssential && !isEditMode && (() => {
-                            const iv = getInlineVerdict(ing.id) ?? getInlineVerdictFromIngredient(ing);
+                            const iv = getInlineVerdictFromIngredient(ing) ?? getInlineVerdict(ing.id);
                             if (!iv) return null;
                             if (iv.judgement === "method_change") return (
                               <span className="shrink-0 type-caption-strong text-verdict-method-fg bg-verdict-method-bg px-2.5 py-0.5 rounded-full">조리법 변경</span>
@@ -641,7 +649,7 @@ function InlineVerdictSection({
   replacementStatus: Record<string, ReplacementStatus>;
   setReplStatus: (name: string, s: ReplacementStatus) => void;
 }) {
-  const verdict = getInlineVerdict(ingredientId) ?? (ingredient ? getInlineVerdictFromIngredient(ingredient) : null);
+  const verdict = (ingredient ? getInlineVerdictFromIngredient(ingredient) : null) ?? getInlineVerdict(ingredientId);
   if (!verdict) return null;
 
   const pl = { paddingLeft: "52px" };

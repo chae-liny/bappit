@@ -2,8 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { Ingredient } from "@/lib/types";
 
 const GEMINI_API_KEY = process.env.GEMINI_API_KEY;
-const GEMINI_URL =
-  "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent";
+const MODEL = "gemini-2.0-flash-lite";
+const GEMINI_URL = `https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`;
 
 const SYSTEM_PROMPT = `당신은 한국어 레시피 맞춤화 전문가입니다. 사용자가 없는 재료들에 대해 대체재를 제안하고 맞춤 레시피를 생성하세요.
 
@@ -27,27 +27,37 @@ const SYSTEM_PROMPT = `당신은 한국어 레시피 맞춤화 전문가입니�
   "warnings": string[]
 }
 
-판정 규칙:
-- "essential": 요리 완성에 반드시 필요 → replacements는 빈 배열
-- "substitute": 대체 가능 → 구체적 대체재와 분량 제시
-- "optional": 생략 가능 → replacements는 빈 배열
-- "method_change": 도구/조리법 변경으로 해결 → reason에 변경 방법 설명
-- "uncertain": 판단 불가
+판정 기준:
+- "essential": 이 재료 없이는 완성 불가 → replacements 빈 배열, reason에 이유 설명
+- "substitute": 대체 가능 → 구체적 한국어 대체재 이름과 분량 제시 (가능하면 1~3개)
+- "optional": 생략 가능 → replacements 빈 배열
+- "method_change": 도구/조리법 변경으로 해결 → reason에 변경 방법을, tool에 필요 도구 명시
+- "uncertain": 판단 불가 → replacements 빈 배열
 
-final_ingredients 규칙:
-- 사용자가 보유한 기존 재료는 그대로 포함
-- 없는 재료는 대체재로 교체 (optional/essential은 제외)
-- 중복 재료 통합 (예: 간장+기존 진간장 → 진간장 증량)
-- 카테고리 유지
+final_ingredients 필수 규칙:
+1. 사용자가 보유한 기존 재료는 원래 이름과 수량으로 그대로 포함
+2. 없는 재료 중 "substitute" 판정 → 대체재로 교체
+3. 없는 재료 중 "optional"/"uncertain"/"essential" → 목록에서 제외
+4. 없는 재료 중 "method_change" → 목록에서 제외 (조리법 변경으로 불필요)
+5. 중복 재료 통합 규칙:
+   - 대체재 이름이 기존 재료와 동일하거나 같은 종류(예: 간장/진간장/양조간장)인 경우 → 기존 재료로 통합, 수량 증량
+   - 여러 대체재 중 동일 재료가 중복되는 경우 → 한 번만 표시, 수량 합산
+   - 예시: 기존 "진간장 1큰술" + 대체재 "간장 1/2큰술" → "진간장 1½큰술"로 통합
+6. 최종 목록에 중복 재료가 없어야 함
 
 final_steps 규칙:
 - 대체재가 적용된 조리 단계로 재작성
-- 조리법 변경이 있으면 해당 단계 수정
-- 모든 텍스트는 한국어로 작성`;
+- 조리법 변경이 있으면 해당 단계를 새 방법으로 교체
+- 제외된 재료를 언급하는 단계는 그 재료를 빼거나 대체재 이름으로 수정
+- 번호 없이 각 단계를 완전한 한국어 문장으로 작성
+
+tips: 맞춤 레시피에 도움이 되는 추가 조언 (1~3개, 없으면 빈 배열)
+warnings: 주의사항 (알레르기, 조리 위험 등, 없으면 빈 배열)
+모든 텍스트는 한국어로 작성`;
 
 export async function POST(req: NextRequest) {
   if (!GEMINI_API_KEY) {
-    return NextResponse.json({ error: "API key not configured" }, { status: 500 });
+    return NextResponse.json({ error: "api_key_missing" }, { status: 500 });
   }
 
   try {
@@ -64,32 +74,32 @@ export async function POST(req: NextRequest) {
       title: string;
     } = body;
 
+    if (excludedIds.length === 0) {
+      return NextResponse.json({ error: "no_excluded_ingredients" }, { status: 400 });
+    }
+
     const excludedIngredients = ingredients.filter((i) => excludedIds.includes(i.id));
     const keptIngredients = ingredients.filter((i) => !excludedIds.includes(i.id));
 
     const recipeContext = `레시피: ${title}
 
-전체 재료 목록:
-${ingredients.map((i) => `- [${i.id}] ${i.name} ${i.amount ?? ""} (${i.category}, 중요도: ${i.importance ?? "unknown"})`).join("\n")}
+전체 재료 목록 (ID | 이름 | 수량 | 분류 | 중요도 | 설명):
+${ingredients.map((i) => `[${i.id}] ${i.name} | ${i.amount ?? "적당량"} | ${i.category} | ${i.importance ?? "unknown"} | ${i.importance_reason ?? ""}`).join("\n")}
 
-조리 순서:
-${steps.map((s, i) => `${i + 1}. ${s}`).join("\n")}
+현재 보유 재료:
+${keptIngredients.map((i) => `[${i.id}] ${i.name} ${i.amount ?? ""}`).join("\n")}
 
-사용자가 없는 재료 (ID):
-${excludedIngredients.map((i) => `- [${i.id}] ${i.name}: ${i.importance_reason ?? ""}`).join("\n")}
+없는 재료 (대체재/생략 여부 판단 필요):
+${excludedIngredients.map((i) => `[${i.id}] ${i.name} | 중요도: ${i.importance ?? "unknown"} | ${i.importance_reason ?? ""}`).join("\n")}
 
-보유 중인 재료:
-${keptIngredients.map((i) => `- [${i.id}] ${i.name} ${i.amount ?? ""}`).join("\n")}`;
+원본 조리 순서:
+${steps.map((s, i) => `${i + 1}. ${s}`).join("\n")}`;
 
     const response = await fetch(`${GEMINI_URL}?key=${GEMINI_API_KEY}`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        contents: [
-          {
-            parts: [{ text: `${SYSTEM_PROMPT}\n\n${recipeContext}` }],
-          },
-        ],
+        contents: [{ parts: [{ text: `${SYSTEM_PROMPT}\n\n${recipeContext}` }] }],
         generationConfig: {
           responseMimeType: "application/json",
           temperature: 0.2,
@@ -98,8 +108,13 @@ ${keptIngredients.map((i) => `- [${i.id}] ${i.name} ${i.amount ?? ""}`).join("\n
       }),
     });
 
+    if (response.status === 429) {
+      return NextResponse.json({ error: "quota_exceeded" }, { status: 429 });
+    }
+
     if (!response.ok) {
-      console.error("Gemini verdict error:", await response.text());
+      const body = await response.text();
+      console.error(`Gemini verdict ${response.status}:`, body.slice(0, 200));
       return NextResponse.json({ error: "verdict_failed" }, { status: 500 });
     }
 

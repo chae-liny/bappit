@@ -106,7 +106,11 @@ export default function AnalyzingPage({ recipeId }: { recipeId: string }) {
         body: formData,
         signal: ctrl.signal,
       });
-      if (!res.ok) throw new Error("extraction_failed");
+
+      if (!res.ok) {
+        const body = await res.json().catch(() => ({}));
+        throw new Error(body.error ?? "extraction_failed");
+      }
 
       const extraction = await res.json();
 
@@ -124,26 +128,38 @@ export default function AnalyzingPage({ recipeId }: { recipeId: string }) {
       if ((err as Error)?.name === "AbortError") return;
       analysisStarted.current = false;
       setHasError(true);
-      toast.error("레시피를 불러오지 못했어요.", {
+
+      const errorCode = (err as Error)?.message ?? "extraction_failed";
+      let errorMsg = "레시피를 불러오지 못했어요. 다시 시도해 주세요.";
+      if (errorCode === "quota_exceeded") {
+        errorMsg = "무료 사용 한도를 초과했어요. 잠시 후 다시 시도해 주세요.";
+      } else if (errorCode === "unreadable") {
+        errorMsg = "레시피를 인식하지 못했어요. 더 선명한 이미지로 다시 시도해 주세요.";
+      } else if (errorCode === "api_key_missing") {
+        errorMsg = "API 설정 오류가 발생했어요. 관리자에게 문의해 주세요.";
+      }
+
+      toast.error(errorMsg, {
         id: TOAST_ID,
         duration: Infinity,
-        action: {
-          label: "다시 시도",
-          onClick: () => {
-            handleRetry();
-            // runAnalysis is called after hasError resets via useEffect
-            setTimeout(() => {
-              analysisStarted.current = false;
-              runAnalysis();
-            }, 0);
-          },
-        },
+        action: errorCode !== "api_key_missing"
+          ? {
+              label: "다시 시도",
+              onClick: () => {
+                handleRetry();
+                setTimeout(() => {
+                  analysisStarted.current = false;
+                  runAnalysis();
+                }, 0);
+              },
+            }
+          : undefined,
         cancel: { label: "홈으로", onClick: handleGoHome },
       });
       trackEvent("Recipe Extracted", {
         success: false,
         recipe_id: recipeId,
-        fail_reason: (err as Error)?.message ?? "unknown",
+        fail_reason: errorCode,
       });
     }
   }, [recipeId, files, inputType, pending, router, handleRetry, handleGoHome]);
