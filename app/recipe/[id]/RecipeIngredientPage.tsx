@@ -361,7 +361,7 @@ export default function RecipeIngredientPage({ recipeId }: { recipeId: string })
             <h2 className="type-heading-1 text-foreground">
               집에 없는 재료를 눌러주세요.
             </h2>
-            <p className="mt-1.5 type-body-1 text-muted-foreground">
+            <p className="mt-1.5 type-body-1 text-secondary-text">
               선택한 재료의 대체, 생략 방법을 찾아드려요.<br />없다면 바로 레시피를 만들어봐요.
             </p>
           </div>

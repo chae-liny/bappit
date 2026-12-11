@@ -1,3 +1,8 @@
+const textColors = [
+  { name: "primary-text",      token: "--ds-primary-text",      hex: "#111111",  util: "text-primary-text",   note: "타이틀·강조 텍스트" },
+  { name: "secondary-text",    token: "--ds-secondary-text",    hex: "#555555",  util: "text-secondary-text", note: "설명·보조 텍스트" },
+];
+
 const colors = [
   { name: "primary",           token: "--ds-primary",           hex: "#363028",                       util: "bg-primary" },
   { name: "primary-fg",        token: "--ds-primary-fg",        hex: "#FAFAF8",                       util: "bg-primary-foreground" },
@@ -44,18 +49,45 @@ const spacings = [
 
 export function ColorPalette() {
   return (
-    <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(200px, 1fr))", gap: 16, margin: "24px 0" }}>
-      {colors.map(({ name, token, hex, util }) => (
-        <div key={name} style={{ borderRadius: 8, overflow: "hidden", boxShadow: "0 1px 3px rgba(0,0,0,.1)" }}>
-          <div style={{ background: "var(" + token + ")", height: 80, border: "1px solid rgba(0,0,0,.08)", borderRadius: "8px 8px 0 0" }} />
-          <div style={{ padding: "10px 12px", background: "#fff" }}>
-            <div style={{ fontWeight: 600, fontSize: 13 }}>{name}</div>
-            <div style={{ fontSize: 11, color: "#888", marginTop: 2 }}>{token}</div>
-            <div style={{ fontSize: 11, color: "#aaa", marginTop: 1, fontFamily: "monospace" }}>{hex}</div>
-            <div style={{ fontSize: 11, color: "#6366f1", marginTop: 2, fontFamily: "monospace" }}>{util}</div>
-          </div>
+    <div style={{ margin: "24px 0" }}>
+      {/* 텍스트 전용 색상 */}
+      <div style={{ marginBottom: 24 }}>
+        <div style={{ fontSize: 13, fontWeight: 700, color: "#333", marginBottom: 4 }}>텍스트 · 아이콘 전용</div>
+        <div style={{ fontSize: 12, color: "#888", marginBottom: 12 }}>버튼·배경과 무관하게 텍스트 계층에만 사용</div>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(200px, 1fr))", gap: 16 }}>
+          {textColors.map(({ name, token, hex, util, note }) => (
+            <div key={name} style={{ borderRadius: 8, overflow: "hidden", boxShadow: "0 1px 3px rgba(0,0,0,.1)" }}>
+              <div style={{ background: "var(" + token + ")", height: 64, borderRadius: "8px 8px 0 0", display: "flex", alignItems: "center", justifyContent: "center" }}>
+                <span style={{ color: "#fff", fontSize: 13, fontWeight: 600 }}>{note}</span>
+              </div>
+              <div style={{ padding: "10px 12px", background: "#fff" }}>
+                <div style={{ fontWeight: 600, fontSize: 13 }}>{name}</div>
+                <div style={{ fontSize: 11, color: "#888", marginTop: 2 }}>{token}</div>
+                <div style={{ fontSize: 11, color: "#aaa", marginTop: 1, fontFamily: "monospace" }}>{hex}</div>
+                <div style={{ fontSize: 11, color: "#6366f1", marginTop: 2, fontFamily: "monospace" }}>{util}</div>
+              </div>
+            </div>
+          ))}
         </div>
-      ))}
+      </div>
+
+      {/* 브랜드 / UI 색상 */}
+      <div>
+        <div style={{ fontSize: 13, fontWeight: 700, color: "#333", marginBottom: 12 }}>브랜드 · UI 색상</div>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(200px, 1fr))", gap: 16 }}>
+          {colors.map(({ name, token, hex, util }) => (
+            <div key={name} style={{ borderRadius: 8, overflow: "hidden", boxShadow: "0 1px 3px rgba(0,0,0,.1)" }}>
+              <div style={{ background: "var(" + token + ")", height: 80, border: "1px solid rgba(0,0,0,.08)", borderRadius: "8px 8px 0 0" }} />
+              <div style={{ padding: "10px 12px", background: "#fff" }}>
+                <div style={{ fontWeight: 600, fontSize: 13 }}>{name}</div>
+                <div style={{ fontSize: 11, color: "#888", marginTop: 2 }}>{token}</div>
+                <div style={{ fontSize: 11, color: "#aaa", marginTop: 1, fontFamily: "monospace" }}>{hex}</div>
+                <div style={{ fontSize: 11, color: "#6366f1", marginTop: 2, fontFamily: "monospace" }}>{util}</div>
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
     </div>
   );
 }
