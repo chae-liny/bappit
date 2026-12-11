@@ -62,10 +62,10 @@ export default function UploadPage() {
             { emoji: "📄", step: "저장하고", desc: "깔끔한 레시피 한 장" },
           ].map(({ emoji, step, desc }, i) => (
             <div key={step} className="flex items-start gap-1 flex-1">
-              <div className="flex-1 flex flex-col items-center gap-1.5">
+              <div className="flex-1 flex flex-col items-center">
                 <span className="text-2xl leading-none">{emoji}</span>
-                <p className="type-label text-foreground">{step}</p>
-                <p className="type-caption text-secondary-text text-center">{desc}</p>
+                <p className="type-label text-foreground mt-2.5">{step}</p>
+                <p className="type-caption text-secondary-text text-center mt-0.5">{desc}</p>
               </div>
               {i < 2 && (
                 <span className="type-caption text-secondary-text mt-3 shrink-0">→</span>
