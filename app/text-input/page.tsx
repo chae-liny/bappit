@@ -34,7 +34,7 @@ export default function TextInputPage() {
       <div className="sticky top-0 z-10 bg-background/95 backdrop-blur-sm border-b border-border px-5 py-4 flex items-center gap-3">
         <button
           onClick={() => router.back()}
-          className="text-muted-foreground hover:text-foreground transition-colors"
+          className="text-secondary-text hover:text-foreground transition-colors"
           aria-label="뒤로 가기"
         >
           <ChevronLeft className="w-5 h-5" />
@@ -43,7 +43,7 @@ export default function TextInputPage() {
       </div>
 
       <div className="flex-1 max-w-content-max mx-auto w-full px-page-x pt-6 pb-32 flex flex-col">
-        <p className="type-body-2 text-muted-foreground mb-4">
+        <p className="type-body-2 text-secondary-text mb-4">
           재료와 조리 순서를 직접 붙여넣거나 입력해 주세요.
         </p>
 
@@ -55,7 +55,7 @@ export default function TextInputPage() {
           autoFocus
         />
 
-        <p className="mt-2 type-caption text-muted-foreground">
+        <p className="mt-2 type-caption text-secondary-text">
           {text.length}자
         </p>
       </div>

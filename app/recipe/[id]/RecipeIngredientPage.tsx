@@ -331,7 +331,7 @@ export default function RecipeIngredientPage({ recipeId }: { recipeId: string })
       <div className="sticky top-0 z-10 bg-muted border-b border-border px-5 py-4 flex items-center gap-3">
         <button
           onClick={() => router.back()}
-          className="text-muted-foreground hover:text-foreground transition-colors"
+          className="text-secondary-text hover:text-foreground transition-colors"
           aria-label="뒤로"
         >
           <ChevronLeft className="w-5 h-5" />
@@ -345,12 +345,12 @@ export default function RecipeIngredientPage({ recipeId }: { recipeId: string })
           {/* 불러온 레시피 */}
           <div className="flex items-center justify-between gap-3 px-4 py-3 rounded-xl bg-surface mb-6">
             <div className="min-w-0">
-              <p className="type-caption text-muted-foreground">불러온 레시피</p>
+              <p className="type-caption text-secondary-text">불러온 레시피</p>
               <p className="type-heading-3 truncate">{state.extraction.title ?? "레시피"}</p>
             </div>
             <button
               onClick={() => setShowOriginal(true)}
-              className="shrink-0 type-caption text-muted-foreground hover:text-foreground transition-colors"
+              className="shrink-0 type-caption text-secondary-text hover:text-foreground transition-colors"
             >
               이미지 보기
             </button>
@@ -371,7 +371,7 @@ export default function RecipeIngredientPage({ recipeId }: { recipeId: string })
             <div className="flex items-center justify-end mb-2">
               <button
                 onClick={toggleEditMode}
-                className="px-2 type-caption-strong text-muted-foreground hover:text-foreground transition-colors"
+                className="px-2 type-caption-strong text-secondary-text hover:text-foreground transition-colors"
               >
                 {isEditMode ? "완료" : "편집"}
               </button>
@@ -438,12 +438,12 @@ export default function RecipeIngredientPage({ recipeId }: { recipeId: string })
                           <div className="flex-1 min-w-0">
                             <span className="type-heading-3">{ing.name}</span>
                             {ing.amount && (
-                              <span className="ml-1.5 type-body-2 text-muted-foreground">{ing.amount}</span>
+                              <span className="ml-1.5 type-body-2 text-secondary-text">{ing.amount}</span>
                             )}
                           </div>
 
                           {isEssential && !isEditMode && (
-                            <span className="shrink-0 type-caption-strong text-muted-foreground bg-surface px-2.5 py-0.5 rounded-full">
+                            <span className="shrink-0 type-caption-strong text-secondary-text bg-surface px-2.5 py-0.5 rounded-full">
                               필수
                             </span>
                           )}
@@ -468,10 +468,10 @@ export default function RecipeIngredientPage({ recipeId }: { recipeId: string })
                               className="flex items-center gap-0.5 shrink-0"
                               onClick={(e) => e.stopPropagation()}
                             >
-                              <button onClick={() => startEdit(ing)} className="p-1.5 text-muted-foreground hover:text-foreground transition-colors">
+                              <button onClick={() => startEdit(ing)} className="p-1.5 text-secondary-text hover:text-foreground transition-colors">
                                 <Pencil className="w-3.5 h-3.5" />
                               </button>
-                              <button onClick={() => deleteIngredient(ing.id)} className="p-1.5 text-muted-foreground hover:text-destructive transition-colors">
+                              <button onClick={() => deleteIngredient(ing.id)} className="p-1.5 text-secondary-text hover:text-destructive transition-colors">
                                 <X className="w-3.5 h-3.5" />
                               </button>
                             </div>
@@ -530,7 +530,7 @@ export default function RecipeIngredientPage({ recipeId }: { recipeId: string })
                   ) : (
                     <button
                       onClick={() => setAddingNew(true)}
-                      className="flex items-center gap-1.5 type-caption text-muted-foreground hover:text-foreground transition-colors"
+                      className="flex items-center gap-1.5 type-caption text-secondary-text hover:text-foreground transition-colors"
                     >
                       <Plus className="w-3.5 h-3.5" />
                       재료 추가
@@ -549,15 +549,15 @@ export default function RecipeIngredientPage({ recipeId }: { recipeId: string })
             >
               <span>조리 방법 {steps.length}단계</span>
               {stepsOpen
-                ? <ChevronUp className="w-4 h-4 text-muted-foreground" />
-                : <ChevronDown className="w-4 h-4 text-muted-foreground" />
+                ? <ChevronUp className="w-4 h-4 text-secondary-text" />
+                : <ChevronDown className="w-4 h-4 text-secondary-text" />
               }
             </button>
             {stepsOpen && (
               <ol className="space-y-2.5">
                 {steps.map((step, i) => (
                   <li key={i} className="flex gap-3 type-body-2">
-                    <span className="shrink-0 w-5 h-5 rounded-full bg-muted text-muted-foreground type-caption-strong flex items-center justify-center mt-0.5">
+                    <span className="shrink-0 w-5 h-5 rounded-full bg-muted text-secondary-text type-caption-strong flex items-center justify-center mt-0.5">
                       {i + 1}
                     </span>
                     <span className="text-foreground">{step}</span>
@@ -573,7 +573,7 @@ export default function RecipeIngredientPage({ recipeId }: { recipeId: string })
       <div className="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-content-max bg-muted border-t border-border p-4">
         <div className="space-y-2">
           {ctaHint && (
-            <p className="type-caption text-muted-foreground text-center whitespace-pre-line">{ctaHint}</p>
+            <p className="type-caption text-secondary-text text-center whitespace-pre-line">{ctaHint}</p>
           )}
           <Button
             variant="brand"
@@ -638,16 +638,16 @@ function InlineVerdictSection({
       <div className="pb-3 pr-3 space-y-2.5" style={pl}>
         {/* 대체재 목록 */}
         <div className="flex flex-wrap items-baseline gap-x-1.5 gap-y-1">
-          <ArrowLeftRight className="w-4 h-4 text-muted-foreground shrink-0 self-center" />
-          <span className="type-caption text-muted-foreground shrink-0">대신</span>
+          <ArrowLeftRight className="w-4 h-4 text-secondary-text shrink-0 self-center" />
+          <span className="type-caption text-secondary-text shrink-0">대신</span>
           {reps.map((r, i) => (
             <span key={r.name} className="inline-flex items-baseline gap-1">
               <span className="type-heading-3">{r.name}</span>
               {r.amount && (
-                <span className="type-body-1 text-muted-foreground">{r.amount}</span>
+                <span className="type-body-1 text-secondary-text">{r.amount}</span>
               )}
               {i < reps.length - 1 && (
-                <span className="type-caption text-muted-foreground">+</span>
+                <span className="type-caption text-secondary-text">+</span>
               )}
             </span>
           ))}
@@ -680,7 +680,7 @@ function InlineVerdictSection({
             <span className="type-label text-foreground">✓ 있어요</span>
             <button
               onClick={(e) => { e.stopPropagation(); setReplStatus(statusKey, "unconfirmed"); }}
-              className="type-caption text-muted-foreground underline"
+              className="type-caption text-secondary-text underline"
             >
               변경
             </button>
@@ -693,7 +693,7 @@ function InlineVerdictSection({
               <span className="type-label text-foreground">✗ 없어요</span>
               <button
                 onClick={(e) => { e.stopPropagation(); setReplStatus(statusKey, "unconfirmed"); }}
-                className="type-caption text-muted-foreground underline"
+                className="type-caption text-secondary-text underline"
               >
                 변경
               </button>
@@ -724,7 +724,7 @@ function InlineVerdictSection({
       <div className="pb-3 pr-3 space-y-2.5" style={pl}>
         {/* 핵심 안내 (굵게) */}
         <p className="type-heading-3 text-foreground flex items-center gap-1.5">
-          <ArrowLeftRight className="w-4 h-4 text-muted-foreground shrink-0" />
+          <ArrowLeftRight className="w-4 h-4 text-secondary-text shrink-0" />
           {headline}
         </p>
 
@@ -737,7 +737,7 @@ function InlineVerdictSection({
 
         {/* 필요한 도구 안내 (확인 불필요, 정보 제공만) */}
         {verdict.tool && (
-          <p className="type-body-2 text-muted-foreground">
+          <p className="type-body-2 text-secondary-text">
             이 방법에는 <span className="type-label text-foreground">{verdict.tool.name}</span>{iGa(verdict.tool.name)} 필요해요.
           </p>
         )}

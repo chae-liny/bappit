@@ -65,10 +65,10 @@ export default function UploadPage() {
               <div className="flex-1 flex flex-col items-center gap-1.5">
                 <span className="text-2xl leading-none">{emoji}</span>
                 <p className="type-label text-foreground">{step}</p>
-                <p className="type-caption text-muted-foreground text-center">{desc}</p>
+                <p className="type-caption text-secondary-text text-center">{desc}</p>
               </div>
               {i < 2 && (
-                <span className="type-caption text-muted-foreground mt-3 shrink-0">→</span>
+                <span className="type-caption text-secondary-text mt-3 shrink-0">→</span>
               )}
             </div>
           ))}
@@ -87,7 +87,7 @@ export default function UploadPage() {
           </div>
           <div className="text-center">
             <p className="type-heading-3">사진을 올려주세요</p>
-            <p className="type-caption text-muted-foreground mt-1">
+            <p className="type-caption text-secondary-text mt-1">
               JPEG · PNG · WebP · 최대 5MB · 최대 3장
             </p>
           </div>
@@ -95,8 +95,8 @@ export default function UploadPage() {
 
         {/* Guide */}
         <div className="mt-4 flex items-start gap-2 p-3.5 rounded-lg bg-secondary">
-          <Info className="w-4 h-4 text-muted-foreground mt-0.5 shrink-0" />
-          <p className="type-caption text-muted-foreground">
+          <Info className="w-4 h-4 text-secondary-text mt-0.5 shrink-0" />
+          <p className="type-caption text-secondary-text">
             재료와 조리 순서가 모두 보이는 캡처를 올려주세요.<br />여러 요리가 섞인 캡처는 인식이 어려울 수 있어요.
           </p>
         </div>
@@ -104,7 +104,7 @@ export default function UploadPage() {
         {/* Text input – secondary CTA */}
         <button
           onClick={() => router.push("/text-input")}
-          className="mt-2 w-full flex items-center justify-center gap-1.5 py-3 type-label text-muted-foreground hover:text-foreground transition-colors"
+          className="mt-2 w-full flex items-center justify-center gap-1.5 py-3 type-label text-secondary-text hover:text-foreground transition-colors"
         >
           <FileText className="w-4 h-4" />
           텍스트로 입력하기

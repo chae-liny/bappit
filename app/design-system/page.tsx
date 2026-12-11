@@ -30,7 +30,7 @@ import {
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <section className="space-y-4">
-      <h2 className="text-xs font-bold tracking-widest uppercase text-muted-foreground border-b border-border pb-2">
+      <h2 className="text-xs font-bold tracking-widest uppercase text-secondary-text border-b border-border pb-2">
         {title}
       </h2>
       {children}
@@ -41,7 +41,7 @@ function Section({ title, children }: { title: string; children: React.ReactNode
 function Row({ label, children }: { label?: string; children: React.ReactNode }) {
   return (
     <div className="space-y-1.5">
-      {label && <p className="text-xs text-muted-foreground">{label}</p>}
+      {label && <p className="text-xs text-secondary-text">{label}</p>}
       <div className="flex flex-wrap items-center gap-2">{children}</div>
     </div>
   );
@@ -59,9 +59,9 @@ export default function DesignSystemPage() {
 
         {/* Header */}
         <div>
-          <p className="text-xs font-bold tracking-widest uppercase text-muted-foreground mb-1">밥핏 · Design System</p>
+          <p className="text-xs font-bold tracking-widest uppercase text-secondary-text mb-1">밥핏 · Design System</p>
           <h1 className="text-2xl font-bold">Design System</h1>
-          <p className="text-sm text-muted-foreground mt-1">
+          <p className="text-sm text-secondary-text mt-1">
             shadcn/ui · radix-maia · preset bJxy4cpE · Warm Stone · Pretendard Variable
           </p>
         </div>
@@ -209,7 +209,7 @@ export default function DesignSystemPage() {
                 <CardDescription>냉장고 속 김치로 뚝딱 만드는 한 끼</CardDescription>
               </CardHeader>
               <CardContent>
-                <p className="text-sm text-muted-foreground">
+                <p className="text-sm text-secondary-text">
                   재료: 밥, 김치, 햄, 달걀, 참기름, 간장, 대파, 식용유
                 </p>
               </CardContent>
@@ -268,11 +268,11 @@ export default function DesignSystemPage() {
                 </DialogHeader>
                 <div className="space-y-3">
                   <div className="space-y-1.5">
-                    <label className="text-xs font-medium text-muted-foreground">재료명</label>
+                    <label className="text-xs font-medium text-secondary-text">재료명</label>
                     <Input placeholder="예: 햄, 김치, 달걀…" />
                   </div>
                   <div className="space-y-1.5">
-                    <label className="text-xs font-medium text-muted-foreground">수량</label>
+                    <label className="text-xs font-medium text-secondary-text">수량</label>
                     <Input placeholder="예: 80g, 1개, 1/2컵…" />
                   </div>
                 </div>
@@ -308,7 +308,7 @@ export default function DesignSystemPage() {
                       <Badge variant={item.verdict}>{item.label}</Badge>
                       <div>
                         <p className="text-sm font-medium">{item.name}</p>
-                        <p className="text-xs text-muted-foreground">{item.desc}</p>
+                        <p className="text-xs text-secondary-text">{item.desc}</p>
                       </div>
                     </div>
                   ))}
@@ -340,14 +340,14 @@ export default function DesignSystemPage() {
                 <div className={`w-16 h-10 bg-primary shrink-0 ${cls}`} />
                 <div className="flex-1 min-w-0">
                   <p className="text-sm font-medium font-mono">{token}</p>
-                  <p className="text-xs text-muted-foreground">{value} · {usage}</p>
+                  <p className="text-xs text-secondary-text">{value} · {usage}</p>
                 </div>
               </div>
             ))}
           </div>
 
           <div className="mt-4 space-y-2">
-            <p className="text-xs text-muted-foreground">Component mapping</p>
+            <p className="text-xs text-secondary-text">Component mapping</p>
             <div className="flex flex-wrap gap-2">
               <Button variant="brand" size="lg">Brand (lg · 16px)</Button>
               <Button variant="outline" size="sm">Secondary sm (md · 12px)</Button>
@@ -356,7 +356,7 @@ export default function DesignSystemPage() {
             <div className="flex flex-wrap gap-2 items-center">
               <Badge variant="default">badge (sm · 8px)</Badge>
               <Badge variant="essential">essential</Badge>
-              <span className="px-3 py-1 rounded-full bg-muted text-xs text-muted-foreground">chip / full</span>
+              <span className="px-3 py-1 rounded-full bg-muted text-xs text-secondary-text">chip / full</span>
             </div>
           </div>
         </Section>
@@ -377,7 +377,7 @@ export default function DesignSystemPage() {
             ].map(({ name, cls }) => (
               <div key={name} className="flex flex-col items-center gap-1">
                 <div className={`w-10 h-10 rounded-lg ${cls}`} />
-                <span className="text-xs text-muted-foreground">{name}</span>
+                <span className="text-xs text-secondary-text">{name}</span>
               </div>
             ))}
           </Row>
@@ -386,7 +386,7 @@ export default function DesignSystemPage() {
             {["foreground","primary","muted-foreground","muted","secondary","border","input","background"].map((token) => (
               <div key={token} className="flex flex-col items-center gap-1">
                 <div className={`w-10 h-10 rounded-lg bg-${token} border border-border`} />
-                <span className="text-xs text-muted-foreground leading-tight text-center" style={{maxWidth:"52px"}}>{token}</span>
+                <span className="text-xs text-secondary-text leading-tight text-center" style={{maxWidth:"52px"}}>{token}</span>
               </div>
             ))}
           </Row>
@@ -396,32 +396,32 @@ export default function DesignSystemPage() {
         <Section title="Typography">
           <div className="space-y-3">
             <div>
-              <p className="text-xs text-muted-foreground mb-1">2xl / bold — 헤드라인</p>
+              <p className="text-xs text-secondary-text mb-1">2xl / bold — 헤드라인</p>
               <p className="text-2xl font-bold">저장한 레시피, 내게 딱 맞게.</p>
             </div>
             <div>
-              <p className="text-xs text-muted-foreground mb-1">xl / black — 브랜드명</p>
+              <p className="text-xs text-secondary-text mb-1">xl / black — 브랜드명</p>
               <p className="text-xl font-black text-foreground tracking-tight">밥핏</p>
             </div>
             <div>
-              <p className="text-xs text-muted-foreground mb-1">base / semibold — 섹션 타이틀</p>
+              <p className="text-xs text-secondary-text mb-1">base / semibold — 섹션 타이틀</p>
               <p className="text-base font-semibold">재료 판정</p>
             </div>
             <div>
-              <p className="text-xs text-muted-foreground mb-1">sm / regular — 본문</p>
+              <p className="text-xs text-secondary-text mb-1">sm / regular — 본문</p>
               <p className="text-sm text-foreground leading-relaxed">
                 없거나 못 먹는 재료만 선택해 주세요. 선택하지 않은 재료는 있는 것으로 판단해요.
               </p>
             </div>
             <div>
-              <p className="text-xs text-muted-foreground mb-1">xs — 보조 텍스트</p>
-              <p className="text-xs text-muted-foreground">
+              <p className="text-xs text-secondary-text mb-1">xs — 보조 텍스트</p>
+              <p className="text-xs text-secondary-text">
                 ⚠️ &apos;못 먹어요&apos;는 기호상 제외 요청이며 알레르기·질환 안전 판정이 아니에요.
               </p>
             </div>
             <div>
-              <p className="text-xs text-muted-foreground mb-1">xs / bold / widest — 섹션 레이블</p>
-              <p className="text-xs font-bold tracking-widest uppercase text-muted-foreground">재료</p>
+              <p className="text-xs text-secondary-text mb-1">xs / bold / widest — 섹션 레이블</p>
+              <p className="text-xs font-bold tracking-widest uppercase text-secondary-text">재료</p>
             </div>
           </div>
         </Section>

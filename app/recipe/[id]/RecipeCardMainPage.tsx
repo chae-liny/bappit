@@ -321,7 +321,7 @@ export default function RecipeCardMainPage({ recipeId }: { recipeId: string }) {
       <div className="sticky top-0 z-10 border-b border-border px-5 py-4 flex items-center gap-3" style={{ backgroundColor: "#FAFAF9" }}>
         <button
           onClick={() => router.back()}
-          className="text-muted-foreground hover:text-foreground transition-colors"
+          className="text-secondary-text hover:text-foreground transition-colors"
         >
           <ChevronLeft className="w-5 h-5" />
         </button>
@@ -344,7 +344,7 @@ export default function RecipeCardMainPage({ recipeId }: { recipeId: string }) {
               onClick={() => handleTabChange("original")}
               className={cn(
                 "flex-1 py-1.5 rounded-full type-caption-strong transition-colors text-center",
-                activeTab === "original" ? "bg-background text-foreground" : "text-muted-foreground"
+                activeTab === "original" ? "bg-background text-foreground" : "text-secondary-text"
               )}
             >
               기본 레시피
@@ -353,7 +353,7 @@ export default function RecipeCardMainPage({ recipeId }: { recipeId: string }) {
               onClick={() => handleTabChange("personalized")}
               className={cn(
                 "flex-1 py-1.5 rounded-full type-caption-strong transition-colors text-center",
-                activeTab === "personalized" ? "bg-background text-foreground" : "text-muted-foreground"
+                activeTab === "personalized" ? "bg-background text-foreground" : "text-secondary-text"
               )}
             >
               맞춤 레시피
