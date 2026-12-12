@@ -8,10 +8,13 @@ export type IngredientImportance = "essential" | "substitutable" | "optional" | 
 
 export interface SubstituteInfo {
   judgement: "substitute" | "optional" | "method_change" | "uncertain";
-  replacements: { name: string; amount: string | null }[];
+  replacements: { name: string; amount: string | null }[]; // max 1 (또는 1개 조합)
   guidance: string;        // 1~2문장 실질적 행동 안내
   taste_note?: string | null;
   tool?: string | null;    // method_change 시 필요한 도구
+  can_omit?: boolean;              // substitute → 없어요 시 생략 가능 여부
+  omit_note?: string | null;       // 생략 시 맛/식감 변화 안내
+  method_change_fallback?: string | null; // 없어요+생략불가 시 조리법 변경 대안
 }
 
 export interface Ingredient {
@@ -20,6 +23,7 @@ export interface Ingredient {
   amount: string | null;
   category?: "main" | "seasoning" | "other";
   emoji?: string | null;
+  is_key_ingredient?: boolean; // 요리 중심 주재료 여부 (레시피당 최대 3개)
   importance?: IngredientImportance;
   importance_reason?: string;
   substitute_info?: SubstituteInfo | null;
@@ -62,6 +66,7 @@ export interface FinalIngredient {
   amount: string | null;
   category?: "main" | "seasoning" | "other";
   emoji?: string | null;
+  is_key_ingredient?: boolean;
 }
 
 export interface VerdictResult {
@@ -88,5 +93,6 @@ export interface RecipeState {
   correctedIngredients?: Ingredient[]; // 사용자가 편집·확정한 재료 목록 (기본 레시피의 기준)
   verdict?: VerdictResult;
   verdictId?: string;
+  verdictSource?: "basic" | "personalized"; // 탭 표시 여부 판별: "personalized"일 때만 탭 노출
   replacementStatus: Record<string, ReplacementStatus>;
 }

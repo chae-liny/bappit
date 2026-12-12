@@ -46,6 +46,7 @@ export const DUMMY_EXTRACTION: ExtractionResult = {
         guidance: "소금으로 간을 맞출 수 있어요. 조금씩 넣으면서 맛을 보며 조절하세요.",
         taste_note: "진간장 특유의 감칠맛은 줄어들 수 있어요.",
         tool: null,
+        can_omit: false,
       },
     },
     {
@@ -54,13 +55,12 @@ export const DUMMY_EXTRACTION: ExtractionResult = {
       importance_reason: "감칠맛을 더하는 재료예요.",
       substitute_info: {
         judgement: "substitute",
-        replacements: [
-          { name: "간장", amount: "1/2큰술" },
-          { name: "설탕", amount: "1/4작은술" },
-        ],
-        guidance: "간장 1/2큰술 + 설탕 1/4작은술을 섞어 대체하면 비슷한 짠맛과 단맛을 낼 수 있어요.",
+        replacements: [{ name: "간장+설탕", amount: "1/2큰술·1/4작은술" }],
+        guidance: "간장 1/2큰술에 설탕 1/4작은술을 섞으면 비슷한 짠맛과 단맛을 낼 수 있어요.",
         taste_note: "굴소스 특유의 감칠맛이 약해질 수 있어요.",
         tool: null,
+        can_omit: true,
+        omit_note: "없으면 감칠맛이 줄어들지만 완성할 수 있어요.",
       },
     },
     {
@@ -73,6 +73,8 @@ export const DUMMY_EXTRACTION: ExtractionResult = {
         guidance: "설탕 1큰술로 대체할 수 있어요.",
         taste_note: "당류와 칼로리가 높아져요.",
         tool: null,
+        can_omit: true,
+        omit_note: "단맛이 빠져 덜 달아지지만 완성할 수 있어요.",
       },
     },
     {
@@ -81,13 +83,12 @@ export const DUMMY_EXTRACTION: ExtractionResult = {
       importance_reason: "매콤한 맛을 더하는 재료예요.",
       substitute_info: {
         judgement: "substitute",
-        replacements: [
-          { name: "고추장", amount: "1/2작은술" },
-          { name: "식초", amount: "1/4작은술" },
-        ],
-        guidance: "고추장 1/2작은술 + 식초 1/4작은술을 섞어 대체하면 매콤하고 새콤한 맛을 낼 수 있어요.",
+        replacements: [{ name: "고추장", amount: "1/2작은술" }],
+        guidance: "고추장 1/2작은술로 대체하면 비슷한 매콤한 맛을 낼 수 있어요.",
         taste_note: "고추장 특유의 맛이 더해져요.",
         tool: null,
+        can_omit: true,
+        omit_note: "매콤한 맛이 없어지지만 완성할 수 있어요.",
       },
     },
     {
@@ -224,6 +225,9 @@ export type InlineVerdict = {
   reason: string;
   taste_note: string | null;
   tool?: { name: string } | null;
+  can_omit?: boolean;
+  omit_note?: string | null;
+  method_change_fallback?: string | null;
 };
 
 export function getInlineVerdict(ingredientId: string): InlineVerdict | null {
@@ -251,6 +255,9 @@ export function getInlineVerdictFromIngredient(ing: Ingredient): InlineVerdict |
       reason: si.guidance,
       taste_note: si.taste_note ?? null,
       tool: si.tool ? { name: si.tool } : null,
+      can_omit: si.can_omit,
+      omit_note: si.omit_note ?? null,
+      method_change_fallback: si.method_change_fallback ?? null,
     };
   }
 

@@ -133,6 +133,8 @@ export default function AnalyzingPage({ recipeId }: { recipeId: string }) {
       let errorMsg = "레시피를 불러오지 못했어요. 다시 시도해 주세요.";
       if (errorCode === "quota_exceeded") {
         errorMsg = "무료 사용 한도를 초과했어요. 잠시 후 다시 시도해 주세요.";
+      } else if (errorCode === "service_unavailable") {
+        errorMsg = "AI 서비스가 혼잡해요. 잠시 후 다시 시도해 주세요.";
       } else if (errorCode === "unreadable") {
         errorMsg = "레시피를 인식하지 못했어요. 더 선명한 이미지로 다시 시도해 주세요.";
       } else if (errorCode === "api_key_missing") {

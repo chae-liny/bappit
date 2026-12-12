@@ -43,15 +43,16 @@ export default function TextInputPage() {
       </div>
 
       <div className="flex-1 max-w-content-max mx-auto w-full px-page-x pt-6 pb-32 flex flex-col">
-        <p className="type-body-2 text-secondary-text mb-4">
-          재료와 조리 순서를 직접 붙여넣거나 입력해 주세요.
+        <p className="type-heading-1 text--text my-5">
+          재료와 조리 순서를 복사해<br>
+          </br>붙여넣거나 직접 입력해 주세요.
         </p>
 
         <textarea
           value={text}
           onChange={(e) => setText(e.target.value)}
           placeholder={PLACEHOLDER}
-          className="flex-1 min-h-[280px] w-full rounded-lg bg-secondary border border-border px-4 py-3.5 type-body-2 text-foreground placeholder:text-muted-foreground/60 resize-none focus:outline-none focus:ring-2 focus:ring-primary/30"
+          className="flex-1 min-h-[280px] w-full rounded-lg bg-secondary border-2 border-border px-4 py-3.5 type-body-1 text-foreground placeholder:text-muted-foreground/60 resize-none outline-none focus:border-primary"
           autoFocus
         />
 
@@ -70,7 +71,7 @@ export default function TextInputPage() {
             onClick={handleSubmit}
             disabled={!text.trim()}
           >
-            분석 시작
+            레시피 불러오기
           </Button>
         </div>
       </div>

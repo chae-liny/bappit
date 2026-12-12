@@ -10,7 +10,7 @@ const meta: Meta<typeof Badge> = {
       control: "select",
       options: [
         "default", "secondary", "destructive", "outline", "ghost", "link",
-        "essential", "substitute", "optional", "uncertain",
+        "essential", "substitute", "optional", "uncertain", "method_change",
       ],
     },
   },
@@ -56,6 +56,11 @@ export const Uncertain: Story = {
   args: { variant: "uncertain", children: "불확실" },
 };
 
+export const MethodChange: Story = {
+  name: "Verdict / Method Change",
+  args: { variant: "method_change", children: "조리법 변경" },
+};
+
 // ── All Verdict Badges ──────────────────────────────────
 export const AllVerdicts: Story = {
   name: "Verdict / All",
@@ -65,6 +70,7 @@ export const AllVerdicts: Story = {
       <Badge variant="substitute">대체 가능</Badge>
       <Badge variant="optional">생략 가능</Badge>
       <Badge variant="uncertain">불확실</Badge>
+      <Badge variant="method_change">조리법 변경</Badge>
     </div>
   ),
 };

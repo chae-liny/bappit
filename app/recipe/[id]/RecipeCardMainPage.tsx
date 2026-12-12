@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { ChevronLeft, Clock, Download, User } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { loadRecipe } from "@/lib/recipe-store";
@@ -34,34 +34,35 @@ function RecipeCardDisplay({
   const rawIngredients: FinalIngredient[] = showPersonalized
     ? verdict!.final_ingredients
     : baseIngredients.map((i) => ({
-        name: i.name,
-        amount: i.amount,
-        category: i.category,
-        emoji: i.emoji,
-      }));
+      name: i.name,
+      amount: i.amount,
+      category: i.category,
+      emoji: i.emoji,
+      is_key_ingredient: i.is_key_ingredient,
+    }));
 
-  const mainIngredients = rawIngredients.filter((i) => !i.category || i.category === "main");
-  const seasoningIngredients = rawIngredients.filter(
-    (i) => i.category === "seasoning" || i.category === "other"
-  );
-  const hasGroups = mainIngredients.length > 0 && seasoningIngredients.length > 0;
+  // is_key_ingredient: true인 재료를 최대 3개 카드로, 나머지는 하단 목록으로
+  const keyIngredients = rawIngredients.filter((i) => i.is_key_ingredient === true).slice(0, 3);
+  const keyNames = new Set(keyIngredients.map((i) => i.name));
+  const otherIngredients = rawIngredients.filter((i) => !keyNames.has(i.name));
+  const hasGroups = keyIngredients.length > 0 && otherIngredients.length > 0;
 
   const steps = showPersonalized ? verdict!.final_steps : extraction.steps;
   const tips = showPersonalized ? verdict!.tips : extraction.source_tips;
 
   const changeLabels = showPersonalized
     ? (verdict!.changes ?? [])
-        .map((c) => {
-          const ing = baseIngredients.find((i) => i.id === c.ingredient_id);
-          if (!ing) return null;
-          if (c.judgement === "substitute" && c.replacements.length > 0) {
-            return `${ing.name} → ${c.replacements[0].name}`;
-          }
-          if (c.judgement === "optional") return `${ing.name} 생략`;
-          if (c.judgement === "method_change") return `${ing.name} → 조리법 변경`;
-          return null;
-        })
-        .filter(Boolean) as string[]
+      .map((c) => {
+        const ing = baseIngredients.find((i) => i.id === c.ingredient_id);
+        if (!ing) return null;
+        if (c.judgement === "substitute" && c.replacements.length > 0) {
+          return `${ing.name} → ${c.replacements[0].name}`;
+        }
+        if (c.judgement === "optional") return `${ing.name} 생략`;
+        if (c.judgement === "method_change") return `${ing.name} → 조리법 변경`;
+        return null;
+      })
+      .filter(Boolean) as string[]
     : [];
 
   const hasTips = tips.length > 0;
@@ -70,10 +71,10 @@ function RecipeCardDisplay({
   const IngredientCard = ({ ing }: { ing: FinalIngredient }) => (
     <div className="rounded-lg p-3 flex flex-col items-center gap-2 bg-muted">
       {ing.emoji && <span className="text-xl leading-none">{ing.emoji}</span>}
-      <div className="flex items-center gap-1 min-w-0">
-        <p className="type-heading-3 leading-snug truncate text-foreground">{ing.name}</p>
+      <div className="flex flex-wrap items-center justify-center gap-x-1 gap-y-0 min-w-0">
+        <p className="type-label font-semibold text-foreground text-center break-words">{ing.name}</p>
         {ing.amount && (
-          <span className="type-body-2 tabular-nums shrink-0 text-secondary-text">{ing.amount}</span>
+          <span className="type-label font-normal text-secondary-text">{ing.amount}</span>
         )}
       </div>
     </div>
@@ -91,7 +92,7 @@ function RecipeCardDisplay({
       {/* 01. 요리 소개 */}
       <div className="p-6 border-b border-border">
         <div className="flex items-center gap-4">
-          <span className="text-5xl leading-none shrink-0">{dishEmoji}</span>
+          <span className="text-4xl leading-none shrink-0">{dishEmoji}</span>
           <div className="min-w-0">
             <h2 className="type-heading-1 text-foreground">{title}</h2>
             {(cookTime || serving) && (
@@ -123,21 +124,21 @@ function RecipeCardDisplay({
           <div className="space-y-4">
             <div>
               <div className="grid grid-cols-3 gap-2">
-                {mainIngredients.map((ing, i) => (
+                {keyIngredients.map((ing, i) => (
                   <IngredientCard key={i} ing={ing} />
                 ))}
               </div>
             </div>
             <div>
-              <div className="grid grid-cols-2 gap-x-4 gap-y-2">
-                {seasoningIngredients.map((ing, i) => (
+              <div className="grid grid-cols-2 gap-x-6 gap-y-2">
+                {otherIngredients.map((ing, i) => (
                   <div key={i} className="flex items-center justify-between gap-2 min-w-0">
                     <div className="flex items-center gap-1.5 min-w-0">
                       {ing.emoji && <span className="text-sm shrink-0">{ing.emoji}</span>}
-                      <span className="type-body-2 text-foreground truncate">{ing.name}</span>
+                      <span className="type-label text-foreground">{ing.name}</span>
                     </div>
                     {ing.amount && (
-                      <span className="type-caption shrink-0 tabular-nums text-secondary-text">{ing.amount}</span>
+                      <span className="type-label font-normal shrink-0 tabular-nums text-secondary-text">{ing.amount}</span>
                     )}
                   </div>
                 ))}
@@ -156,24 +157,24 @@ function RecipeCardDisplay({
         <p className="type-caption-strong mb-2 text-primary">
           조리 방법
         </p>
-        <ol className="space-y-2">
+        <ol className="space-y-2.5">
           {steps.map((step, i) => (
-            <li key={i} className="flex gap-3 items-start">
-              <span className="shrink-0 w-5 h-5 rounded-full bg-surface flex items-center justify-center">
-                <span className="type-label text-primary leading-none" style={{ fontSize: "10px" }}>{i + 1}</span>
+            <li key={i} className="flex gap-3 type-body-2">
+              <span className="shrink-0 w-5 h-5 rounded-full bg-muted text-secondary-text type-caption-strong flex items-center justify-center mt-0.5">
+                {i + 1}
               </span>
-              <span className="type-body-2 pt-0.5 text-secondary-text">{step}</span>
+              <span className="text-foreground">{step}</span>
             </li>
           ))}
         </ol>
       </div>
 
 
-{/* 05. 요리 메모 (tips만) */}
+      {/* 05. 팁 (tips만) */}
       {hasTips && (
         <div className="px-6 py-5 border-b border-border">
           <p className="type-caption-strong mb-1 text-primary">
-            요리 메모
+            팁
           </p>
           {tips.map((tip, i) => (
             <p key={i} className="type-caption text-muted-foreground">
@@ -203,14 +204,20 @@ function RecipeCardDisplay({
 
 export default function RecipeCardMainPage({ recipeId }: { recipeId: string }) {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const cardRef = useRef<HTMLDivElement>(null);
   const [state, setState] = useState<RecipeState | null>(null);
   const [isExporting, setIsExporting] = useState(false);
   const [exportError, setExportError] = useState<string | null>(null);
-  const [activeTab, setActiveTab] = useState<"original" | "personalized">("personalized");
 
-  const isPersonalized = !!state?.verdict;
-  const mode: "original" | "personalized" = isPersonalized ? activeTab : "original";
+  // URL ?tab= 파라미터로 진입 탭 결정 (없으면 original 기본값)
+  const initialTab: "original" | "personalized" =
+    searchParams.get("tab") === "personalized" ? "personalized" : "original";
+  const [activeTab, setActiveTab] = useState<"original" | "personalized">(initialTab);
+
+  // verdictSource === "personalized"일 때만 탭 노출 (기존 레시피대로 정리하기 경로는 탭 없음)
+  const showTabs = state?.verdictSource === "personalized";
+  const mode: "original" | "personalized" = showTabs ? activeTab : "original";
 
   useEffect(() => {
     const loaded = loadRecipe(recipeId);
@@ -296,7 +303,7 @@ export default function RecipeCardMainPage({ recipeId }: { recipeId: string }) {
 
       const baseTitle = state?.extraction.title ?? "recipe";
       const safeName = baseTitle.replace(/\s+/g, "_");
-      const recipeType = isPersonalized && activeTab === "personalized" ? "personalized" : "original";
+      const recipeType = showTabs && activeTab === "personalized" ? "personalized" : "original";
       const makeFilename = (i: number) =>
         `${safeName}_레시피${pages.length > 1 ? `_${i + 1}` : ""}.png`;
 
@@ -369,8 +376,8 @@ export default function RecipeCardMainPage({ recipeId }: { recipeId: string }) {
           </div>
         )}
 
-        {/* 탭 선택 (개인화 완료 시에만) */}
-        {isPersonalized && (
+        {/* 탭 선택 (맞춤 레시피 생성 시에만) */}
+        {showTabs && (
           <div className="flex rounded-full border border-border bg-secondary p-0.5 mb-4">
             <button
               onClick={() => handleTabChange("original")}
@@ -379,7 +386,7 @@ export default function RecipeCardMainPage({ recipeId }: { recipeId: string }) {
                 activeTab === "original" ? "bg-background text-foreground" : "text-secondary-text"
               )}
             >
-              기본 레시피
+              원본 레시피
             </button>
             <button
               onClick={() => handleTabChange("personalized")}

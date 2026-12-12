@@ -60,9 +60,9 @@ export default function DesignSystemPage() {
         {/* Header */}
         <div>
           <p className="text-xs font-bold tracking-widest uppercase text-secondary-text mb-1">밥핏 · Design System</p>
-          <h1 className="text-2xl font-bold">Design System</h1>
-          <p className="text-sm text-secondary-text mt-1">
-            shadcn/ui · radix-maia · preset bJxy4cpE · Warm Stone · Pretendard Variable
+          <h1 className="type-heading-1">Design System</h1>
+          <p className="type-body-2 text-secondary-text mt-1">
+            Warm Stone · Pretendard Variable · shadcn/ui
           </p>
         </div>
 
@@ -146,6 +146,7 @@ export default function DesignSystemPage() {
             <Badge variant="substitute">대체 가능해요</Badge>
             <Badge variant="optional">없어도 돼요</Badge>
             <Badge variant="uncertain">판단 불가</Badge>
+            <Badge variant="method_change">조리법 변경</Badge>
           </Row>
 
           <Row label="With icons">
@@ -383,46 +384,72 @@ export default function DesignSystemPage() {
           </Row>
 
           <Row label="Stone scale (primary family)">
-            {["foreground","primary","muted-foreground","muted","secondary","border","input","background"].map((token) => (
+            {["foreground","primary","muted-foreground","muted","surface","border","background"].map((token) => (
               <div key={token} className="flex flex-col items-center gap-1">
                 <div className={`w-10 h-10 rounded-lg bg-${token} border border-border`} />
                 <span className="text-xs text-secondary-text leading-tight text-center" style={{maxWidth:"52px"}}>{token}</span>
               </div>
             ))}
           </Row>
+
+          <Row label="Text / icon colors">
+            {[
+              { name: "primary-text", cls: "bg-primary-text" },
+              { name: "secondary-text", cls: "bg-secondary-text" },
+              { name: "muted-foreground", cls: "bg-muted-foreground" },
+              { name: "subtle-foreground", cls: "bg-subtle-foreground" },
+            ].map(({ name, cls }) => (
+              <div key={name} className="flex flex-col items-center gap-1">
+                <div className={`w-10 h-10 rounded-lg ${cls}`} />
+                <span className="text-xs text-secondary-text leading-tight text-center" style={{maxWidth:"68px"}}>{name}</span>
+              </div>
+            ))}
+          </Row>
+
+          <Row label="Verdict semantic (의도적 예외 — 판정 의미 전달)">
+            <div className="w-full space-y-2">
+              {[
+                { label: "essential", bg: "bg-verdict-essential-bg", fg: "text-verdict-essential-fg", border: "border-verdict-essential-border", text: "못 먹어요" },
+                { label: "substitute", bg: "bg-verdict-substitute-bg", fg: "text-verdict-substitute-fg", border: "border-verdict-substitute-border", text: "대체 가능" },
+                { label: "optional", bg: "bg-verdict-optional-bg", fg: "text-verdict-optional-fg", border: "border-verdict-optional-border", text: "없어도 돼요" },
+                { label: "uncertain", bg: "bg-verdict-uncertain-bg", fg: "text-verdict-uncertain-fg", border: "border-verdict-uncertain-border", text: "판단 불가" },
+                { label: "method_change", bg: "bg-verdict-method-bg", fg: "text-verdict-method-fg", border: "border-verdict-method-border", text: "조리법 변경" },
+              ].map(({ label, bg, fg, border, text }) => (
+                <div key={label} className={`flex items-center justify-between px-3 py-2 rounded-sm border ${bg} ${fg} ${border}`}>
+                  <span className="text-xs font-medium">{text}</span>
+                  <span className="text-xs opacity-60 font-mono">{label}</span>
+                </div>
+              ))}
+            </div>
+          </Row>
+
+          <Row label="Warning (내보내기 오류 등 비치명적 경고)">
+            <div className="flex items-center gap-2 px-3 py-2 rounded-sm border bg-warning-subtle text-warning-fg border-warning-border w-full">
+              <span className="text-xs font-medium">이미지 저장 중 오류가 발생했어요.</span>
+            </div>
+          </Row>
         </Section>
 
         {/* ── Typography ── */}
         <Section title="Typography">
           <div className="space-y-3">
-            <div>
-              <p className="text-xs text-secondary-text mb-1">2xl / bold — 헤드라인</p>
-              <p className="text-2xl font-bold">저장한 레시피, 내게 딱 맞게.</p>
-            </div>
-            <div>
-              <p className="text-xs text-secondary-text mb-1">xl / black — 브랜드명</p>
-              <p className="text-xl font-black text-foreground tracking-tight">밥핏</p>
-            </div>
-            <div>
-              <p className="text-xs text-secondary-text mb-1">base / semibold — 섹션 타이틀</p>
-              <p className="text-base font-semibold">재료 판정</p>
-            </div>
-            <div>
-              <p className="text-xs text-secondary-text mb-1">sm / regular — 본문</p>
-              <p className="text-sm text-foreground leading-relaxed">
-                없거나 못 먹는 재료만 선택해 주세요. 선택하지 않은 재료는 있는 것으로 판단해요.
-              </p>
-            </div>
-            <div>
-              <p className="text-xs text-secondary-text mb-1">xs — 보조 텍스트</p>
-              <p className="text-xs text-secondary-text">
-                ⚠️ &apos;못 먹어요&apos;는 기호상 제외 요청이며 알레르기·질환 안전 판정이 아니에요.
-              </p>
-            </div>
-            <div>
-              <p className="text-xs text-secondary-text mb-1">xs / bold / widest — 섹션 레이블</p>
-              <p className="text-xs font-bold tracking-widest uppercase text-secondary-text">재료</p>
-            </div>
+            {[
+              { label: "Brand — 앱 이름 전용", cls: "text-xl font-black tracking-tight", sample: "밥핏" },
+              { label: "type-heading-1 — 700/24px 페이지 타이틀", cls: "type-heading-1", sample: "저장한 레시피, 내게 딱 맞게." },
+              { label: "type-heading-2 — 600/20px 섹션 제목", cls: "type-heading-2", sample: "레시피 분석 결과" },
+              { label: "type-heading-3 — 600/16px 서브 섹션", cls: "type-heading-3", sample: "재료 목록" },
+              { label: "type-body-1 — 400/16px 긴 설명", cls: "type-body-1", sample: "없거나 못 먹는 재료만 선택해 주세요." },
+              { label: "type-body-2 — 400/14px 재료·단계 본문", cls: "type-body-2", sample: "재료를 손질하고 적당한 크기로 자릅니다." },
+              { label: "type-label — 600/14px 버튼·레이블", cls: "type-label", sample: "없어요 · 못 먹어요" },
+              { label: "type-caption — 400/12px 보조 설명", cls: "type-caption text-secondary-text", sample: "출처: 밥핏 레시피 데이터베이스" },
+              { label: "type-caption-strong — 600/12px 강조 캡션", cls: "type-caption-strong", sample: "JPEG · PNG · WebP · 최대 5MB" },
+              { label: "Label Caps — xs/bold/widest/uppercase 섹션 레이블", cls: "text-xs font-bold tracking-widest uppercase text-secondary-text", sample: "재료" },
+            ].map(({ label, cls, sample }) => (
+              <div key={label}>
+                <p className="text-xs text-secondary-text mb-0.5">{label}</p>
+                <p className={cls}>{sample}</p>
+              </div>
+            ))}
           </div>
         </Section>
 

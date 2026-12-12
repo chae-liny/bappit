@@ -127,7 +127,7 @@ export const AllSizes: Story = {
               {size === "default" ? "default" : size}
             </Button>
             <span className="text-xs text-muted-foreground">
-              {size === "xs" ? "28px" : size === "sm" ? "40px" : size === "default" ? "44px" : "48px"}
+              {size === "xs" ? "28px" : size === "sm" ? "40px" : size === "default" ? "44px" : "56px"}
             </span>
           </div>
         ))}

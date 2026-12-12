@@ -3,7 +3,7 @@
 import { useRef } from "react";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
-import { Plus, FileText, Info } from "lucide-react";
+import { Plus, FileText, Info, ArrowRight } from "lucide-react";
 import { setPendingUpload } from "@/lib/pending-upload";
 import { trackEvent } from "@/lib/amplitude";
 import { cn } from "@/lib/utils";
@@ -45,33 +45,37 @@ export default function UploadPage() {
       <div className="flex-1 max-w-content-max mx-auto w-full px-page-x pt-12 pb-10">
         {/* Hero */}
         <div className="mb-12">
-          <Image src="/bappit.svg" alt="bappit" width={100} height={24} className="mb-4" priority />
+          <Image src="/bappit.svg" alt="bappit" width={100} height={24} className="mb-5" priority />
           <h1 className="type-heading-1 text-primary-text">
             저장한 레시피, 내게 딱 맞게.
           </h1>
-          <p className="mt-2 type-body-2 text-secondary-text">
-            SNS 레시피를 한 장으로 정리하고, 없는 재료는 바꿔보세요.
+          <p className="mt-2 type-body-1 text-secondary-text">
+            SNS 레시피를 올리고, 내 재료에 맞게 바꿔보세요.
           </p>
         </div>
 
-        {/* How it works */}
-        <div className="mb-12 flex items-start justify-between gap-1">
-          {[
-            { emoji: "📷", step: "올리고", desc: "SNS 레시피 캡처" },
-            { emoji: "🍳", step: "확인하고", desc: "필요한 재료와 대체 방법" },
-            { emoji: "📄", step: "저장하고", desc: "깔끔한 레시피 한 장" },
-          ].map(({ emoji, step, desc }, i) => (
-            <div key={step} className="flex items-start gap-1 flex-1">
-              <div className="flex-1 flex flex-col items-center">
-                <span className="text-2xl leading-none">{emoji}</span>
-                <p className="type-label text-foreground mt-2.5">{step}</p>
-                <p className="type-caption text-secondary-text text-center mt-0.5">{desc}</p>
-              </div>
-              {i < 2 && (
-                <span className="type-caption text-secondary-text mt-3 shrink-0">→</span>
-              )}
+
+
+        {/* Before / After */}
+        <div className="mb-14 flex items-start gap-2">
+          <div className="flex-1 min-w-0">
+            <p className="type-caption text-secondary-text text-center mb-1.5">캡처한 레시피</p>
+            <div className="relative h-40 rounded-lg overflow-hidden bg-muted">
+              <Image src="/image/before.jpg" alt="Before 레시피" fill className="object-contain" />
             </div>
-          ))}
+          </div>
+          <div className="shrink-0 flex flex-col">
+            <div aria-hidden className="h-[1.125rem] mb-1.5" />
+            <div className="h-40 flex items-center">
+              <ArrowRight className="w-4 h-4 text-secondary-text" />
+            </div>
+          </div>
+          <div className="flex-1 min-w-0">
+            <p className="type-caption text-secondary-text text-center mb-1.5">한 장으로 정리</p>
+            <div className="relative h-40 rounded-lg overflow-hidden bg-muted">
+              <Image src="/image/after.jpg" alt="After 레시피" fill className="object-contain" />
+            </div>
+          </div>
         </div>
 
         {/* Upload area – primary CTA */}
@@ -79,7 +83,7 @@ export default function UploadPage() {
           onClick={() => inputRef.current?.click()}
           className={cn(
             "w-full border-2 border-dashed rounded-xl py-14 flex flex-col items-center gap-3 transition-colors",
-            "border-border hover:border-primary/40 hover:bg-muted/50 active:bg-muted"
+            "border-subtle-foreground hover:border-primary hover:bg-muted/50 active:bg-muted"
           )}
         >
           <div className="w-12 h-12 rounded-lg bg-primary flex items-center justify-center">
@@ -94,7 +98,7 @@ export default function UploadPage() {
         </button>
 
         {/* Guide */}
-        <div className="mt-4 flex items-start gap-2 p-3.5 rounded-lg bg-secondary">
+        <div className="mt-3 flex items-start gap-2 p-3.5 rounded-lg bg-secondary">
           <Info className="w-4 h-4 text-secondary-text mt-0.5 shrink-0" />
           <p className="type-caption text-secondary-text">
             재료와 조리 순서가 모두 보이는 캡처를 올려주세요.<br />여러 요리가 섞인 캡처는 인식이 어려울 수 있어요.
