@@ -5,9 +5,57 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { ChevronLeft, Clock, Download, User } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { loadRecipe } from "@/lib/recipe-store";
-import { FinalIngredient, RecipeState } from "@/lib/types";
+import { FinalIngredient, Ingredient, RecipeState } from "@/lib/types";
 import { trackEvent } from "@/lib/amplitude";
 import { cn } from "@/lib/utils";
+
+// ─── Key ingredient selection (deterministic) ────────────────────────────────
+
+function selectKeyFromBase(ingredients: Ingredient[]): Ingredient[] {
+  const scored = ingredients.map((ing, idx) => {
+    const catScore = ing.category === "main" ? 3 : ing.category === "other" ? 2 : 0;
+    const impScore = ing.importance === "essential" ? 4 : ing.importance === "substitutable" ? 2 : 0;
+    const aiBonus = ing.is_key_ingredient === true ? 0.5 : 0;
+    return { ing, score: catScore + impScore + aiBonus, idx };
+  });
+  const qualified = scored.filter(({ score, ing }) =>
+    score >= 5 || (score >= 4 && ing.is_key_ingredient === true)
+  );
+  qualified.sort((a, b) => b.score - a.score || a.idx - b.idx);
+  return qualified.map(({ ing }) => ing);
+}
+
+function selectKeyFromFinal(ingredients: FinalIngredient[]): FinalIngredient[] {
+  const keyed = ingredients
+    .map((ing, idx) => ({ ing, idx }))
+    .filter(({ ing }) => ing.is_key_ingredient === true);
+  keyed.sort((a, b) => {
+    const catScore = (ing: FinalIngredient) =>
+      ing.category === "main" ? 2 : ing.category === "other" ? 1 : 0;
+    return catScore(b.ing) - catScore(a.ing) || a.idx - b.idx;
+  });
+  return keyed.map(({ ing }) => ing);
+}
+
+function getKeyIngredientRows(items: FinalIngredient[]): FinalIngredient[][] {
+  const n = items.length;
+  if (n === 0) return [];
+  if (n === 1) return [[items[0]]];
+  const rows: FinalIngredient[][] = [];
+  const remaining = [...items];
+  const rem = n % 3;
+  if (rem === 0) {
+    while (remaining.length > 0) rows.push(remaining.splice(0, 3));
+  } else if (rem === 1) {
+    rows.push(remaining.splice(0, 2));
+    if (remaining.length >= 2) rows.push(remaining.splice(0, 2));
+    while (remaining.length > 0) rows.push(remaining.splice(0, 3));
+  } else {
+    rows.push(remaining.splice(0, 2));
+    while (remaining.length > 0) rows.push(remaining.splice(0, 3));
+  }
+  return rows;
+}
 
 // ─── Recipe card display (also the PNG export target) ────────────────────────
 
@@ -41,11 +89,14 @@ function RecipeCardDisplay({
       is_key_ingredient: i.is_key_ingredient,
     }));
 
-  // is_key_ingredient: true인 재료를 최대 3개 카드로, 나머지는 하단 목록으로
-  const keyIngredients = rawIngredients.filter((i) => i.is_key_ingredient === true).slice(0, 3);
+  // 주재료 결정: 원본은 importance+category 기반 점수, 개인화는 AI is_key_ingredient 기반
+  const keyIngredients: FinalIngredient[] = showPersonalized
+    ? selectKeyFromFinal(rawIngredients)
+    : selectKeyFromBase(baseIngredients).map((i) => ({
+        name: i.name, amount: i.amount, category: i.category, emoji: i.emoji, is_key_ingredient: true,
+      }));
   const keyNames = new Set(keyIngredients.map((i) => i.name));
   const otherIngredients = rawIngredients.filter((i) => !keyNames.has(i.name));
-  const hasGroups = keyIngredients.length > 0 && otherIngredients.length > 0;
 
   const steps = showPersonalized ? verdict!.final_steps : extraction.steps;
   const tips = showPersonalized ? verdict!.tips : extraction.source_tips;
@@ -68,11 +119,11 @@ function RecipeCardDisplay({
   const hasTips = tips.length > 0;
   const hasChanges = changeLabels.length > 0;
 
-  const IngredientCard = ({ ing }: { ing: FinalIngredient }) => (
-    <div className="rounded-lg p-3 flex flex-col items-center gap-2 bg-muted">
-      {ing.emoji && <span className="text-xl leading-none">{ing.emoji}</span>}
-      <div className="flex flex-wrap items-center justify-center gap-x-1 gap-y-0 min-w-0">
-        <p className="type-label font-semibold text-foreground text-center break-words">{ing.name}</p>
+  const IngredientCard = ({ ing, horizontal = false }: { ing: FinalIngredient; horizontal?: boolean }) => (
+    <div className={cn("rounded-lg p-3 bg-muted", horizontal ? "flex flex-row items-center gap-3" : "flex flex-col items-center gap-2")}>
+      {ing.emoji && <span className={cn("leading-none shrink-0", horizontal ? "text-2xl" : "text-xl")}>{ing.emoji}</span>}
+      <div className={cn("flex flex-wrap gap-x-1 gap-y-0 min-w-0", horizontal ? "items-center" : "items-center justify-center")}>
+        <p className={cn("type-label font-semibold text-foreground break-words", !horizontal && "text-center")}>{ing.name}</p>
         {ing.amount && (
           <span className="type-label font-normal text-secondary-text">{ing.amount}</span>
         )}
@@ -120,16 +171,25 @@ function RecipeCardDisplay({
         <p className="type-caption-strong mb-2 text-primary">
           재료
         </p>
-        {hasGroups ? (
+        {keyIngredients.length > 0 ? (
           <div className="space-y-4">
-            <div>
-              <div className="grid grid-cols-3 gap-2">
-                {keyIngredients.map((ing, i) => (
-                  <IngredientCard key={i} ing={ing} />
-                ))}
-              </div>
+            <div className="space-y-2">
+              {getKeyIngredientRows(keyIngredients).map((row, rowIdx) => (
+                <div
+                  key={rowIdx}
+                  className={cn(
+                    row.length === 1 ? "flex" :
+                    row.length === 2 ? "grid grid-cols-2 gap-2" :
+                    "grid grid-cols-3 gap-2"
+                  )}
+                >
+                  {row.map((ing, i) => (
+                    <IngredientCard key={i} ing={ing} horizontal={row.length === 1} />
+                  ))}
+                </div>
+              ))}
             </div>
-            <div>
+            {otherIngredients.length > 0 && (
               <div className="grid grid-cols-2 gap-x-6 gap-y-2">
                 {otherIngredients.map((ing, i) => (
                   <div key={i} className="flex items-center justify-between gap-2 min-w-0">
@@ -143,11 +203,21 @@ function RecipeCardDisplay({
                   </div>
                 ))}
               </div>
-            </div>
+            )}
           </div>
         ) : (
-          <div className="grid grid-cols-3 gap-2">
-            {rawIngredients.map((ing, i) => <IngredientCard key={i} ing={ing} />)}
+          <div className="grid grid-cols-2 gap-x-6 gap-y-2">
+            {rawIngredients.map((ing, i) => (
+              <div key={i} className="flex items-center justify-between gap-2 min-w-0">
+                <div className="flex items-center gap-1.5 min-w-0">
+                  {ing.emoji && <span className="text-sm shrink-0">{ing.emoji}</span>}
+                  <span className="type-label text-foreground">{ing.name}</span>
+                </div>
+                {ing.amount && (
+                  <span className="type-label font-normal shrink-0 tabular-nums text-secondary-text">{ing.amount}</span>
+                )}
+              </div>
+            ))}
           </div>
         )}
       </div>

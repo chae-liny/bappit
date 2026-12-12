@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { getDishEmoji, getIngredientEmoji } from "@/lib/emoji-map";
 
 const GEMINI_API_KEY = process.env.GEMINI_API_KEY;
 const MODEL = "gemini-3.5-flash-lite";
@@ -46,16 +47,30 @@ const SYSTEM_PROMPT = `당신은 한국어 레시피 추출 전문가입니다. 
 규칙:
 - status: 모든 정보 추출 가능 → "complete", 일부 누락 → "partial", 레시피 판독 불가 → "unreadable", 여러 레시피 감지 → "multiple_recipes"
 - 레시피가 아닌 이미지/텍스트이면 status를 "unreadable"로 반환
-- emoji: 요리를 나타내는 단일 이모지 (없으면 null)
+- emoji: 완성된 요리 유형을 나타내는 단일 이모지
+  조리 방식·유형 우선: 볶음/부침/전/찜→🍳, 찌개/전골→🍲, 국/탕/수프→🥘, 덮밥/비빔밥/볶음밥→🍚, 면/라면/국수→🍜, 파스타→🍝, 샐러드→🥗, 카레→🍛, 피자→🍕, 샌드위치/버거→🥪
+  개별 식재료 이모지보다 완성된 요리 유형 이모지를 우선 사용. 적절한 요리 유형 이모지가 없으면 🍽️
 - ingredients: 원본 레시피에 기재된 순서 그대로 i1, i2, ... ID 부여 (순서 변경 금지)
 - category: 주재료 → "main", 양념/소스/기름/향신료 → "seasoning", 기타 → "other"
-- is_key_ingredient: 요리의 중심이 되는 주재료를 true로 표시
-  레시피 전체에서 최대 3개까지 true 설정 (1~2개여도 억지로 3개를 채우지 않음)
-  importance와 독립적으로 판단 (대체 가능해도 요리 중심이면 true)
-  일반 양념·물·조리용 기름·고명은 false가 기본값 (해당 요리의 중심인 경우 예외)
-  예시 — 팽이버섯 계란덮밥: 팽이버섯/달걀/밥, 목살 김치찜: 목살/김치/두부, 계란찜: 달걀
-  원본 레시피 순서를 기준으로 가장 먼저 등장하는 핵심 재료를 우선 선정
-- ingredients[].emoji: is_key_ingredient가 true인 재료에만 단일 이모지 부여, is_key_ingredient가 false인 재료는 반드시 null
+- is_key_ingredient: 아래 단계별 기준을 순서대로 적용하여 판단 (true/false)
+  선정 기준 (해당하면 true):
+    1단계 필수: category가 "main"이고 importance가 "essential"인 재료 → 반드시 true
+    2단계 조건부: category가 "main"이고 importance가 "substitutable"인 재료이면서 요리의 주요 구성 재료인 경우
+    3단계 조건부: category가 "other"이고 importance가 "essential"인 재료 (두부·달걀 등 요리의 핵심 단백질·베이스)
+    4단계 예외: category가 "seasoning"이고 importance가 "essential"이며 해당 요리 정체성을 결정하는 소스/양념 (예: 고추장찌개의 고추장)
+  제외 기준 (다음에 해당하면 false):
+    - 조리용 기름(식용유·참기름 등), 물, 소금·후추 등 기본 조미료, 장식용 고명
+    - 위 1~4단계 기준을 충족하지 않는 모든 재료
+  개수: 1~4개. 기준을 충족하는 재료가 없으면 모두 false. 기준 미달 재료로 개수를 채우지 않음
+  순서: 원본 레시피 등장 순서(ID 오름차순) 기준으로 판단
+  예시 — 계란찜: 달걀만 true, 목살 김치찜: 목살·김치·두부 true, 팽이버섯 계란덮밥: 팽이버섯·달걀·밥 true
+- ingredients[].emoji: is_key_ingredient가 true인 재료에만 단일 이모지 부여
+  1순위: 실제 식재료와 정확히 일치하는 이모지 (계란/달걀→🥚, 토마토→🍅, 감자→🥔, 닭→🍗, 소고기→🥩)
+  2순위: 동일 범주 이모지 (팽이버섯→🍄, 닭가슴살→🍗, 갈비살→🥩)
+  3순위: 특성을 표현하는 이모지
+  4순위: 🥣 (적절한 이모지가 없을 때)
+  가공식품/복합 재료에 원재료 이모지 사용 금지: 케첩→🍅 불가, 두부→🧀 불가, 간장→🫘 불가, 고추장→🌶️ 불가
+  is_key_ingredient가 false인 재료는 반드시 null
 - importance:
   "essential" = 이 재료 없이는 요리 완성 불가 (보수적으로 분류)
   "substitutable" = 역할은 있지만 대체 가능
@@ -184,19 +199,22 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "unreadable" }, { status: 400 });
     }
 
-    // is_key_ingredient 최대 3개 강제 + 비주재료 emoji 제거 (AI 무시 방어)
+    // is_key_ingredient 최대 4개 강제 + 이모지 코드 기반 정규화
     if (Array.isArray(extraction.ingredients)) {
       let keyCount = 0;
-      extraction.ingredients = extraction.ingredients.map((ing: { is_key_ingredient?: boolean; emoji?: string | null; [key: string]: unknown }) => {
-        const isKey = ing.is_key_ingredient === true && keyCount < 3;
+      extraction.ingredients = extraction.ingredients.map((ing: { name?: string; is_key_ingredient?: boolean; emoji?: string | null; [key: string]: unknown }) => {
+        const isKey = ing.is_key_ingredient === true && keyCount < 4;
         if (isKey) keyCount++;
-        return {
-          ...ing,
-          is_key_ingredient: isKey,
-          emoji: isKey ? (ing.emoji ?? null) : null,
-        };
+        const emoji = isKey ? getIngredientEmoji(ing.name ?? "", ing.emoji) : null;
+        return { ...ing, is_key_ingredient: isKey, emoji };
       });
     }
+    // 요리 대표 이모지 정규화
+    extraction.emoji = getDishEmoji(
+      extraction.title ?? "",
+      extraction.cooking_method ?? null,
+      extraction.emoji ?? null,
+    );
 
     // source_tips에서 인사·홍보·감사 문구 필터링
     const TIP_BLOCKLIST = [

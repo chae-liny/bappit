@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { getIngredientEmoji } from "@/lib/emoji-map";
 import { Ingredient, ReplacementStatus } from "@/lib/types";
 
 const GEMINI_API_KEY = process.env.GEMINI_API_KEY;
@@ -54,7 +55,7 @@ is_key_ingredient 규칙:
 - is_key_ingredient: true인 재료가 대체된 경우 → 대체재에도 is_key_ingredient: true 설정
 - is_key_ingredient: true인 재료가 생략된 경우 → final_ingredients에서 제외 (is_key_ingredient: true 개수 감소)
 - is_key_ingredient: true인 재료에만 emoji 부여, 나머지는 null
-- 전체 is_key_ingredient: true 개수는 3개를 초과하지 않음
+- 전체 is_key_ingredient: true 개수는 4개를 초과하지 않음
 
 final_steps 규칙:
 - 확정된 대체재가 적용된 조리 단계로 재작성
@@ -213,6 +214,12 @@ ${steps.map((s, i) => `${i + 1}. ${s}`).join("\n")}`;
         console.error("Verdict validation failed — unauthorized ingredients:", invalidItems);
         return NextResponse.json({ error: "verdict_failed" }, { status: 500 });
       }
+
+      // 주재료 이모지 코드 기반 정규화
+      verdict.final_ingredients = verdict.final_ingredients.map((fi: { name?: string; is_key_ingredient?: boolean; emoji?: string | null; [key: string]: unknown }) => ({
+        ...fi,
+        emoji: fi.is_key_ingredient === true ? getIngredientEmoji(fi.name ?? "", fi.emoji) : null,
+      }));
     }
 
     return NextResponse.json(verdict);
