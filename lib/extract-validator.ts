@@ -1,0 +1,222 @@
+// AI 응답 스키마 검증
+// 형식 오류(타입·필수 필드 누락) → 재시도 트리거
+// 내용 오류(허용되지 않은 재료 등) → 별도 처리
+
+const VALID_STATUSES = new Set(["complete", "partial", "unreadable", "multiple_recipes"]);
+const VALID_CATEGORIES = new Set(["main", "seasoning", "other"]);
+const VALID_IMPORTANCES = new Set(["essential", "substitutable", "optional", "uncertain"]);
+const VALID_SUBSTITUTE_JUDGEMENTS = new Set(["substitute", "optional", "method_change", "uncertain"]);
+
+export interface ValidationError {
+  field: string;
+  message: string;
+}
+
+export type ValidationResult =
+  | { ok: true }
+  | { ok: false; errors: ValidationError[] };
+
+export function validateExtraction(raw: unknown): ValidationResult {
+  const errors: ValidationError[] = [];
+
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
+    return { ok: false, errors: [{ field: "root", message: "not an object" }] };
+  }
+
+  const r = raw as Record<string, unknown>;
+
+  // status
+  if (!VALID_STATUSES.has(r.status as string)) {
+    errors.push({ field: "status", message: `invalid: ${r.status}` });
+  }
+
+  // ingredients
+  if (!Array.isArray(r.ingredients)) {
+    errors.push({ field: "ingredients", message: "must be array" });
+  } else {
+    const ids = new Set<string>();
+    r.ingredients.forEach((ing, idx) => {
+      if (!ing || typeof ing !== "object") {
+        errors.push({ field: `ingredients[${idx}]`, message: "not an object" });
+        return;
+      }
+      const i = ing as Record<string, unknown>;
+      if (typeof i.id !== "string" || !i.id) {
+        errors.push({ field: `ingredients[${idx}].id`, message: "missing" });
+      } else if (ids.has(i.id)) {
+        errors.push({ field: `ingredients[${idx}].id`, message: `duplicate: ${i.id}` });
+      } else {
+        ids.add(i.id as string);
+      }
+      if (typeof i.name !== "string" || !i.name) {
+        errors.push({ field: `ingredients[${idx}].name`, message: "missing" });
+      }
+      if (!VALID_CATEGORIES.has(i.category as string)) {
+        errors.push({ field: `ingredients[${idx}].category`, message: `invalid: ${i.category}` });
+      }
+      if (!VALID_IMPORTANCES.has(i.importance as string)) {
+        errors.push({ field: `ingredients[${idx}].importance`, message: `invalid: ${i.importance}` });
+      }
+      // substitute_info 구조 검증 (있는 경우)
+      if (i.substitute_info !== null && i.substitute_info !== undefined) {
+        const si = i.substitute_info as Record<string, unknown>;
+        if (!VALID_SUBSTITUTE_JUDGEMENTS.has(si.judgement as string)) {
+          errors.push({ field: `ingredients[${idx}].substitute_info.judgement`, message: `invalid: ${si.judgement}` });
+        }
+        if (!Array.isArray(si.replacements)) {
+          errors.push({ field: `ingredients[${idx}].substitute_info.replacements`, message: "must be array" });
+        }
+      }
+    });
+  }
+
+  // steps
+  if (!Array.isArray(r.steps)) {
+    errors.push({ field: "steps", message: "must be array" });
+  }
+
+  return errors.length === 0 ? { ok: true } : { ok: false, errors };
+}
+
+export interface ImportanceContradiction {
+  ingredientId: string;
+  ingredientName: string;
+  issue: string;
+  correction: { importance: string };
+}
+
+/**
+ * 구조적 모순 검증: importance="essential"이면서 substitute_info가 non-null인 경우
+ * (스키마 규칙: essential → substitute_info=null)
+ * 판단 근거 없는 키워드 검사는 하지 않고, 구조화된 필드 조합만 검사한다.
+ */
+export function detectImportanceContradictions(raw: unknown): ImportanceContradiction[] {
+  const result: ImportanceContradiction[] = [];
+
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return result;
+  const r = raw as Record<string, unknown>;
+  if (!Array.isArray(r.ingredients)) return result;
+
+  for (const ing of r.ingredients as Record<string, unknown>[]) {
+    if (!ing || typeof ing !== "object") continue;
+    const id = String(ing.id ?? "");
+    const name = String(ing.name ?? "");
+    const importance = ing.importance as string;
+
+    if (importance !== "essential") continue;
+    const si = ing.substitute_info as Record<string, unknown> | null | undefined;
+    if (si === null || si === undefined) continue;
+
+    // essential이면 substitute_info는 null이어야 하는데 non-null임 → 모순
+    const judgement = si.judgement as string;
+    const canOmit = si.can_omit === true;
+
+    let corrected = "uncertain";
+    if (judgement === "optional" || canOmit) {
+      corrected = "optional";
+    } else if (judgement === "substitute" || judgement === "method_change") {
+      corrected = "substitutable";
+    }
+
+    result.push({
+      ingredientId: id,
+      ingredientName: name,
+      issue: `essential+substitute_info.judgement="${judgement}"`,
+      correction: { importance: corrected },
+    });
+  }
+
+  return result;
+}
+
+export function validateVerdict(raw: unknown): ValidationResult {
+  const errors: ValidationError[] = [];
+
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
+    return { ok: false, errors: [{ field: "root", message: "not an object" }] };
+  }
+
+  const r = raw as Record<string, unknown>;
+
+  if (!Array.isArray(r.final_ingredients)) {
+    errors.push({ field: "final_ingredients", message: "must be array" });
+  } else {
+    r.final_ingredients.forEach((fi, idx) => {
+      if (!fi || typeof fi !== "object") {
+        errors.push({ field: `final_ingredients[${idx}]`, message: "not an object" });
+        return;
+      }
+      const f = fi as Record<string, unknown>;
+      if (typeof f.name !== "string" || !f.name) {
+        errors.push({ field: `final_ingredients[${idx}].name`, message: "missing" });
+      }
+    });
+  }
+
+  if (!Array.isArray(r.final_steps)) {
+    errors.push({ field: "final_steps", message: "must be array" });
+  }
+
+  if (!Array.isArray(r.changes)) {
+    errors.push({ field: "changes", message: "must be array" });
+  }
+
+  return errors.length === 0 ? { ok: true } : { ok: false, errors };
+}
+
+// New delta schema: AI returns only changes + affected_steps + merged_base_ids.
+// Server derives final_ingredients and final_steps deterministically.
+export function validateVerdictDelta(raw: unknown): ValidationResult {
+  const errors: ValidationError[] = [];
+
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
+    return { ok: false, errors: [{ field: "root", message: "not an object" }] };
+  }
+
+  const r = raw as Record<string, unknown>;
+
+  if (!Array.isArray(r.changes)) {
+    errors.push({ field: "changes", message: "must be array" });
+  } else {
+    (r.changes as unknown[]).forEach((c, idx) => {
+      if (!c || typeof c !== "object" || Array.isArray(c)) {
+        errors.push({ field: `changes[${idx}]`, message: "not an object" });
+        return;
+      }
+      const change = c as Record<string, unknown>;
+      if (typeof change.ingredient_id !== "string") {
+        errors.push({ field: `changes[${idx}].ingredient_id`, message: "must be string" });
+      }
+      if (typeof change.judgement !== "string") {
+        errors.push({ field: `changes[${idx}].judgement`, message: "must be string" });
+      }
+      if (!Array.isArray(change.replacements)) {
+        errors.push({ field: `changes[${idx}].replacements`, message: "must be array" });
+      }
+    });
+  }
+
+  if (!Array.isArray(r.affected_steps)) {
+    errors.push({ field: "affected_steps", message: "must be array" });
+  } else {
+    (r.affected_steps as unknown[]).forEach((s, idx) => {
+      if (!s || typeof s !== "object" || Array.isArray(s)) {
+        errors.push({ field: `affected_steps[${idx}]`, message: "not an object" });
+        return;
+      }
+      const step = s as Record<string, unknown>;
+      if (typeof step.step_index !== "number") {
+        errors.push({ field: `affected_steps[${idx}].step_index`, message: "must be number" });
+      }
+      if (typeof step.new_text !== "string") {
+        errors.push({ field: `affected_steps[${idx}].new_text`, message: "must be string" });
+      }
+    });
+  }
+
+  if (!Array.isArray(r.merged_base_ids)) {
+    errors.push({ field: "merged_base_ids", message: "must be array" });
+  }
+
+  return errors.length === 0 ? { ok: true } : { ok: false, errors };
+}

@@ -1,12 +1,15 @@
 "use client";
 
 import { useEffect, useRef, useState, useCallback } from "react";
+import { Spinner } from "@/components/ui/spinner";
 import { useRouter } from "next/navigation";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { toast } from "sonner";
 import { getPendingUpload, clearPendingUpload } from "@/lib/pending-upload";
 import { saveRecipe } from "@/lib/recipe-store";
-import { trackEvent } from "@/lib/amplitude";
+import { trackEvent } from "@/lib/analytics";
+import { hashFile, hashText } from "@/lib/input-hash";
+import { getCachedExtraction, setCachedExtraction } from "@/lib/extraction-cache";
 import { cn } from "@/lib/utils";
 
 const TOAST_ID = "analyzing";
@@ -88,9 +91,39 @@ export default function AnalyzingPage({ recipeId }: { recipeId: string }) {
     abortRef.current = ctrl;
 
     try {
+      // 입력 해시 계산 → 캐시 확인
+      let inputHash: string | null = null;
+      try {
+        if (inputType === "image" && files.length > 0) {
+          inputHash = await hashFile(files[0]);
+        } else if (inputType === "text" && pending?.text) {
+          inputHash = await hashText(pending.text);
+        }
+      } catch {
+        // 해시 실패 시 캐시 미사용으로 계속 진행
+      }
+
       let imageDataUrl: string | undefined;
       if (inputType === "image" && files.length > 0) {
         imageDataUrl = await compressImage(files[0]);
+      }
+
+      // 캐시 히트: API 호출 없이 기존 결과 재사용
+      if (inputHash) {
+        const cached = getCachedExtraction(inputHash);
+        if (cached) {
+          trackEvent("Recipe Extracted", {
+            success: true,
+            status: cached.status,
+            ingredient_count: cached.ingredients?.length ?? 0,
+            recipe_id: recipeId,
+            from_cache: true,
+          });
+          saveRecipe({ recipeId, imageDataUrl, extraction: cached, excluded: [], replacementStatus: {} });
+          clearPendingUpload();
+          router.replace(`/recipe/${recipeId}`);
+          return;
+        }
       }
 
       const formData = new FormData();
@@ -114,11 +147,17 @@ export default function AnalyzingPage({ recipeId }: { recipeId: string }) {
 
       const extraction = await res.json();
 
+      // 성공한 결과를 캐시에 저장
+      if (inputHash) {
+        try { setCachedExtraction(inputHash, extraction); } catch { /* 무시 */ }
+      }
+
       trackEvent("Recipe Extracted", {
         success: true,
         status: extraction.status,
         ingredient_count: extraction.ingredients?.length ?? 0,
         recipe_id: recipeId,
+        from_cache: false,
       });
 
       saveRecipe({ recipeId, imageDataUrl, extraction, excluded: [], replacementStatus: {} });
@@ -135,16 +174,22 @@ export default function AnalyzingPage({ recipeId }: { recipeId: string }) {
         errorMsg = "무료 사용 한도를 초과했어요. 잠시 후 다시 시도해 주세요.";
       } else if (errorCode === "service_unavailable") {
         errorMsg = "AI 서비스가 혼잡해요. 잠시 후 다시 시도해 주세요.";
+      } else if (errorCode === "steps_normalization_failed") {
+        errorMsg = "조리 순서를 확인하지 못했어요. 다시 시도해 주세요.";
       } else if (errorCode === "unreadable") {
         errorMsg = "레시피를 인식하지 못했어요. 더 선명한 이미지로 다시 시도해 주세요.";
-      } else if (errorCode === "api_key_missing") {
+      } else if (errorCode === "api_key_missing" || errorCode === "api_key_invalid") {
         errorMsg = "API 설정 오류가 발생했어요. 관리자에게 문의해 주세요.";
+      } else if (errorCode === "model_not_found") {
+        errorMsg = "AI 모델 설정 오류가 발생했어요. 관리자에게 문의해 주세요.";
+      } else if (errorCode === "content_blocked") {
+        errorMsg = "이미지 콘텐츠를 처리할 수 없어요. 다른 이미지로 시도해 주세요.";
       }
 
       toast.error(errorMsg, {
         id: TOAST_ID,
         duration: Infinity,
-        action: errorCode !== "api_key_missing"
+        action: errorCode !== "api_key_missing" && errorCode !== "api_key_invalid" && errorCode !== "model_not_found"
           ? {
               label: "다시 시도",
               onClick: () => {
@@ -193,7 +238,7 @@ export default function AnalyzingPage({ recipeId }: { recipeId: string }) {
   const isMulti = previewUrls.length > 1;
 
   return (
-    <div className="fixed inset-0 bg-black">
+    <div className="fixed inset-0 bg-bg-layer-overlay">
       {hasImages ? (
         <div
           className="w-full h-full relative overflow-hidden select-none"
@@ -221,7 +266,7 @@ export default function AnalyzingPage({ recipeId }: { recipeId: string }) {
           {isMulti && slideIdx > 0 && (
             <button
               onClick={prevSlide}
-              className="absolute left-3 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-black/50 flex items-center justify-center text-white z-10"
+              className="absolute left-3 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-bg-layer-overlay/50 flex items-center justify-center text-fg-on-layer-overlay z-10"
               aria-label="이전 이미지"
             >
               <ChevronLeft className="w-5 h-5" />
@@ -230,7 +275,7 @@ export default function AnalyzingPage({ recipeId }: { recipeId: string }) {
           {isMulti && slideIdx < previewUrls.length - 1 && (
             <button
               onClick={nextSlide}
-              className="absolute right-3 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-black/50 flex items-center justify-center text-white z-10"
+              className="absolute right-3 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-bg-layer-overlay/50 flex items-center justify-center text-fg-on-layer-overlay z-10"
               aria-label="다음 이미지"
             >
               <ChevronRight className="w-5 h-5" />
@@ -238,7 +283,7 @@ export default function AnalyzingPage({ recipeId }: { recipeId: string }) {
           )}
 
           {isMulti && (
-            <div className="absolute top-4 right-4 px-2.5 py-1 rounded-full bg-black/50 text-white text-xs font-medium z-10">
+            <div className="absolute top-4 right-4 px-2.5 py-1 rounded-full bg-bg-layer-overlay/50 text-fg-on-layer-overlay text-xs font-medium z-10">
               {slideIdx + 1} / {previewUrls.length}
             </div>
           )}
@@ -250,7 +295,7 @@ export default function AnalyzingPage({ recipeId }: { recipeId: string }) {
                   key={i}
                   className={cn(
                     "rounded-full transition-all duration-200",
-                    i === slideIdx ? "w-5 h-1.5 bg-white" : "w-1.5 h-1.5 bg-white/50"
+                    i === slideIdx ? "w-5 h-1.5 bg-bg-layer-default" : "w-1.5 h-1.5 bg-bg-layer-default/50"
                   )}
                 />
               ))}
@@ -261,7 +306,7 @@ export default function AnalyzingPage({ recipeId }: { recipeId: string }) {
         /* Text mode: spinner only when not in error */
         <div className="w-full h-full flex items-center justify-center">
           {!hasError && (
-            <div className="w-10 h-10 border-2 border-white/20 border-t-white rounded-full animate-spin" />
+            <Spinner className="size-10 text-fg-on-layer-overlay" />
           )}
         </div>
       )}

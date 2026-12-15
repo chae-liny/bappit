@@ -64,7 +64,7 @@ export const WithLabelError: Story = {
     <div className="flex flex-col gap-1.5 w-72">
       <Label htmlFor="ingredient-err">재료</Label>
       <Input id="ingredient-err" aria-invalid {...args} />
-      <p className="text-xs text-destructive">재료명을 입력해주세요.</p>
+      <p className="text-xs text-fg-critical-contrast">재료명을 입력해주세요.</p>
     </div>
   ),
   args: { defaultValue: "" },

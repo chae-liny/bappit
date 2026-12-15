@@ -2,7 +2,8 @@ import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import localFont from "next/font/local";
 import { cn } from "@/lib/utils";
-import { Toaster } from "sonner";
+import { Toaster } from "@/components/ui/sonner";
+import { MixpanelPageTracker } from "@/components/MixpanelPageTracker";
 
 const pretendard = localFont({
   src: "./fonts/PretendardVariable.woff2",
@@ -26,17 +27,11 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="ko" className={cn("font-sans", pretendard.variable)}>
-      <body className="bg-muted-foreground min-h-dvh">
-        <div className="max-w-content-max mx-auto bg-background min-h-dvh relative">
+      <body className="bg-bg-brand-solid min-h-dvh">
+        <div className="max-w-content-max mx-auto bg-bg-layer-default min-h-dvh relative">
+          <MixpanelPageTracker />
           {children}
-          <Toaster
-            position="bottom-center"
-            toastOptions={{
-              classNames: {
-                toast: "font-sans text-sm",
-              },
-            }}
-          />
+          <Toaster />
         </div>
       </body>
     </html>

@@ -1,40 +1,52 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { Spinner } from "@/components/ui/spinner";
+import { toast } from "sonner";
 import { useRouter, useSearchParams } from "next/navigation";
 import { ChevronLeft, Clock, Download, User } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { IngredientCard } from "@/components/ui/ingredient-card";
 import { loadRecipe } from "@/lib/recipe-store";
 import { FinalIngredient, Ingredient, RecipeState } from "@/lib/types";
-import { trackEvent } from "@/lib/amplitude";
-import { cn } from "@/lib/utils";
+import { selectKeyIngredientIds } from "@/lib/recipe-utils";
+import { trackEvent } from "@/lib/analytics";
+import { cn, formatAmount } from "@/lib/utils";
 
-// ─── Key ingredient selection (deterministic) ────────────────────────────────
+// ─── Key ingredient selection (canonical-based) ──────────────────────────────
 
-function selectKeyFromBase(ingredients: Ingredient[]): Ingredient[] {
-  const scored = ingredients.map((ing, idx) => {
-    const catScore = ing.category === "main" ? 3 : ing.category === "other" ? 2 : 0;
-    const impScore = ing.importance === "essential" ? 4 : ing.importance === "substitutable" ? 2 : 0;
-    const aiBonus = ing.is_key_ingredient === true ? 0.5 : 0;
-    return { ing, score: catScore + impScore + aiBonus, idx };
-  });
-  const qualified = scored.filter(({ score, ing }) =>
-    score >= 5 || (score >= 4 && ing.is_key_ingredient === true)
-  );
-  qualified.sort((a, b) => b.score - a.score || a.idx - b.idx);
-  return qualified.map(({ ing }) => ing);
+/**
+ * state.canonicalKeyIngredientIds (기준 데이터) 기반 주재료 선정.
+ * - 원본 탭: baseIngredients에서 canonical ID 순으로 FinalIngredient 반환
+ * - 맞춤 탭: patchVerdictWithCanonical이 이미 is_key_ingredient를 보정했으므로
+ *            final_ingredients에서 is_key_ingredient=true 순서대로 반환
+ * canonicalIds 없으면 selectKeyIngredientIds() fallback.
+ */
+function getKeyIngredientsForOriginal(
+  baseIngredients: Ingredient[],
+  canonicalIds: string[] | undefined
+): FinalIngredient[] {
+  const ids = canonicalIds?.length
+    ? canonicalIds
+    : selectKeyIngredientIds(baseIngredients);
+  const byId = new Map(baseIngredients.map((i) => [i.id, i]));
+  return ids
+    .map((id) => byId.get(id))
+    .filter((i): i is Ingredient => !!i)
+    .map((i) => ({
+      name: i.name,
+      amount: i.amount,
+      category: i.category,
+      emoji: i.emoji,
+      is_key_ingredient: true,
+    }));
 }
 
-function selectKeyFromFinal(ingredients: FinalIngredient[]): FinalIngredient[] {
-  const keyed = ingredients
-    .map((ing, idx) => ({ ing, idx }))
-    .filter(({ ing }) => ing.is_key_ingredient === true);
-  keyed.sort((a, b) => {
-    const catScore = (ing: FinalIngredient) =>
-      ing.category === "main" ? 2 : ing.category === "other" ? 1 : 0;
-    return catScore(b.ing) - catScore(a.ing) || a.idx - b.idx;
-  });
-  return keyed.map(({ ing }) => ing);
+function getKeyIngredientsForPersonalized(
+  finalIngredients: FinalIngredient[]
+): FinalIngredient[] {
+  // patchVerdictWithCanonical이 순서를 이미 보정했으므로 필터만 수행
+  return finalIngredients.filter((fi) => fi.is_key_ingredient === true);
 }
 
 function getKeyIngredientRows(items: FinalIngredient[]): FinalIngredient[][] {
@@ -55,6 +67,147 @@ function getKeyIngredientRows(items: FinalIngredient[]): FinalIngredient[][] {
     while (remaining.length > 0) rows.push(remaining.splice(0, 3));
   }
   return rows;
+}
+
+// ─── 변경 사항 안내 카드 ──────────────────────────────────────────────────────
+
+function eulReulCard(name: string): string {
+  const code = name.charCodeAt(name.length - 1);
+  if (code >= 0xac00 && code <= 0xd7a3) return (code - 0xac00) % 28 !== 0 ? "을" : "를";
+  return "를";
+}
+
+function ChangeSummaryCard({ state }: { state: RecipeState }) {
+  const { verdict } = state;
+  if (!verdict) return null;
+
+  const baseIngredients = state.correctedIngredients ?? state.extraction.ingredients;
+  const changes = verdict.changes ?? [];
+
+  const substitutes = changes
+    .filter((c) => c.judgement === "substitute" && c.replacements.length > 0)
+    .flatMap((c) => {
+      const from = baseIngredients.find((i) => i.id === c.ingredient_id)?.name;
+      if (!from) return [];
+      return [{ from, to: c.replacements }];
+    });
+
+  const omitted = changes
+    .filter((c) => c.judgement === "optional")
+    .map((c) => baseIngredients.find((i) => i.id === c.ingredient_id)?.name)
+    .filter((n): n is string => !!n);
+
+  const methodChanges = changes
+    .filter((c) => c.judgement === "method_change")
+    .map((c) => ({
+      name: baseIngredients.find((i) => i.id === c.ingredient_id)?.name ?? "",
+      reason: c.reason,
+    }))
+    .filter((m) => m.name);
+
+  // Each visible replacement amount can account for one matching final row.
+  // A retained ingredient may share the name but still have a separate quantity change.
+  const displayedReplacementAmounts = new Map<string, number>();
+  const amountKey = (name: string, amount: string) =>
+    JSON.stringify([name, amount.replace(/\s+/g, "")]);
+
+  for (const { to } of substitutes) {
+    for (const replacement of to) {
+      const amount = formatAmount(replacement.amount);
+      if (!amount) continue;
+      const key = amountKey(replacement.name, amount);
+      displayedReplacementAmounts.set(key, (displayedReplacementAmounts.get(key) ?? 0) + 1);
+    }
+  }
+
+  const amountChanges = (verdict.final_ingredients ?? []).flatMap((fi) => {
+    const fiAmt = formatAmount(fi.amount);
+    if (!fiAmt) return [];
+
+    const key = amountKey(fi.name, fiAmt);
+    const displayed = displayedReplacementAmounts.get(key) ?? 0;
+    if (displayed > 0) {
+      displayedReplacementAmounts.set(key, displayed - 1);
+      return [];
+    }
+
+    const baseAmt = formatAmount(baseIngredients.find((bi) => bi.name === fi.name)?.amount);
+    if (!baseAmt || amountKey(fi.name, baseAmt) === key) return [];
+    return [{ name: fi.name, from: baseAmt, to: fiAmt }];
+  });
+
+  const hasAnyChange =
+    substitutes.length > 0 || omitted.length > 0 || methodChanges.length > 0 || amountChanges.length > 0;
+  if (!hasAnyChange) return null;
+
+  // 조리 과정 변경 설명: optional → 과정 제외 안내, method_change → AI reason
+  const stepParts: string[] = [];
+  if (omitted.length > 0) {
+    const namesStr = omitted.join(", ");
+    stepParts.push(`${namesStr}${eulReulCard(omitted[omitted.length - 1])} 넣는 과정을 제외했어요.`);
+  }
+  for (const m of methodChanges) {
+    if (m.reason) stepParts.push(m.reason);
+  }
+
+  return (
+    <div className="rounded-xl p-4 bg-bg-brand-weak">
+      <div className="flex items-center gap-2 text-fg-neutral-subtle">
+
+        <span className="type-caption text-fg-neutral-muted">바꾼 재료</span>
+      </div>
+
+      <div className="mt-1 space-y-2">
+        {substitutes.map((s, i) => (
+          <div key={i} className="flex items-start gap-0">
+
+            <span className="type-label text-fg-neutral">
+              {s.from} →{" "}
+              {s.to.map((r, j) => (
+                <span key={j}>
+                  {j > 0 && <span className="text-fg-neutral-muted"> + </span>}
+                  {r.name}
+                  {formatAmount(r.amount) && <span className="text-fg-neutral-muted"> {formatAmount(r.amount)}</span>}
+                </span>
+              ))}
+            </span>
+          </div>
+        ))}
+
+        {omitted.length > 0 && (
+          <div className="flex items-start gap-3">
+            <span className="type-label text-fg-neutral-muted shrink-0 min-w-[rem]">생략</span>
+            <span className="type-body-2 text-fg-neutral">{omitted.join(", ")}</span>
+          </div>
+        )}
+
+        {methodChanges.map((m, i) => (
+          <div key={i} className="flex items-start gap-3">
+            <span className="type-label text-fg-neutral-muted shrink-0 min-w-[3rem]">조리법</span>
+            <span className="type-body-2 text-fg-neutral">
+              <strong>{m.name}</strong> 없이 대체 조리
+            </span>
+          </div>
+        ))}
+
+        {amountChanges.map((a, i) => (
+          <div key={i} className="flex items-start gap-3">
+            <span className="type-label text-fg-neutral-muted shrink-0 min-w-[3rem]">수량</span>
+            <span className="type-body-2 text-fg-neutral">
+              {a.name} {a.from} → <strong>{a.to}</strong>
+            </span>
+          </div>
+        ))}
+      </div>
+
+      {stepParts.length > 0 && (
+        <>
+          <div className="mt-3 border-t border-stroke-neutral-muted" />
+          <p className="mt-3 type-body-2 text-fg-neutral-muted">{stepParts.join(" ")}</p>
+        </>
+      )}
+    </div>
+  );
 }
 
 // ─── Recipe card display (also the PNG export target) ────────────────────────
@@ -89,73 +242,44 @@ function RecipeCardDisplay({
       is_key_ingredient: i.is_key_ingredient,
     }));
 
-  // 주재료 결정: 원본은 importance+category 기반 점수, 개인화는 AI is_key_ingredient 기반
+  // 주재료 결정: 원본·맞춤 모두 canonical 기준으로 통일
+  // 맞춤 탭은 patchVerdictWithCanonical이 이미 is_key_ingredient를 보정함
   const keyIngredients: FinalIngredient[] = showPersonalized
-    ? selectKeyFromFinal(rawIngredients)
-    : selectKeyFromBase(baseIngredients).map((i) => ({
-        name: i.name, amount: i.amount, category: i.category, emoji: i.emoji, is_key_ingredient: true,
-      }));
+    ? getKeyIngredientsForPersonalized(rawIngredients)
+    : getKeyIngredientsForOriginal(baseIngredients, state.canonicalKeyIngredientIds);
   const keyNames = new Set(keyIngredients.map((i) => i.name));
   const otherIngredients = rawIngredients.filter((i) => !keyNames.has(i.name));
 
   const steps = showPersonalized ? verdict!.final_steps : extraction.steps;
   const tips = showPersonalized ? verdict!.tips : extraction.source_tips;
+  const notes = showPersonalized ? verdict!.warnings : extraction.warnings;
 
-  const changeLabels = showPersonalized
-    ? (verdict!.changes ?? [])
-      .map((c) => {
-        const ing = baseIngredients.find((i) => i.id === c.ingredient_id);
-        if (!ing) return null;
-        if (c.judgement === "substitute" && c.replacements.length > 0) {
-          return `${ing.name} → ${c.replacements[0].name}`;
-        }
-        if (c.judgement === "optional") return `${ing.name} 생략`;
-        if (c.judgement === "method_change") return `${ing.name} → 조리법 변경`;
-        return null;
-      })
-      .filter(Boolean) as string[]
-    : [];
-
-  const hasTips = tips.length > 0;
-  const hasChanges = changeLabels.length > 0;
-
-  const IngredientCard = ({ ing, horizontal = false }: { ing: FinalIngredient; horizontal?: boolean }) => (
-    <div className={cn("rounded-lg p-3 bg-muted", horizontal ? "flex flex-row items-center gap-3" : "flex flex-col items-center gap-2")}>
-      {ing.emoji && <span className={cn("leading-none shrink-0", horizontal ? "text-2xl" : "text-xl")}>{ing.emoji}</span>}
-      <div className={cn("flex flex-wrap gap-x-1 gap-y-0 min-w-0", horizontal ? "items-center" : "items-center justify-center")}>
-        <p className={cn("type-label font-semibold text-foreground break-words", !horizontal && "text-center")}>{ing.name}</p>
-        {ing.amount && (
-          <span className="type-label font-normal text-secondary-text">{ing.amount}</span>
-        )}
-      </div>
-    </div>
-  );
 
   return (
     <div
       ref={exportRef as React.RefObject<HTMLDivElement>}
-      className="rounded-xl overflow-hidden shadow-sm bg-background"
+      className="rounded-xl overflow-hidden bg-bg-layer-default"
       style={{
         fontFamily:
           "var(--font-sans), 'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Noto Sans KR', 'Malgun Gothic', sans-serif",
       }}
     >
       {/* 01. 요리 소개 */}
-      <div className="p-6 border-b border-border">
+      <div className="p-6 border-b border-stroke-neutral-muted">
         <div className="flex items-center gap-4">
           <span className="text-4xl leading-none shrink-0">{dishEmoji}</span>
           <div className="min-w-0">
-            <h2 className="type-heading-1 text-foreground">{title}</h2>
+            <h2 className="type-title-1 text-fg-neutral">{title}</h2>
             {(cookTime || serving) && (
               <div className="flex flex-wrap gap-3 mt-1">
                 {cookTime && (
-                  <span className="type-caption text-muted-foreground flex items-center gap-1">
+                  <span className="type-caption text-fg-neutral-subtle flex items-center gap-1">
                     <Clock className="w-3 h-3 shrink-0" />
                     {cookTime}
                   </span>
                 )}
                 {serving && (
-                  <span className="type-caption text-muted-foreground flex items-center gap-1">
+                  <span className="type-caption text-fg-neutral-subtle flex items-center gap-1">
                     <User className="w-3 h-3 shrink-0" />
                     {serving}
                   </span>
@@ -167,8 +291,8 @@ function RecipeCardDisplay({
       </div>
 
       {/* 02. 재료 준비 */}
-      <div className="px-6 py-5 border-b border-border">
-        <p className="type-caption-strong mb-2 text-primary">
+      <div className="px-6 py-5 border-b border-stroke-neutral-muted">
+        <p className="type-caption-strong mb-2 text-fg-neutral-subtle">
           재료
         </p>
         {keyIngredients.length > 0 ? (
@@ -179,8 +303,8 @@ function RecipeCardDisplay({
                   key={rowIdx}
                   className={cn(
                     row.length === 1 ? "flex" :
-                    row.length === 2 ? "grid grid-cols-2 gap-2" :
-                    "grid grid-cols-3 gap-2"
+                      row.length === 2 ? "grid grid-cols-2 gap-2" :
+                        "grid grid-cols-3 gap-2"
                   )}
                 >
                   {row.map((ing, i) => (
@@ -190,15 +314,15 @@ function RecipeCardDisplay({
               ))}
             </div>
             {otherIngredients.length > 0 && (
-              <div className="grid grid-cols-2 gap-x-6 gap-y-2">
+              <div className="grid grid-cols-2 px-2 gap-x-6 gap-y-2">
                 {otherIngredients.map((ing, i) => (
                   <div key={i} className="flex items-center justify-between gap-2 min-w-0">
                     <div className="flex items-center gap-1.5 min-w-0">
                       {ing.emoji && <span className="text-sm shrink-0">{ing.emoji}</span>}
-                      <span className="type-label text-foreground">{ing.name}</span>
+                      <span className="type-label text-fg-neutral">{ing.name}</span>
                     </div>
-                    {ing.amount && (
-                      <span className="type-label font-normal shrink-0 tabular-nums text-secondary-text">{ing.amount}</span>
+                    {formatAmount(ing.amount) && (
+                      <span className="type-label font-normal shrink-0 tabular-nums text-fg-neutral-subtle">{formatAmount(ing.amount)}</span>
                     )}
                   </div>
                 ))}
@@ -211,10 +335,10 @@ function RecipeCardDisplay({
               <div key={i} className="flex items-center justify-between gap-2 min-w-0">
                 <div className="flex items-center gap-1.5 min-w-0">
                   {ing.emoji && <span className="text-sm shrink-0">{ing.emoji}</span>}
-                  <span className="type-label text-foreground">{ing.name}</span>
+                  <span className="type-label text-fg-neutral">{ing.name}</span>
                 </div>
-                {ing.amount && (
-                  <span className="type-label font-normal shrink-0 tabular-nums text-secondary-text">{ing.amount}</span>
+                {formatAmount(ing.amount) && (
+                  <span className="type-label font-normal shrink-0 tabular-nums text-fg-neutral-muted">{formatAmount(ing.amount)}</span>
                 )}
               </div>
             ))}
@@ -223,17 +347,19 @@ function RecipeCardDisplay({
       </div>
 
       {/* 03. 조리 순서 */}
-      <div className="px-6 py-5 border-b border-border">
-        <p className="type-caption-strong mb-2 text-primary">
+      <div className="px-6 py-5 border-b border-stroke-neutral-muted">
+        <p className="type-caption-strong mb-2 text-fg-neutral-subtle">
           조리 방법
         </p>
-        <ol className="space-y-2.5">
+        <ol className="space-y-2">
           {steps.map((step, i) => (
-            <li key={i} className="flex gap-3 type-body-2">
-              <span className="shrink-0 w-5 h-5 rounded-full bg-muted text-secondary-text type-caption-strong flex items-center justify-center mt-0.5">
+            <li key={i} className="flex gap-2 type-body-2">
+              <span className="shrink-0 w-5 h-5 rounded-full bg-bg-neutral-muted text-fg-neutral-subtle type-caption-strong flex items-center justify-center mt-0">
                 {i + 1}
               </span>
-              <span className="text-foreground">{step}</span>
+              <span className="text-fg-neutral">
+                {step.endsWith(".") ? step : `${step}.`}
+              </span>
             </li>
           ))}
         </ol>
@@ -241,23 +367,36 @@ function RecipeCardDisplay({
 
 
       {/* 05. 팁 (tips만) */}
-      {hasTips && (
-        <div className="px-6 py-5 border-b border-border">
-          <p className="type-caption-strong mb-1 text-primary">
+      {tips.length > 0 && (
+        <div className="px-6 py-5 border-b border-stroke-neutral-muted">
+          <p className="type-caption-strong mb-2 text-fg-neutral-subtle">
             팁
           </p>
-          {tips.map((tip, i) => (
-            <p key={i} className="type-caption text-muted-foreground">
-              · {tip}
-            </p>
-          ))}
+          <div className="space-y-1">
+            {tips.map((tip, i) => (
+              <p key={i} className="type-caption text-fg-neutral">
+                · {tip}
+              </p>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {notes?.length > 0 && (
+        <div className="px-6 py-5 border-b border-stroke-neutral-muted">
+          <p className="type-caption-strong mb-2 text-fg-neutral-subtle">참고 사항</p>
+          <div className="space-y-1">
+            {notes.map((note, i) => (
+              <p key={i} className="type-caption text-fg-neutral">· {note}</p>
+            ))}
+          </div>
         </div>
       )}
 
       {/* 06. 하단 정보 */}
       <div className="px-6 py-4 flex items-center justify-between">
         {extraction.source ? (
-          <p className="type-caption truncate pr-4 text-subtle-foreground">
+          <p className="type-caption truncate pr-4 text-fg-neutral-subtle">
             출처 {extraction.source}
           </p>
         ) : (
@@ -292,6 +431,7 @@ export default function RecipeCardMainPage({ recipeId }: { recipeId: string }) {
   useEffect(() => {
     const loaded = loadRecipe(recipeId);
     if (!loaded) {
+      toast.error("저장된 조리 순서를 확인할 수 없어요. 레시피를 다시 입력해 주세요.", { id: "recipe-reanalysis" });
       router.replace("/");
       return;
     }
@@ -419,54 +559,71 @@ export default function RecipeCardMainPage({ recipeId }: { recipeId: string }) {
   if (!state) {
     return (
       <div className="min-h-screen flex items-center justify-center">
-        <div className="w-6 h-6 border-2 border-primary/30 border-t-primary rounded-full animate-spin" />
+        <Spinner className="size-6 text-fg-neutral" />
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen flex flex-col bg-muted">
+    <div className="min-h-screen flex flex-col bg-bg-layer-basement">
       {/* Header */}
-      <div className="sticky top-0 z-10 border-b border-border px-5 py-4 flex items-center gap-3 bg-muted">
+      <div className="sticky top-0 z-20 px-6 py-4 flex items-center gap-3 bg-bg-layer-basement">
         <button
           onClick={() => router.back()}
-          className="text-secondary-text hover:text-foreground transition-colors"
+          className="text-fg-neutral-muted hover:text-fg-neutral transition-colors"
         >
-          <ChevronLeft className="w-5 h-5" />
+          <ChevronLeft className="w-6 h-6" />
         </button>
         <h1 className="type-heading-3 flex-1 truncate">
-          {state.extraction.title ?? "레시피"}
+          레시피 카드
         </h1>
       </div>
 
-      <div className="flex-1 max-w-md mx-auto w-full px-5 py-5 pb-40">
+      <div className="flex-1 max-w-md mx-auto w-full px-6 py-5 pb-40">
         {exportError && (
-          <div className="mb-4 p-3.5 rounded-lg bg-warning-subtle border border-warning-border">
-            <p className="type-caption text-warning-fg">{exportError}</p>
+          <div className="mb-4 p-3.5 rounded-lg bg-bg-critical-weak border border-transparent">
+            <p className="type-caption text-fg-critical-contrast">{exportError}</p>
           </div>
         )}
 
         {/* 탭 선택 (맞춤 레시피 생성 시에만) */}
         {showTabs && (
-          <div className="flex rounded-full border border-border bg-secondary p-0.5 mb-4">
+          <div className="relative flex rounded-lg bg-bg-neutral-weak p-1 mb-4">
+            {/* 슬라이딩 thumb */}
+            <span
+              aria-hidden
+              className={cn(
+                "pointer-events-none absolute top-1 bottom-1 left-1",
+                "w-[calc(50%-4px)] rounded-md bg-bg-layer-default",
+                "transition-transform duration-200 ease-in-out",
+                activeTab === "personalized" && "translate-x-full"
+              )}
+            />
             <button
               onClick={() => handleTabChange("original")}
               className={cn(
-                "flex-1 py-1.5 rounded-full type-label transition-colors text-center",
-                activeTab === "original" ? "bg-background text-foreground" : "text-secondary-text"
+                "relative z-10 flex-1 py-1.5 type-label text-center transition-colors duration-200",
+                activeTab === "original" ? "text-fg-neutral" : "text-fg-neutral-muted"
               )}
             >
-              원본 레시피
+              기존 레시피
             </button>
             <button
               onClick={() => handleTabChange("personalized")}
               className={cn(
-                "flex-1 py-1.5 rounded-full type-label transition-colors text-center",
-                activeTab === "personalized" ? "bg-background text-foreground" : "text-secondary-text"
+                "relative z-10 flex-1 py-1.5 type-label text-center transition-colors duration-200",
+                activeTab === "personalized" ? "text-fg-neutral" : "text-fg-neutral-muted"
               )}
             >
               맞춤 레시피
             </button>
+          </div>
+        )}
+
+        {/* 변경 사항 안내 카드: 맞춤 레시피 탭에서만 표시, 이미지 저장 대상 제외 */}
+        {mode === "personalized" && (
+          <div className="mb-4">
+            <ChangeSummaryCard state={state} />
           </div>
         )}
 
@@ -479,42 +636,35 @@ export default function RecipeCardMainPage({ recipeId }: { recipeId: string }) {
       </div>
 
       {/* Sticky CTAs */}
-      <div className="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-content-max border-t border-border p-4 bg-muted">
+      <div className="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-content-max bg-bg-layer-basement shadow-bottom p-6">
         <div className="space-y-2">
           <Button
             variant="brand"
             size="lg"
-            className="w-full font-semibold"
+            className="w-full"
             onClick={handleExport}
-            disabled={isExporting}
+            loading={isExporting}
+            loadingText={<span className="type-heading-3">이미지 저장 중…</span>}
           >
-            {isExporting ? (
-              <span className="flex items-center gap-2">
-                <span className="w-4 h-4 border-2 border-white/40 border-t-white rounded-full animate-spin" />
-                저장 중…
-              </span>
-            ) : (
-              <>
-                <Download className="w-4 h-4" />
-                이미지 저장하기
-              </>
-            )}
+            <Download className="w-4 h-4" />
+            <span className="type-heading-3">이미지 저장하기</span>
           </Button>
 
           <div className="flex gap-2">
             <Button
-              variant="outline"
-              className="flex-1 h-12 justify-center bg-background font-semibold"
+              variant="secondary"
+              className="flex-1 h-14 justify-center bg-bg-neutral-weak"
               onClick={() => router.back()}
             >
-              재료 선택 바꾸기
+
+              <span className="type-heading-3">재료 선택 바꾸기</span>
             </Button>
             <Button
-              variant="outline"
-              className="flex-1 h-12 justify-center bg-background font-semibold"
+              variant="secondary"
+              className="flex-1 h-14 justify-center bg-bg-neutral-weak"
               onClick={() => router.replace("/")}
             >
-              다른 레시피 올리기
+              <span className="type-heading-3">다른 레시피 올리기</span>
             </Button>
           </div>
         </div>

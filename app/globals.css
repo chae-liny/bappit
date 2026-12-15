@@ -14,89 +14,72 @@
 
 @custom-variant dark (&:is(.dark *));
 
-/* ═══════════════════════════════════════════════════════════════════
- * DESIGN.md → shadcn token mapping
- *
- *  DESIGN.md token          shadcn variable(s)
- *  ─────────────────────────────────────────────────────────────────
- *  --ds-primary           → --primary
- *                           --secondary-foreground
- *                           --accent-foreground
- *  --ds-primary-fg        → --primary-foreground
- *  --ds-foreground        → --foreground
- *                           --card-foreground
- *                           --popover-foreground
- *  --ds-background        → --background
- *  --ds-muted             → --muted
- *                           --secondary
- *                           --accent
- *  --ds-muted-foreground  → --muted-foreground
- *  --ds-danger            → --destructive        ← 이름 다름
- *  --ds-danger-fg         → --destructive-foreground ← 이름 다름
- *
- *  매핑 없음 (shadcn 전용): --card --popover --border --input
- *                           --ring --chart-* --sidebar-*
- * ═══════════════════════════════════════════════════════════════════ */
-
 @theme inline {
-  /* ── shadcn → Tailwind utility bridge ── */
-  --color-background:              var(--background);
-  --color-foreground:              var(--foreground);
-  --color-card:                    var(--card);
-  --color-card-foreground:         var(--card-foreground);
-  --color-popover:                 var(--popover);
-  --color-popover-foreground:      var(--popover-foreground);
-  --color-primary:                 var(--primary);
-  --color-primary-foreground:      var(--primary-foreground);
-  --color-secondary:               var(--secondary);
-  --color-secondary-foreground:    var(--secondary-foreground);
-  --color-muted:                   var(--muted);
-  --color-muted-foreground:        var(--muted-foreground);
-  --color-subtle-foreground:       var(--subtle-foreground);
-  --color-accent:                  var(--accent);
-  --color-accent-foreground:       var(--accent-foreground);
-  --color-destructive:             var(--destructive);
-  --color-destructive-foreground:  var(--destructive-foreground);
-  --color-border:                  var(--border);
-  --color-input:                   var(--input);
-  --color-ring:                    var(--ring);
-  --color-chart-1:                 var(--chart-1);
-  --color-chart-2:                 var(--chart-2);
-  --color-chart-3:                 var(--chart-3);
-  --color-chart-4:                 var(--chart-4);
-  --color-chart-5:                 var(--chart-5);
-  --color-sidebar:                 var(--sidebar);
-  --color-sidebar-foreground:      var(--sidebar-foreground);
-  --color-sidebar-primary:         var(--sidebar-primary);
-  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
-  --color-sidebar-accent:          var(--sidebar-accent);
-  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
-  --color-sidebar-border:          var(--sidebar-border);
-  --color-sidebar-ring:            var(--sidebar-ring);
-  --color-surface:                 var(--surface);
-  --color-primary-text:            var(--primary-text);
-  --color-secondary-text:          var(--secondary-text);
-  --color-danger-subtle:           var(--danger-subtle);
-  /* Verdict semantic colors */
-  --color-verdict-essential-bg:        var(--verdict-essential-bg);
-  --color-verdict-essential-fg:        var(--verdict-essential-fg);
-  --color-verdict-essential-border:    var(--verdict-essential-border);
-  --color-verdict-substitute-bg:       var(--verdict-substitute-bg);
-  --color-verdict-substitute-fg:       var(--verdict-substitute-fg);
-  --color-verdict-substitute-border:   var(--verdict-substitute-border);
-  --color-verdict-optional-bg:         var(--verdict-optional-bg);
-  --color-verdict-optional-fg:         var(--verdict-optional-fg);
-  --color-verdict-optional-border:     var(--verdict-optional-border);
-  --color-verdict-uncertain-bg:        var(--verdict-uncertain-bg);
-  --color-verdict-uncertain-fg:        var(--verdict-uncertain-fg);
-  --color-verdict-uncertain-border:    var(--verdict-uncertain-border);
-  --color-verdict-method-bg:           var(--verdict-method-bg);
-  --color-verdict-method-fg:           var(--verdict-method-fg);
-  --color-verdict-method-border:       var(--verdict-method-border);
-  /* Warning (export error, non-critical alert) */
-  --color-warning-subtle:              var(--warning-subtle);
-  --color-warning-fg:                  var(--warning-fg);
-  --color-warning-border:              var(--warning-border);
+  /* Semantic color utilities */
+  --color-bg-layer-default: var(--bg-layer-default);
+  --color-bg-neutral-muted: var(--bg-neutral-muted);
+  --color-bg-neutral-weak: var(--bg-neutral-weak);
+  --color-bg-neutral-solid: var(--bg-neutral-solid);
+  --color-bg-layer-overlay: var(--bg-layer-overlay);
+  --color-fg-neutral: var(--fg-neutral);
+  --color-fg-neutral-muted: var(--fg-neutral-muted);
+  --color-fg-neutral-subtle: var(--fg-neutral-subtle);
+  --color-fg-on-brand-solid: var(--fg-on-brand-solid);
+  --color-stroke-neutral-muted: var(--stroke-neutral-muted);
+  --color-stroke-focus-ring: var(--stroke-focus-ring);
+  --color-bg-brand-solid: var(--bg-brand-solid);
+  --color-bg-brand-solid-pressed: var(--bg-brand-solid-pressed);
+  --color-bg-brand-weak: var(--bg-brand-weak);
+  --color-stroke-brand-solid: var(--stroke-brand-solid);
+  --color-bg-positive-weak: var(--bg-positive-weak);
+  --color-fg-positive-contrast: var(--fg-positive-contrast);
+  --color-bg-warning-weak: var(--bg-warning-weak);
+  --color-fg-warning-contrast: var(--fg-warning-contrast);
+  --color-bg-critical-weak: var(--bg-critical-weak);
+  --color-fg-critical-contrast: var(--fg-critical-contrast);
+  --color-bg-informative-weak: var(--bg-informative-weak);
+  --color-fg-informative-contrast: var(--fg-informative-contrast);
+  --color-bg-layer-basement: var(--bg-layer-basement);
+  --color-bg-layer-floating: var(--bg-layer-floating);
+  --color-fg-on-layer-overlay: var(--fg-on-layer-overlay);
+  --color-stroke-neutral-weak: var(--stroke-neutral-weak);
+
+  --color-palette-amber-100: var(--palette-amber-100);
+  --color-palette-amber-200: var(--palette-amber-200);
+  --color-palette-amber-300: var(--palette-amber-300);
+  --color-palette-amber-400: var(--palette-amber-400);
+  --color-palette-amber-500: var(--palette-amber-500);
+  --color-palette-amber-600: var(--palette-amber-600);
+  --color-palette-amber-700: var(--palette-amber-700);
+  --color-palette-amber-800: var(--palette-amber-800);
+  --color-palette-amber-900: var(--palette-amber-900);
+  --color-palette-green-100: var(--palette-green-100);
+  --color-palette-green-200: var(--palette-green-200);
+  --color-palette-green-300: var(--palette-green-300);
+  --color-palette-green-400: var(--palette-green-400);
+  --color-palette-green-500: var(--palette-green-500);
+  --color-palette-green-600: var(--palette-green-600);
+  --color-palette-green-700: var(--palette-green-700);
+  --color-palette-green-800: var(--palette-green-800);
+  --color-palette-green-900: var(--palette-green-900);
+  --color-palette-red-100: var(--palette-red-100);
+  --color-palette-red-200: var(--palette-red-200);
+  --color-palette-red-300: var(--palette-red-300);
+  --color-palette-red-400: var(--palette-red-400);
+  --color-palette-red-500: var(--palette-red-500);
+  --color-palette-red-600: var(--palette-red-600);
+  --color-palette-red-700: var(--palette-red-700);
+  --color-palette-red-800: var(--palette-red-800);
+  --color-palette-red-900: var(--palette-red-900);
+  --color-palette-blue-100: var(--palette-blue-100);
+  --color-palette-blue-200: var(--palette-blue-200);
+  --color-palette-blue-300: var(--palette-blue-300);
+  --color-palette-blue-400: var(--palette-blue-400);
+  --color-palette-blue-500: var(--palette-blue-500);
+  --color-palette-blue-600: var(--palette-blue-600);
+  --color-palette-blue-700: var(--palette-blue-700);
+  --color-palette-blue-800: var(--palette-blue-800);
+  --color-palette-blue-900: var(--palette-blue-900);
 
   /* ── Radius (DESIGN.md) ── */
   --radius-none: 0px;
@@ -107,8 +90,13 @@
   --radius-xl:   24px;
   --radius-full: 9999px;
 
+  /* ── Shadow (DESIGN.md) ── */
+  --shadow-bottom:   0 -4px 16px 0 color-mix(in srgb, var(--palette-gray-900) 8%, transparent);
+  --shadow-floating: 0 4px 16px 0 color-mix(in srgb, var(--palette-gray-900) 12%, transparent);
+  --shadow-overlay:  0 8px 32px 0 color-mix(in srgb, var(--palette-gray-900) 16%, transparent);
+
   /* ── Spacing extras (DESIGN.md) ── */
-  --spacing-page-x:      20px;  /* px-page-x, mx-page-x … */
+  --spacing-page-x:      24px;  /* px-page-x, mx-page-x … */
   --spacing-bottom-bar:  72px;  /* h-bottom-bar, pb-bottom-bar … */
   --spacing-content-max: 448px; /* max-w-content-max */
 
@@ -120,16 +108,22 @@
 }
 
 /* ── Typography Scale (DESIGN.md) ── */
-@utility type-heading-1 {
+@utility type-title-1 {
   font-size: 24px;
   font-weight: 700;
   line-height: 2rem;
   letter-spacing: -0.02em;
 }
-@utility type-heading-2 {
+@utility type-heading-1 {
   font-size: 20px;
   font-weight: 600;
   line-height: 1.75rem;
+  letter-spacing: -0.01em;
+}
+@utility type-heading-2 {
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1.625rem;
   letter-spacing: -0.01em;
 }
 @utility type-heading-3 {
@@ -179,117 +173,140 @@
 
 @layer base {
   :root {
-    /* ── DESIGN.md Color Tokens (source of truth) ── */
-    --ds-primary:             oklch(0.216 0.006 56.043);
-    --ds-primary-fg:          oklch(0.985 0.001 106.423);
-    --ds-foreground:          oklch(0.147 0.004 49.25);
-    --ds-background:          oklch(1 0 0);
-    --ds-muted:               oklch(0.97 0.001 106.424);
-    --ds-surface:             oklch(0.936 0.004 60.0);   /* muted보다 약간 진한 중간 배경 */
-    --ds-muted-foreground:    oklch(0.553 0.013 58.071);
-    --ds-subtle-foreground:   oklch(0.65 0.012 58.0);  /* 비활성 UI 요소 전용 */
-    --ds-danger:              #e42939;
-    --ds-danger-subtle:       oklch(0.957 0.028 27.0);    /* 연한 레드 카드 배경 */
-    --ds-danger-fg:           oklch(0.985 0.001 106.423);
-    /* Verdict semantic colors (의도적 예외 — amber·red·green 계열 유지) */
-    --ds-verdict-essential-bg:        #fee2e2;
-    --ds-verdict-essential-fg:        #b91c1c;
-    --ds-verdict-essential-border:    #fecaca;
-    --ds-verdict-substitute-bg:       #fef3c7;
-    --ds-verdict-substitute-fg:       #92400e;
-    --ds-verdict-substitute-border:   #fde68a;
-    --ds-verdict-optional-bg:         #dcfce7;
-    --ds-verdict-optional-fg:         #16a34a;
-    --ds-verdict-optional-border:     #bbf7d0;
-    --ds-verdict-uncertain-bg:        #f3f4f6;
-    --ds-verdict-uncertain-fg:        #4b5563;
-    --ds-verdict-uncertain-border:    #e5e7eb;
-    --ds-verdict-method-bg:           #dbeafe;
-    --ds-verdict-method-fg:           #1e40af;
-    --ds-verdict-method-border:       #bfdbfe;
-    /* Warning (export error, non-critical alert) */
-    --ds-warning-subtle:              #fffbeb;
-    --ds-warning-fg:                  #92400e;
-    --ds-warning-border:              #fde68a;
+    /* ═══════════════════════════════════════════════════════════════════
+     * Atomic Color Palette (Primitive Tokens)
+     * ═══════════════════════════════════════════════════════════════════ */
 
-    /* ── 텍스트 / 아이콘 전용 컬러 (버튼·배경과 무관) ── */
-    --ds-primary-text:    #111111;   /* 타이틀·강조 텍스트: 자연스러운 near-black */
-    --ds-secondary-text:  #555555;   /* 설명·보조 텍스트: 중간 뉴트럴 그레이 */
+    /* Gray — neutral 10단계(00–900) */
+    --palette-gray-00:  #FFFFFF;
+    --palette-gray-100: #F5F5F5;
+    --palette-gray-200: #E9E9E9;
+    --palette-gray-300: #D4D4D4;
+    --palette-gray-400: #A3A3A3;
+    --palette-gray-500: #6F6F6F;    /* fg-tertiary */
+    --palette-gray-600: #555555;    /* fg-secondary */
+    --palette-gray-700: #3D3D3D;
+    --palette-gray-800: #171717;    /* brand-primary */
+    --palette-gray-900: #000000;    /* brand-pressed */
 
-    /* ── shadcn Variables → DESIGN.md tokens ── */
-    --background:              var(--ds-background);
-    --foreground:              var(--ds-foreground);
-    --card:                    var(--ds-background);
-    --card-foreground:         var(--ds-foreground);
-    --popover:                 var(--ds-background);
-    --popover-foreground:      var(--ds-foreground);
-    --primary:                 var(--ds-primary);
-    --primary-foreground:      var(--ds-primary-fg);
-    --secondary:               var(--ds-muted);
-    --secondary-foreground:    var(--ds-primary);
-    --muted:                   var(--ds-muted);
-    --surface:                 var(--ds-surface);
-    --muted-foreground:        var(--ds-muted-foreground);
-    /* Verdict semantic colors (의도적 예외 — 판정 의미를 색으로 전달) */
-    --verdict-essential-bg:         var(--ds-verdict-essential-bg);
-    --verdict-essential-fg:         var(--ds-verdict-essential-fg);
-    --verdict-essential-border:     var(--ds-verdict-essential-border);
-    --verdict-substitute-bg:        var(--ds-verdict-substitute-bg);
-    --verdict-substitute-fg:        var(--ds-verdict-substitute-fg);
-    --verdict-substitute-border:    var(--ds-verdict-substitute-border);
-    --verdict-optional-bg:          var(--ds-verdict-optional-bg);
-    --verdict-optional-fg:          var(--ds-verdict-optional-fg);
-    --verdict-optional-border:      var(--ds-verdict-optional-border);
-    --verdict-uncertain-bg:         var(--ds-verdict-uncertain-bg);
-    --verdict-uncertain-fg:         var(--ds-verdict-uncertain-fg);
-    --verdict-uncertain-border:     var(--ds-verdict-uncertain-border);
-    --verdict-method-bg:            var(--ds-verdict-method-bg);
-    --verdict-method-fg:            var(--ds-verdict-method-fg);
-    --verdict-method-border:        var(--ds-verdict-method-border);
-    /* Warning */
-    --warning-subtle:               var(--ds-warning-subtle);
-    --warning-fg:                   var(--ds-warning-fg);
-    --warning-border:               var(--ds-warning-border);
-    --subtle-foreground:       var(--ds-subtle-foreground);
-    --primary-text:            var(--ds-primary-text);
-    --secondary-text:          var(--ds-secondary-text);
-    --accent:                  var(--ds-muted);
-    --accent-foreground:       var(--ds-primary);
-    --destructive:             var(--ds-danger);       /* DESIGN.md: danger */
-    --destructive-foreground:  var(--ds-danger-fg);   /* DESIGN.md: danger-fg */
-    --danger-subtle:           var(--ds-danger-subtle);
+    /* Red — 9단계(100–900) */
+    --palette-red-100: #FFF2F0;
+    --palette-red-200: #FFD9D6;
+    --palette-red-300: #F1B9B4;
+    --palette-red-400: #DC9A94;
+    --palette-red-500: #C47E78;
+    --palette-red-600: #A76660;
+    --palette-red-700: #88504B;
+    --palette-red-800: #693C39;
+    --palette-red-900: #4B2A27;
 
-    /* ── shadcn-only (no DESIGN.md equivalent) ── */
-    --border:   oklch(0.923 0.003 48.717);
-    --input:    oklch(0.923 0.003 48.717);
-    --ring:     oklch(0.709 0.01 56.259);
+    /* Amber — 9단계(100–900) */
+    --palette-amber-100: #F9F7E9;
+    --palette-amber-200: #FFF6C5;
+    --palette-amber-300: #D3CA9A;
+    --palette-amber-400: #BAAF73;
+    --palette-amber-500: #A19553;
+    --palette-amber-600: #877B3B;
+    --palette-amber-700: #6D622A;
+    --palette-amber-800: #534B1E;
+    --palette-amber-900: #3A3414;
+
+    /* Green — 9단계(100–900) */
+    --palette-green-100: #F2F9ED;
+    --palette-green-200: #D8EFCB;
+    --palette-green-300: #B9D3A7;
+    --palette-green-400: #9AB985;
+    --palette-green-500: #7EA067;
+    --palette-green-600: #66854F;
+    --palette-green-700: #506B3D;
+    --palette-green-800: #3D522D;
+    --palette-green-900: #2A3A1E;
+
+    /* Blue — 9단계(100–900) */
+    --palette-blue-100: #EEF8FF;
+    --palette-blue-200: #D6E8FA;
+    --palette-blue-300: #AACDF3;
+    --palette-blue-400: #88B2DF;
+    --palette-blue-500: #6A98C8;
+    --palette-blue-600: #527EAC;
+    --palette-blue-700: #3F658C;
+    --palette-blue-800: #2F4D6C;
+    --palette-blue-900: #20364D;
+
+    /* Semantic colors */
+    --bg-layer-default: var(--palette-gray-00);
+    --bg-neutral-muted: var(--palette-gray-100);
+    --bg-neutral-weak: var(--palette-gray-200);
+    --bg-neutral-solid: var(--palette-gray-300);
+    --bg-layer-overlay: var(--palette-gray-900);
+    --fg-neutral: var(--palette-gray-800);
+    --fg-neutral-muted: var(--palette-gray-600);
+    --fg-neutral-subtle: var(--palette-gray-500);
+    --fg-on-brand-solid: var(--palette-gray-00);
+    --stroke-neutral-muted: var(--palette-gray-200);
+    --stroke-focus-ring: var(--palette-gray-500);
+    --bg-brand-solid: var(--palette-gray-800);
+    --bg-brand-solid-pressed: var(--palette-gray-900);
+    --bg-brand-weak: var(--palette-amber-200);
+    --stroke-brand-solid: var(--palette-gray-800);
+    --bg-positive-weak: var(--palette-green-200);
+    --fg-positive-contrast: var(--palette-green-900);
+    --bg-warning-weak: var(--palette-amber-200);
+    --fg-warning-contrast: var(--palette-amber-900);
+    --bg-critical-weak: var(--palette-red-200);
+    --fg-critical-contrast: var(--palette-red-900);
+    --bg-informative-weak: var(--palette-blue-200);
+    --fg-informative-contrast: var(--palette-blue-900);
+    --bg-layer-basement: var(--palette-gray-100);
+    --bg-layer-floating: var(--palette-gray-00);
+    --fg-on-layer-overlay: var(--palette-gray-00);
+    --stroke-neutral-weak: var(--palette-gray-500);
+
+    /* shadcn compatibility aliases */
+    --background: var(--bg-layer-default);
+    --foreground: var(--fg-neutral);
+    --card: var(--bg-layer-default);
+    --card-foreground: var(--fg-neutral);
+    --popover: var(--bg-layer-floating);
+    --popover-foreground: var(--fg-neutral);
+    --primary: var(--bg-brand-solid);
+    --primary-foreground: var(--fg-on-brand-solid);
+    --secondary: var(--bg-neutral-muted);
+    --secondary-foreground: var(--fg-neutral);
+    --muted: var(--bg-neutral-muted);
+    --muted-foreground: var(--fg-neutral-subtle);
+    --accent: var(--bg-neutral-muted);
+    --accent-foreground: var(--fg-neutral);
+    --border: var(--stroke-neutral-muted);
+    --input: var(--stroke-neutral-weak);
+    --ring: var(--stroke-focus-ring);
+    --destructive: var(--fg-critical-contrast);
+    --destructive-foreground: var(--fg-on-brand-solid);
     --chart-1:  oklch(0.869 0.005 56.366);
     --chart-2:  oklch(0.553 0.013 58.071);
     --chart-3:  oklch(0.444 0.011 73.639);
     --chart-4:  oklch(0.374 0.01 67.558);
     --chart-5:  oklch(0.268 0.007 34.298);
     --radius:   1rem;
-    --sidebar:                       oklch(0.985 0.001 106.423);
-    --sidebar-foreground:            var(--ds-foreground);
-    --sidebar-primary:               var(--ds-primary);
-    --sidebar-primary-foreground:    var(--ds-primary-fg);
-    --sidebar-accent:                var(--ds-muted);
-    --sidebar-accent-foreground:     var(--ds-primary);
-    --sidebar-border:                oklch(0.923 0.003 48.717);
-    --sidebar-ring:                  oklch(0.709 0.01 56.259);
+    --sidebar:                       var(--palette-gray-00);     /* #FFFFFF — stone-100 → gray-00 */
+    --sidebar-foreground:            var(--fg-neutral);
+    --sidebar-primary:               var(--bg-brand-solid);
+    --sidebar-primary-foreground:    var(--fg-on-brand-solid);
+    --sidebar-accent:                var(--bg-neutral-muted);
+    --sidebar-accent-foreground:     var(--bg-brand-solid);
+    --sidebar-border:                var(--palette-gray-200);    /* #E5E5E5 — stone-400 → gray-200 */
+    --sidebar-ring:                  var(--palette-gray-400);    /* #A3A3A3 — stone-500 → gray-400 */
   }
 
   .dark {
-    /* ── DESIGN.md 토큰 dark 값 재정의 → 연결된 shadcn 변수 자동 반영 ── */
-    --ds-primary:          oklch(0.923 0.003 48.717);
-    --ds-primary-fg:       oklch(0.216 0.006 56.043);
-    --ds-foreground:       oklch(0.985 0.001 106.423);
-    --ds-background:       oklch(0.147 0.004 49.25);
-    --ds-muted:            oklch(0.268 0.007 34.298);
-    --ds-muted-foreground:    oklch(0.709 0.01 56.259);
-    --ds-subtle-foreground:   oklch(0.55 0.009 56.0);
-    --ds-danger:              oklch(0.704 0.191 22.216);
-    --ds-danger-fg:        oklch(0.985 0.001 106.423);
+    --bg-brand-solid: oklch(0.923 0.003 48.717);
+    --fg-on-brand-solid: oklch(0.216 0.006 56.043);
+    --fg-neutral: oklch(0.985 0.001 106.423);
+    --bg-layer-default: oklch(0.147 0.004 49.25);
+    --bg-neutral-muted: oklch(0.268 0.007 34.298);
+    --fg-neutral-subtle: oklch(0.709 0.01 56.259);
+    --stroke-neutral-muted: oklch(1 0 0 / 10%);
+    --stroke-focus-ring: oklch(0.553 0.013 58.071);
 
     /* ── shadcn-only dark overrides ── */
     --card:     oklch(0.216 0.006 56.043);
@@ -309,12 +326,12 @@
   }
 
   * {
-    border-color: var(--border);
+    border-color: var(--stroke-neutral-muted);
   }
 
   body {
-    background-color: var(--background);
-    color: var(--foreground);
+    background-color: var(--bg-layer-default);
+    color: var(--fg-neutral);
     font-family: var(--font-sans), -apple-system, BlinkMacSystemFont,
       "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif;
     -webkit-font-smoothing: antialiased;

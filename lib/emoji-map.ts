@@ -82,6 +82,71 @@ const SUFFIX_MAP: Array<{ suffix: string; emoji: string }> = [
   { suffix: "치즈", emoji: "🧀" },
   { suffix: "고기", emoji: "🥩" },   // 양고기, 오리고기 등
   { suffix: "살", emoji: "🥩" },      // 갈비살, 등심살 등
+  { suffix: "알", emoji: "🥚" },      // 연어알, 날치알 등
+  { suffix: "새우", emoji: "🍤" },
+];
+
+// 포함 기반 매핑 (정확한 일치·접미사 없을 때 적용, 명칭 변형 대응)
+const CONTAINS_MAP: Array<{ keyword: string; emoji: string }> = [
+  { keyword: "베이컨", emoji: "🥓" },
+  { keyword: "삼겹살", emoji: "🥓" },
+  { keyword: "소시지", emoji: "🌭" },
+  { keyword: "닭가슴", emoji: "🍗" },
+  { keyword: "닭다리", emoji: "🍗" },
+  { keyword: "닭날개", emoji: "🍗" },
+  { keyword: "돼지", emoji: "🥩" },
+  { keyword: "소고기", emoji: "🥩" },
+  { keyword: "쇠고기", emoji: "🥩" },
+  { keyword: "달걀", emoji: "🥚" },
+  { keyword: "계란", emoji: "🥚" },
+  { keyword: "토마토", emoji: "🍅" },
+  { keyword: "감자", emoji: "🥔" },
+  { keyword: "고구마", emoji: "🍠" },
+  { keyword: "양파", emoji: "🧅" },
+  { keyword: "대파", emoji: "🌿" },
+  { keyword: "마늘", emoji: "🧄" },
+  { keyword: "당근", emoji: "🥕" },
+  { keyword: "시금치", emoji: "🥬" },
+  { keyword: "배추", emoji: "🥬" },
+  { keyword: "상추", emoji: "🥬" },
+  { keyword: "양배추", emoji: "🥬" },
+  { keyword: "피망", emoji: "🫑" },
+  { keyword: "파프리카", emoji: "🫑" },
+  { keyword: "고추", emoji: "🌶️" },
+  { keyword: "브로콜리", emoji: "🥦" },
+  { keyword: "오이", emoji: "🥒" },
+  { keyword: "애호박", emoji: "🥒" },
+  { keyword: "콩나물", emoji: "🌱" },
+  { keyword: "숙주", emoji: "🌱" },
+  { keyword: "두부", emoji: "🥣" },
+  { keyword: "김치", emoji: "🥬" },
+  { keyword: "오징어", emoji: "🦑" },
+  { keyword: "조개", emoji: "🦪" },
+  { keyword: "바지락", emoji: "🦪" },
+  { keyword: "홍합", emoji: "🦪" },
+  { keyword: "문어", emoji: "🐙" },
+  { keyword: "꽃게", emoji: "🦀" },
+  { keyword: "참치", emoji: "🐟" },
+  { keyword: "연어", emoji: "🐟" },
+  { keyword: "고등어", emoji: "🐟" },
+  { keyword: "명태", emoji: "🐟" },
+  { keyword: "우유", emoji: "🥛" },
+  { keyword: "생크림", emoji: "🥛" },
+  { keyword: "버터", emoji: "🧈" },
+  { keyword: "밥", emoji: "🍚" },
+  { keyword: "쌀", emoji: "🍚" },
+  { keyword: "떡", emoji: "🍢" },
+  { keyword: "라면", emoji: "🍜" },
+  { keyword: "국수", emoji: "🍜" },
+  { keyword: "파스타", emoji: "🍝" },
+  { keyword: "스파게티", emoji: "🍝" },
+  { keyword: "빵", emoji: "🍞" },
+  { keyword: "아보카도", emoji: "🥑" },
+  { keyword: "레몬", emoji: "🍋" },
+  { keyword: "사과", emoji: "🍎" },
+  { keyword: "딸기", emoji: "🍓" },
+  { keyword: "망고", emoji: "🥭" },
+  { keyword: "바나나", emoji: "🍌" },
 ];
 
 // 재료 이모지 조회 (코드 매핑 → AI 이모지 → fallback)
@@ -97,10 +162,15 @@ export function getIngredientEmoji(name: string, aiEmoji?: string | null): strin
     if (n.length > suffix.length && n.endsWith(suffix)) return emoji;
   }
 
-  // 3. AI가 선정한 이모지 유지 (매핑 없는 재료)
-  if (aiEmoji) return aiEmoji;
+  // 3. 포함 매핑 (명칭 변형 대응)
+  for (const { keyword, emoji } of CONTAINS_MAP) {
+    if (n.includes(keyword)) return emoji;
+  }
 
-  // 4. Fallback
+  // 4. AI가 선정한 이모지 유지 (매핑 없는 재료)
+  if (aiEmoji && aiEmoji.trim()) return aiEmoji;
+
+  // 5. Fallback
   return "🥣";
 }
 

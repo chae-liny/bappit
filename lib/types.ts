@@ -6,9 +6,18 @@ export type ExtractionStatus = "complete" | "partial" | "unreadable" | "multiple
 // "uncertain" = 정보 부족으로 확정 불가
 export type IngredientImportance = "essential" | "substitutable" | "optional" | "uncertain";
 
+// 단일 대체 후보 (우선순위 순으로 최대 3개)
+export interface SubstituteCandidate {
+  priority: number;
+  replacements: { name: string; amount: string | null }[];
+  guidance: string;
+  taste_note?: string | null;
+}
+
 export interface SubstituteInfo {
   judgement: "substitute" | "optional" | "method_change" | "uncertain";
-  replacements: { name: string; amount: string | null }[]; // max 1 (또는 1개 조합)
+  replacements: { name: string; amount: string | null }[]; // 1순위 후보 재료 목록
+  candidates?: SubstituteCandidate[]; // 복수 대체 후보 (우선순위 순, 최대 3개)
   guidance: string;        // 1~2문장 실질적 행동 안내
   taste_note?: string | null;
   tool?: string | null;    // method_change 시 필요한 도구
@@ -23,7 +32,7 @@ export interface Ingredient {
   amount: string | null;
   category?: "main" | "seasoning" | "other";
   emoji?: string | null;
-  is_key_ingredient?: boolean; // 요리 중심 주재료 여부 (레시피당 최대 3개)
+  is_key_ingredient?: boolean; // 요리 중심 주재료 여부 (레시피당 최대 4개)
   importance?: IngredientImportance;
   importance_reason?: string;
   substitute_info?: SubstituteInfo | null;
@@ -39,6 +48,7 @@ export interface ExtractionResult {
   cooking_method?: string | null;
   ingredients: Ingredient[];
   steps: string[];
+  cooking_steps_version?: number;
   source_tips: string[];
   source: string | null;
   warnings: string[];
@@ -91,6 +101,7 @@ export interface RecipeState {
   extraction: ExtractionResult;
   excluded: string[];
   correctedIngredients?: Ingredient[]; // 사용자가 편집·확정한 재료 목록 (기본 레시피의 기준)
+  canonicalKeyIngredientIds?: string[]; // 최초 확정된 주재료 ID 목록 (기준 데이터, 이후 변경 불가)
   verdict?: VerdictResult;
   verdictId?: string;
   verdictSource?: "basic" | "personalized"; // 탭 표시 여부 판별: "personalized"일 때만 탭 노출

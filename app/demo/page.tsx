@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import { Spinner } from "@/components/ui/spinner";
 import { useRouter } from "next/navigation";
 import { DUMMY_EXTRACTION } from "@/lib/dummy-data";
 import { saveRecipe } from "@/lib/recipe-store";
@@ -33,7 +34,7 @@ export default function DemoPage() {
 
   return (
     <div className="min-h-screen flex items-center justify-center">
-      <div className="w-6 h-6 border-2 border-primary/30 border-t-primary rounded-full animate-spin" />
+      <Spinner className="size-6 text-fg-neutral" />
     </div>
   );
 }

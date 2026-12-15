@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { ChevronLeft } from "lucide-react";
 import { setPendingUpload } from "@/lib/pending-upload";
-import { trackEvent } from "@/lib/amplitude";
+import { trackEvent } from "@/lib/analytics";
 import { Button } from "@/components/ui/button";
 
 const PLACEHOLDER = `예) 재료: 두부 반모, 대파 1대, 고추장 2큰술...
@@ -29,12 +29,12 @@ export default function TextInputPage() {
   }
 
   return (
-    <div className="min-h-dvh flex flex-col bg-background">
+    <div className="min-h-dvh flex flex-col bg-bg-layer-default">
       {/* Header */}
-      <div className="sticky top-0 z-10 bg-background/95 backdrop-blur-sm border-b border-border px-5 py-4 flex items-center gap-3">
+      <div className="sticky top-0 z-10 bg-bg-layer-default/95 backdrop-blur-sm px-6 py-4 flex items-center gap-3">
         <button
           onClick={() => router.back()}
-          className="text-secondary-text hover:text-foreground transition-colors"
+          className="text-fg-neutral-muted hover:text-fg-neutral transition-colors"
           aria-label="뒤로 가기"
         >
           <ChevronLeft className="w-5 h-5" />
@@ -43,7 +43,7 @@ export default function TextInputPage() {
       </div>
 
       <div className="flex-1 max-w-content-max mx-auto w-full px-page-x pt-6 pb-32 flex flex-col">
-        <p className="type-heading-1 text--text my-5">
+        <p className="type-title-1 text--text my-5">
           재료와 조리 순서를 복사해<br>
           </br>붙여넣거나 직접 입력해 주세요.
         </p>
@@ -52,17 +52,17 @@ export default function TextInputPage() {
           value={text}
           onChange={(e) => setText(e.target.value)}
           placeholder={PLACEHOLDER}
-          className="flex-1 min-h-[280px] w-full rounded-lg bg-secondary border-2 border-border px-4 py-3.5 type-body-1 text-foreground placeholder:text-muted-foreground/60 resize-none outline-none focus:border-primary"
+          className="flex-1 min-h-[280px] w-full rounded-lg bg-bg-neutral-muted border-2 border-stroke-neutral-weak px-4 py-3.5 type-body-1 text-fg-neutral placeholder:text-fg-neutral-subtle resize-none outline-none focus:border-stroke-focus-ring"
           autoFocus
         />
 
-        <p className="mt-2 type-caption text-secondary-text">
+        <p className="mt-2 type-caption text-fg-neutral-subtle">
           {text.length}자
         </p>
       </div>
 
       {/* Sticky CTA */}
-      <div className="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-content-max bg-background/95 backdrop-blur-sm border-t border-border p-4">
+      <div className="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-content-max bg-bg-layer-default/95 backdrop-blur-sm shadow-bottom p-6">
         <div>
           <Button
             variant="brand"

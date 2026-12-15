@@ -37,7 +37,7 @@ export const Default: Story = {
             이 레시피에 포함된 재료를 분석했습니다.
           </DialogDescription>
         </DialogHeader>
-        <p className="text-sm text-muted-foreground">
+        <p className="text-sm text-fg-neutral-subtle">
           두부, 애호박, 된장, 멸치육수 — 모두 섭취 가능합니다.
         </p>
       </DialogContent>

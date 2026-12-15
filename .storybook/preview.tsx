@@ -13,8 +13,9 @@ const preview: Preview = {
       default: "white",
       values: [
         { name: "white",   value: "#FFFFFF" },
-        { name: "muted",   value: "#F7F6F4" },
-        { name: "primary", value: "#363028" },
+        { name: "muted",   value: "#F5F5F5" },
+        { name: "surface", value: "#E5E5E5" },
+        { name: "brand",   value: "#171717" },
       ],
     },
     layout: "centered",

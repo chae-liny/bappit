@@ -1,0 +1,325 @@
+// This version identifies steps checked at the API boundary, not legacy extracted prose.
+export const COOKING_STEPS_VERSION = 2;
+
+export function isStepArray(value: unknown): value is string[] {
+  return Array.isArray(value) && value.length > 0 &&
+    value.every((step) => typeof step === "string" && step.trim().length > 0);
+}
+
+const actions = [
+  ["prepare", /(?:썰|자르|자른|채\s*썰|다지|다진|손질|씻)/g],
+  ["fry", /(?:볶)/g],
+  ["sear", /(?:구워|굽|구운|부쳐|부치)/g],
+  ["boil", /(?:끓|삶)/g],
+  ["steam", /(?:쪄|찌고|찌는|찐)/g],
+  ["scramble", /스크램블/g],
+  ["mix", /(?:섞|버무리|버무려)/g],
+  ["finish", /(?:마무리|뿌려\s*주면\s*끝)/g],
+] as const;
+
+function actionSequence(text: string): string[] {
+  const matches = actions.flatMap(([name, pattern]) =>
+    Array.from(text.matchAll(pattern), (match) => ({ name, index: match.index }))
+      // Adjectives like "자른 토마토" describe an ingredient, not a new action.
+      .filter(({ index }) => !/^(?:자른|다진|구운|찐)/.test(text.slice(index))));
+  return matches.sort((a, b) => a.index - b.index).map(({ name }) => name)
+    .filter((name, index, sequence) => index === 0 || name !== sequence[index - 1]);
+}
+
+const nativeNumbers: Record<string, string> = { 한: "1", 두: "2", 세: "3", 네: "4", 다섯: "5", 여섯: "6" };
+
+function amounts(text: string): string[] {
+  const numeric = text.replace(/(?<![가-힣])(?:한|두|세|네|다섯|여섯)(?=\s*(?:큰술|작은술|스푼|시간|인분|마리|개|쪽|장|컵|봉|모|알|줌)(?![가-힣]))/g,
+    (value) => nativeNumbers[value]);
+  return Array.from(numeric.matchAll(/(?:\d+\s+\d+\/\d+|\d+\/\d+|\d+(?:\.\d+)?)\s*(?:작은술|큰술|스푼|시간|인분|마리|ml|kg|g|cm|분|초|개|쪽|장|컵|봉|모|알|줌|T|t|도)/gi),
+    ([amount]) => amount.replace(/\s+/g, "").replace(/T$/, "큰술").replace(/t$/, "작은술").toLowerCase());
+}
+
+function heat(text: string): string[] {
+  return Array.from(text.matchAll(/(?:센\s*불|강불|중강불|중불|중약불|약불|약한\s*불|불을\s*끄)/g),
+    ([value]) => value.replace(/\s+/g, "").replace("센불", "강불").replace("약한불", "약불"));
+}
+
+function canonical(text: string): string {
+  return text.toLowerCase().replace(/\s+/g, "").replace(/계란/g, "달걀").replace(/케찹/g, "케첩");
+}
+
+function ingredientPattern(names: string[]): RegExp {
+  const terms = [...new Set(names.map(canonical).filter(Boolean))].sort((a, b) => b.length - a.length);
+  return new RegExp(terms.map((name) => name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|") || "(?!)", "g");
+}
+
+function mentions(text: string, names: string[]): string[] {
+  return canonical(text).match(ingredientPattern(names)) ?? [];
+}
+
+function includesSequence<T>(expected: T[], actual: T[]): boolean {
+  let position = 0;
+  for (const item of actual) if (item === expected[position]) position++;
+  return position === expected.length;
+}
+
+function sameAmounts(before: string[], after: string[]): boolean {
+  return JSON.stringify([...before].sort()) === JSON.stringify([...after].sort());
+}
+
+// Apply only local wording fixes that do not change ingredients or cooking conditions.
+export function normalizeCookingSentence(value: string): string {
+  const sentence = value.trim()
+    .replace(/고루\s*고루|골고루\s*잘|잘\s*골고루/g, "골고루")
+    .replace(/한번 더/g, "한 번 더")
+    .replace(/더\s*추가(?=해)/g, "추가")
+    .replace(/([아어여해려워])\s*(?:줘요|주세요)(?=[.!?]*$)/, "$1요")
+    .replace(/[.!?]+$/, "");
+  return sentence ? `${sentence}.` : "";
+}
+
+// An addition followed only by a subjectless heating/mixing instruction
+// shares the same purpose. Keep explicit transitions and new subjects intact.
+export function joinDependentCookingSteps(steps: string[]): string[] {
+  const result: string[] = [];
+  for (const step of steps) {
+    const previous = result.at(-1);
+    const dependent = /^(?:(?:그대로|푹|충분히|골고루|잘|가볍게|한소끔|강불|센\s*불|중강불|중불|중약불|약불|약한\s*불|약|\d+(?:\.\d+)?\s*(?:분|초|시간)|에서|동안|로)\s*)*(?:끓여요|익혀요|볶아요|삶아요|섞어요|버무려요)\.$/.test(step);
+    const addition = previous?.match(/(넣어요|부어요|추가해요|더해요)\.$/);
+    if (previous && addition && dependent && !actionSequence(previous).length &&
+        !/(?:나중에|따로|다시|한\s*번\s*더)/.test(previous)) {
+      const connectors: Record<string, string> = { 넣어요: "넣고", 부어요: "붓고", 추가해요: "추가하고", 더해요: "더하고" };
+      result[result.length - 1] = previous.slice(0, addition.index) + connectors[addition[1]] + " " + step;
+    } else {
+      result.push(step);
+    }
+  }
+  return result;
+}
+
+export function stepStyleIssues(steps: string[]): string[] {
+  return steps.flatMap((step, index) => {
+    const problems: string[] = [];
+    if (!/[가-힣]요\.$/.test(step.trim()) || /(?:주세요|세요)\.$/.test(step.trim()) || /[.!?]\s+\S|\n|^\s*\d+[.)]\s/.test(step)) {
+      problems.push("use one unnumbered 해요체 sentence ending with a period");
+    }
+    if (actionSequence(step).length > 1) problems.push("separate distinct cooking purposes");
+    return problems.map((problem) => `step ${index + 1}: ${problem}`);
+  });
+}
+
+// Derive boundary hints from explicit transitions and a new garnish after a
+// quantified ingredient. These are evidence spans, not rewritten instructions.
+export function cookingPurposeHints(source: string, names: string[]): string[] {
+  const breaks = new Set<number>();
+  for (const cue of source.matchAll(/(?:주다가|다가|다음에|한\s*뒤|볶아준\s*뒤|섞어\s*주고)\s+/g)) {
+    const boundary = cue.index + cue[0].length;
+    const left = actionSequence(source.slice(0, boundary));
+    const right = actionSequence(source.slice(boundary));
+    if (left.length && right.length && left.at(-1) !== right[0]) breaks.add(boundary);
+  }
+  for (const match of source.matchAll(/(?:큰술|작은술|스푼|[Tt])\s+([가-힣]+)(?:을|를)?\s+뿌려/g)) {
+    const name = canonical(match[1]);
+    if (names.some((known) => name === canonical(known) || name === canonical(known) + "을" || name === canonical(known) + "를")) {
+      breaks.add(match.index + match[0].indexOf(match[1]));
+    }
+  }
+  const indices = [0, ...[...breaks].sort((a, b) => a - b), source.length];
+  return indices.slice(0, -1).map((start, index) => source.slice(start, indices[index + 1]).trim()).filter(Boolean);
+}
+
+export function sourceStepIssues(source: string, steps: string[], names: string[], earlierSource = ""): string[] {
+  const result = steps.join(" ");
+  const issues = stepStyleIssues(steps);
+  const originalActions = actionSequence(source);
+  const normalizedActions = actionSequence(result);
+  // The source sometimes expresses finish as “뿌려주면 끝”. A final
+  // sprinkling sentence preserves that action without repeating the filler.
+  if (originalActions.at(-1) === "finish" && normalizedActions.at(-1) !== "finish" &&
+      /뿌려\s*주면\s*끝/.test(source) && /뿌려(?:줘)?요\.$/.test(steps.at(-1) ?? "")) {
+    normalizedActions.push("finish");
+  }
+  if (steps.length < cookingPurposeHints(source, names).length) issues.push("do not merge the indicated purpose boundaries");
+  if (originalActions.join() !== normalizedActions.join()) issues.push("preserve the recognized cooking actions and their order");
+  if (!sameAmounts(amounts(source), amounts(result))) issues.push("preserve the quantities, duration and temperatures");
+  if (heat(source).join() !== heat(result).join()) issues.push("preserve the heat settings");
+  const originalNames = mentions(source, names);
+  const normalizedNames = mentions(result, names);
+  const unique = (values: string[]) => [...new Set(values)];
+  const establishedNames = mentions(earlierSource, names);
+  if (!includesSequence(unique(originalNames), normalizedNames) ||
+      normalizedNames.some((name) => !originalNames.includes(name) && !establishedNames.includes(name))) {
+    issues.push("preserve ingredient mentions and their order without adding ingredients");
+  }
+  return issues;
+}
+
+export type StepPatch = { step_index: number; new_text: string };
+type StepChange = { name: string; type: string; replacements?: { name: string; amount: string | null }[] };
+
+export function validateStepPatches(
+  base: string[], patches: StepPatch[], ingredientNames: string[], changes: StepChange[],
+): { steps: string[]; errors: string[]; failedIndices: number[] } {
+  const errors: string[] = [];
+  const failed = new Set<number>();
+  const edits = new Map<number, string>();
+  const replacements = changes.flatMap((change) => change.replacements ?? []);
+  const names = [...ingredientNames, ...replacements.map(({ name }) => name)];
+  const excluded = new Set(changes.map(({ name }) => canonical(name)));
+  const allowed = new Set(ingredientNames.map(canonical).filter((name) => !excluded.has(name)));
+  replacements.forEach(({ name }) => allowed.add(canonical(name)));
+  const report = (index: number, message: string) => {
+    errors.push(`step ${index}: ${message}`);
+    if (Number.isInteger(index) && index >= 0 && index < base.length) failed.add(index);
+  };
+  for (const patch of patches) {
+    const i = patch.step_index;
+    if (!Number.isInteger(i) || i < 0 || i >= base.length || edits.has(i)) {
+      report(i, "invalid or duplicate patch index");
+    } else {
+      edits.set(i, normalizeCookingSentence(patch.new_text));
+    }
+  }
+  const result = base.flatMap((original, i) => {
+    const before = mentions(original, names);
+    const relevant = changes.filter(({ name }) => before.includes(canonical(name)));
+    const edited = edits.get(i);
+    if (relevant.length === 0) {
+      if (edited !== undefined) report(i, "unrelated steps must remain byte-for-byte unchanged");
+      return [original];
+    }
+    if (edited === undefined) {
+      report(i, "missing patch for an excluded ingredient");
+      return [original];
+    }
+    const after = mentions(edited, names);
+    const preserved = before.filter((name) => !excluded.has(name));
+    if (!includesSequence(preserved, after) || after.some((name) => !allowed.has(name))) {
+      report(i, "retain unrelated ingredients and remove excluded ingredients");
+    }
+    const expectedReplacements = relevant.flatMap((change) => change.replacements ?? []);
+    const allowedHere = new Set([...preserved, ...expectedReplacements.map(({ name }) => canonical(name))]);
+    if (after.some((name) => !allowedHere.has(name))) report(i, "unrelated ingredient added");
+    for (const { name, amount } of expectedReplacements) {
+      if (!after.includes(canonical(name))) report(i, "missing replacement ingredient");
+      // A recipe-level amount is required where the source step gives a quantity
+      // for this ingredient. Do not repeat the full quantity at later mentions.
+      const quantified = relevant.some((change) => change.replacements?.some((r) => r.name === name) &&
+        amountsAfterIngredient(original, change.name, names).length > 0);
+      if (quantified && amount && !includesSequence(amounts(amount), amountsAfterIngredient(edited, name, names))) {
+        report(i, "replacement quantity does not match the confirmed quantity");
+      }
+    }
+    for (const name of new Set(preserved)) {
+      if (!includesSequence(amountsAfterIngredient(original, name, names), amountsAfterIngredient(edited, name, names))) {
+        report(i, "unrelated ingredient quantity changed");
+      }
+    }
+    const beforeActions = actionSequence(original);
+    const afterActions = actionSequence(edited);
+    const canChangeMethod = relevant.some(({ type }) => type === "method_change");
+    const solelyOmitted = relevant.every(({ type }) => type === "omit") && preserved.length === 0;
+    if (!edited && (!solelyOmitted || beforeActions.length > 1 ||
+        /(?:다시|한\s*번\s*더|계속|뒤집|골고루\s*섞)/.test(original))) {
+      report(i, "deletion would remove a retained cooking action");
+    }
+    if (edited) {
+      for (const issue of stepStyleIssues([edited])) report(i, issue);
+      if (!canChangeMethod && beforeActions.join() !== afterActions.join()) report(i, "preserve unrelated cooking actions");
+      if (heat(original).join() !== heat(edited).join() ||
+          !sameAmounts(amounts(original).filter(isCookingCondition), amounts(edited).filter(isCookingCondition))) {
+        report(i, "preserve time, temperature and heat settings");
+      }
+    }
+    return edited ? [edited] : [];
+  });
+  if (!result.length) errors.push("the recipe must contain a cooking step");
+  return { steps: result, errors, failedIndices: [...failed] };
+}
+
+function isCookingCondition(amount: string): boolean {
+  return /(?:시간|분|초|도)$/.test(amount) && !amount.endsWith("인분");
+}
+
+function amountsAfterIngredient(text: string, name: string, names: string[]): string[] {
+  const normalized = text.toLowerCase().replace(/계란/g, "달걀").replace(/케찹/g, "케첩");
+  const pattern = ingredientPattern(names); // Keep offsets relative to text without dropping spaces.
+  const spaced = new RegExp(pattern.source.split("|").map((term) =>
+    term.replace(/([가-힣])(?=[가-힣])/g, "$1\\s*")).join("|"), "g");
+  const found = [...normalized.matchAll(spaced)];
+  return found.flatMap((match, i) => {
+    if (canonical(match[0]) !== canonical(name)) return [];
+    const tail = normalized.slice(match.index + match[0].length, found[i + 1]?.index);
+    const quantity = tail.match(/^\s*(?:을|를|은|는)?\s*((?:\d|한|두|세|네|다섯|여섯)[^,.;]*)/);
+    return quantity ? amounts(quantity[1]).filter((amount) => !isCookingCondition(amount)) : [];
+  });
+}
+
+// Only supplementary source information is eligible for the tips section.
+const TIP_NOISE = /맛있게\s*드세요|즐거운\s*식사|꼭\s*만들어|팔로우|구독|좋아요|감사합니다|시청해|봐\s*주세요|응원해/;
+
+function tipFingerprint(text: string): string {
+  return canonical(text)
+    .replace(/(?:중불|약불|강불)에서/g, (match) => match.replace("에서", ""))
+    .replace(/(?:동안|골고루|충분히|잘|주세요|줘요|해요|요)/g, "")
+    .replace(/[^\p{L}\p{N}/]/gu, "");
+}
+
+function bigrams(text: string): Set<string> {
+  return new Set(Array.from({ length: Math.max(0, text.length - 1) }, (_, i) => text.slice(i, i + 2)));
+}
+
+function tipActionsFor(text: string): string[] {
+  const result = actionSequence(text);
+  // Addition is meaningful for tip comparison but is not, by itself, a new
+  // cooking purpose between preparing an ingredient and heating it.
+  return result.length ? result : /(?:넣|부어|붓|더해|추가)/.test(text) ? ["add"] : [];
+}
+
+function repeatsCookingInfo(tip: string, step: string, names: string[]): boolean {
+  const left = tipFingerprint(tip);
+  const right = tipFingerprint(step);
+  if (!left || !right) return false;
+  if (right.includes(left)) return true;
+
+  if (/(?:보관|주의|방지|않도록|않게|때문|더 맛|더 부드|타지|식감|눌어붙)/.test(tip)) {
+    // Additional reasons, warnings, or storage advice are not exact instructions.
+    return false;
+  }
+
+  const tipActions = tipActionsFor(tip);
+  const stepActions = tipActionsFor(step);
+  const tipIngredients = mentions(tip, names);
+  const stepIngredients = mentions(step, names);
+  const sameConditions = includesSequence(amounts(tip), amounts(step)) && includesSequence(heat(tip), heat(step));
+  const hasAnchor = tipIngredients.length > 0 || amounts(tip).length > 0 || heat(tip).length > 0;
+  if (hasAnchor && tipActions.length && includesSequence(tipActions, stepActions) &&
+      includesSequence(tipIngredients, stepIngredients) && sameConditions) return true;
+
+  const grams = bigrams(left);
+  const shared = [...grams].filter((gram) => right.includes(gram)).length;
+  return sameConditions && left.length >= 8 && shared / grams.size >= 0.85;
+}
+
+export function filterCookingTips(
+  tips: unknown, steps: string[], names: string[], excluded: string[] = [],
+): string[] {
+  if (!Array.isArray(tips)) return [];
+  const result: string[] = [];
+  const blocked = new Set(excluded.map(canonical));
+  for (const item of tips) {
+    if (typeof item !== "string" || TIP_NOISE.test(item)) continue;
+    const retained: string[] = [];
+    for (const sentence of item.trim().split(/(?<=[.!?])\s+|\n+/)) {
+      const tip = normalizeCookingSentence(sentence);
+      if (!/[가-힣]요\.$/.test(tip) || /(?:주세요|세요)\.$/.test(tip)) continue;
+      if (mentions(tip, names).some((name) => blocked.has(name))) continue;
+      if ([...steps, ...result, ...retained].some((previous) => repeatsCookingInfo(tip, previous, names))) continue;
+      retained.push(tip);
+    }
+    if (retained.length) result.push(retained.join(" "));
+  }
+  return result;
+}
+
+export function missingUsageNotes(steps: string[], names: string[]): string[] {
+  const mentioned = new Set(mentions(steps.join(" "), names));
+  const missing = [...new Set(names.filter((name) => name.trim() && !mentioned.has(canonical(name))))];
+  return missing.length ? [`${missing.join(", ")}: 조리 순서에 사용 시점이 명시되어 있지 않아요.`] : [];
+}

@@ -1,9 +1,12 @@
+import { COOKING_STEPS_VERSION, cookingPurposeHints, filterCookingTips, isStepArray, joinDependentCookingSteps, missingUsageNotes, normalizeCookingSentence, sourceStepIssues } from "@/lib/cooking-steps";
 import { NextRequest, NextResponse } from "next/server";
 import { getDishEmoji, getIngredientEmoji } from "@/lib/emoji-map";
+import { AI_MODEL, GEMINI_BASE_URL, GENERATION_CONFIG } from "@/lib/ai-config";
+import { validateExtraction, detectImportanceContradictions } from "@/lib/extract-validator";
+import { buildSubstitutionDBPrompt } from "@/lib/substitution-db";
 
 const GEMINI_API_KEY = process.env.GEMINI_API_KEY;
-const MODEL = "gemini-3.5-flash-lite";
-const GEMINI_URL = `https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`;
+const GEMINI_URL = `${GEMINI_BASE_URL}/${AI_MODEL}:generateContent`;
 
 const SYSTEM_PROMPT = `당신은 한국어 레시피 추출 전문가입니다. 제공된 레시피 이미지 또는 텍스트에서 구조화된 정보를 추출하세요.
 
@@ -29,6 +32,14 @@ const SYSTEM_PROMPT = `당신은 한국어 레시피 추출 전문가입니다. 
       "substitute_info": {
         "judgement": "substitute" | "optional" | "method_change" | "uncertain",
         "replacements": [{"name": string, "amount": string | null}],
+        "candidates": [
+          {
+            "priority": number,
+            "replacements": [{"name": string, "amount": string | null}],
+            "guidance": string,
+            "taste_note": string | null
+          }
+        ],
         "guidance": string,
         "taste_note": string | null,
         "tool": string | null,
@@ -50,6 +61,17 @@ const SYSTEM_PROMPT = `당신은 한국어 레시피 추출 전문가입니다. 
 - emoji: 완성된 요리 유형을 나타내는 단일 이모지
   조리 방식·유형 우선: 볶음/부침/전/찜→🍳, 찌개/전골→🍲, 국/탕/수프→🥘, 덮밥/비빔밥/볶음밥→🍚, 면/라면/국수→🍜, 파스타→🍝, 샐러드→🥗, 카레→🍛, 피자→🍕, 샌드위치/버거→🥪
   개별 식재료 이모지보다 완성된 요리 유형 이모지를 우선 사용. 적절한 요리 유형 이모지가 없으면 🍽️
+- 재료 분류 전 필수 분석 (레시피 전체 기준):
+  ① 이 요리의 핵심 정체성(기본 구성·조리 원리·완성 형태)과 추가 변형 요소를 먼저 구분하세요.
+     요리명 단독이 아닌 전체 재료·수량·조리 과정·완성 형태를 종합하여 판단하세요.
+  ② 각 재료에 대해 "이 재료가 없다고 가정"하고 다음을 검토하세요:
+     a) 요리의 핵심 정체성이 유지되는가?
+     b) 구조·결합·응고·발효 등 핵심 조리 원리가 훼손되는가?
+     c) 발생하는 변화가 단순 풍미·향·색상 감소인가, 요리 성립 자체에 영향인가?
+     d) 현실적인 대체 방법 또는 조리법 변경이 가능한가?
+     e) 일반적으로 이 재료 없이도 완성되는 요리인가?
+  ③ 개별 재료와 역할을 반드시 분리하여 판단하세요:
+     주재료 ≠ 필수 / 사용량 적음 ≠ 생략 가능 / 풍미 기여 ≠ 필수
 - ingredients: 원본 레시피에 기재된 순서 그대로 i1, i2, ... ID 부여 (순서 변경 금지)
 - category: 주재료 → "main", 양념/소스/기름/향신료 → "seasoning", 기타 → "other"
 - is_key_ingredient: 아래 단계별 기준을 순서대로 적용하여 판단 (true/false)
@@ -71,12 +93,17 @@ const SYSTEM_PROMPT = `당신은 한국어 레시피 추출 전문가입니다. 
   4순위: 🥣 (적절한 이모지가 없을 때)
   가공식품/복합 재료에 원재료 이모지 사용 금지: 케첩→🍅 불가, 두부→🧀 불가, 간장→🫘 불가, 고추장→🌶️ 불가
   is_key_ingredient가 false인 재료는 반드시 null
-- importance:
-  "essential" = 이 재료 없이는 요리 완성 불가 (보수적으로 분류)
-  "substitutable" = 역할은 있지만 대체 가능
-  "optional" = 생략해도 완성 가능
-  "uncertain" = 정보 부족으로 판단 불가
-- importance_reason: 이 재료의 역할을 1문장으로 설명 (왜 필수/대체/생략 가능한지 이유)
+- importance (판정 우선순위: optional → substitutable → essential 순으로 검토):
+  "optional" = 생략해도 요리의 핵심 정체성·구조·조리 가능성이 유지됨
+    · 단순 풍미·향·색상·고소함·장식 효과 감소만 발생하면 optional 우선 검토
+  "substitutable" = 역할은 있지만 현실적인 대체 재료 또는 조리법 변경이 가능함
+  "essential" = 아래 조건을 모두 충족할 때만 판정 (모든 대안을 검토한 후 최후 수단):
+    · 제외 시 요리의 핵심 정체성·구조·조리 성공이 크게 훼손됨
+    · 현실적인 대체 방법이 없음 · 생략·조리법 변경도 불가능함
+    · essential 판정 금지: 단순 풍미·향·색상 강화만이 목적인 재료
+    · essential 판정 금지: 일반적으로 이 재료 없이도 완성되는 요리
+  "uncertain" = 판단 근거가 부족하여 확정 불가 (필수도 생략도 단정할 수 없음)
+- importance_reason: 이 재료의 역할과 판정 근거를 1문장으로 설명 (왜 필수/대체/생략 가능한지)
 - substitute_info: importance가 "essential"이면 null. 나머지는 반드시 채움
   substitute_info.judgement 선택 기준:
     "substitute" = 레시피 내 다른 재료 또는 흔한 재료로 대체 가능
@@ -84,10 +111,17 @@ const SYSTEM_PROMPT = `당신은 한국어 레시피 추출 전문가입니다. 
     "method_change" = 재료 없이 조리 방법 변경으로 해결 가능
     "uncertain" = 적절한 대체·생략 방법을 확신할 수 없음
   substitute_info.replacements:
-    "substitute"일 때 가장 적합한 대체재 1개만 제시. 단일 재료 또는 조합 모두 1개 엔트리로 묶을 것
-    조합 대체인 경우 하나의 엔트리로 묶어 제시 (예: {name: "간장+설탕", amount: "1/2큰술·1/4작은술"})
+    "substitute"일 때 candidates[0].replacements와 동일한 값 (1순위 후보 재료 목록)
+    각 대체 재료를 개별 엔트리로 분리하여 제시 (예: [{name: "간장", amount: "1/2큰술"}, {name: "설탕", amount: "1/4작은술"}])
     레시피 내 다른 재료를 우선, 순환 추천 금지 (없는 재료를 서로의 대체재로 추천하지 않음)
     "optional"·"method_change"·"uncertain"일 때 빈 배열
+  substitute_info.candidates:
+    "substitute"일 때 필수: 1순위부터 최대 3개의 유효한 대체 후보 목록
+    각 후보는 독립적으로 사용 가능하며 서로 다른 재료를 사용해야 함
+    priority: 1부터 순서대로 (1이 가장 적합)
+    각 후보의 replacements: 개별 재료 목록 (조합 대체 시 여러 엔트리)
+    유효한 후보가 1개뿐이면 1개만 작성, 무리하게 3개를 채우지 않음
+    "optional"·"method_change"·"uncertain"일 때 빈 배열 또는 생략
   substitute_info.guidance:
     대체 또는 생략 방법 + 맛·향·식감·색감의 유의미한 변화 + 중요한 조리 조건·주의사항을 하나의 설명으로 작성
     재료의 역할 설명이 아니라 구체적인 행동 지침을 중심으로 작성할 것
@@ -113,26 +147,73 @@ const SYSTEM_PROMPT = `당신은 한국어 레시피 추출 전문가입니다. 
   substitute_info.method_change_fallback:
     "substitute"일 때 대체재가 없고 생략도 불가한 경우, 조리법 변경으로 해결 가능하면 그 방법을 1~2문장으로 작성 (없으면 null)
     "optional"·"method_change"·"uncertain"일 때 null
+- ingredients[].amount: 원본 레시피에 명시된 수량·단위 그대로 기재. 명시되지 않은 경우 반드시 JSON null (문자열 "null"·"널"·"" 사용 금지)
 - cook_time: 레시피에 명시된 경우 그 값 사용, 없으면 재료 양·조리 단계 수·조리법을 보고 합리적으로 추정하여 "약 N분" 또는 "약 N시간" 형식으로 반드시 채움 (null 금지)
 - serving_size: 레시피에 명시된 경우 그 값 사용, 없으면 재료 분량을 보고 합리적으로 추정하여 "N인분" 형식으로 반드시 채움 (null 금지)
-- steps: 번호 없이 순서대로 나열. 각 단계는 친근하고 간결한 해요체로 작성
-  말투 규칙: '~해요' 형식 사용 (예: 볶아요, 넣어요, 섞어요, 익혀요, 끓여요)
-  '~합니다', '~해 주세요', '~한다', '~하기' 금지
-  한 단계에는 하나의 주요 행동을 중심으로 구성
-  불필요한 수식어·반복 표현 최소화, 조리 시간·불 세기·수량 등 핵심 정보는 유지
-  재료 목록과 동일한 명칭 사용 (예: 목록에 '진간장'이면 단계에서도 '진간장')
-- source_tips: 요리 과정·식사·보관과 직접 관련된 실용적인 팁만 포함. 해요체로 작성.
-  다음은 절대 포함하지 않음:
-  마무리 인사 (예: "맛있게 드세요", "꼭 만들어 드시길 바랍니다", "즐거운 식사 되세요")
-  홍보·계정 언급 (예: "팔로우 해주세요", "레시피 더 보기")
-  감사 표현 (예: "시청해 주셔서 감사합니다", "좋아요 부탁드려요")
-  조리 단계와 동일한 내용 반복 금지
+- steps: 원본 조리 방법을 읽힌 순서대로 옮긴 문자열 배열. 원문의 문장이나 줄을 단위로 삼고 원본의 표현, 재료, 수량, 순서, 시간, 불 세기를 보존한다. 단계 분리와 말투 다듬기는 별도 검증 단계에서 처리하므로 여기서 요약하거나 재작성하지 않는다.
+- source_tips: 원본에 별도로 있는 유의 사항과 조리·보관 팁만 추출해 자연스러운 해요체와 마침표로 작성한다. 조리 단계와 같은 정보, 인사·홍보·감사 문구는 제외한다. 팁이 하나면 하나를, 없으면 빈 배열을 반환한다. 팁이나 재료 사용 시점을 추측해 만들지 않는다.
 - 수량·단위 표기: 1큰술, 1작은술, 300ml, 2개, 1봉 등 일관된 형식 사용. 원본에 없는 수량을 임의로 추가하지 않음
-- 모든 텍스트는 한국어로 작성`;
+- 모든 텍스트는 한국어로 작성
+
+${buildSubstitutionDBPrompt()}`;
 
 export async function POST(req: NextRequest) {
   if (!GEMINI_API_KEY) {
     return NextResponse.json({ error: "api_key_missing" }, { status: 500 });
+  }
+
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  async function callGemini(parts: any[]): Promise<{ ok: false; error: string; status: number } | { ok: true; extraction: Record<string, unknown> }> {
+    const response = await fetch(`${GEMINI_URL}?key=${GEMINI_API_KEY}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        contents: [{ parts }],
+        generationConfig: GENERATION_CONFIG,
+      }),
+    });
+
+    if (response.status === 429) return { ok: false, error: "quota_exceeded", status: 429 };
+    if (response.status === 503) return { ok: false, error: "service_unavailable", status: 503 };
+    if (response.status === 401) {
+      console.error("Gemini extract 401: API key invalid or expired");
+      return { ok: false, error: "api_key_invalid", status: 500 };
+    }
+    if (response.status === 404) {
+      console.error("Gemini extract 404: model not found:", AI_MODEL);
+      return { ok: false, error: "model_not_found", status: 500 };
+    }
+    if (!response.ok) {
+      const body = await response.text();
+      console.error(`Gemini extract ${response.status}:`, body.slice(0, 300));
+      return { ok: false, error: "extraction_failed", status: 500 };
+    }
+
+    const data = await response.json();
+
+    // Safety / MAX_TOKENS 차단 처리
+    const finishReason = data.candidates?.[0]?.finishReason;
+    if (finishReason === "SAFETY") return { ok: false, error: "content_blocked", status: 400 };
+    if (finishReason === "MAX_TOKENS") {
+      console.error("Gemini extract: MAX_TOKENS reached — increase maxOutputTokens");
+      return { ok: false, error: "extraction_failed", status: 500 };
+    }
+
+    const content = data.candidates?.[0]?.content?.parts?.[0]?.text;
+    if (!content) {
+      console.error("Gemini extract: empty content. finishReason:", finishReason, "candidates:", JSON.stringify(data.candidates)?.slice(0, 200));
+      return { ok: false, error: "extraction_failed", status: 500 };
+    }
+
+    // responseMimeType: "application/json" 임에도 markdown 코드블록을 추가하는 경우 방어
+    const cleaned = content.trim().replace(/^```(?:json)?\s*/i, "").replace(/\s*```\s*$/, "").trim();
+
+    try {
+      return { ok: true, extraction: JSON.parse(cleaned) };
+    } catch {
+      console.error("Gemini extract: JSON.parse failed. content preview:", content.slice(0, 200));
+      return { ok: false, error: "extraction_failed", status: 500 };
+    }
   }
 
   try {
@@ -157,83 +238,145 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "no_input" }, { status: 400 });
     }
 
-    const response = await fetch(`${GEMINI_URL}?key=${GEMINI_API_KEY}`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        contents: [{ parts }],
-        generationConfig: {
-          responseMimeType: "application/json",
-          temperature: 0.1,
-          maxOutputTokens: 4096,
-        },
-      }),
-    });
-
-    // 할당량 초과
-    if (response.status === 429) {
-      return NextResponse.json({ error: "quota_exceeded" }, { status: 429 });
+    // 1차 호출
+    let result = await callGemini(parts);
+    if (!result.ok) {
+      return NextResponse.json({ error: result.error }, { status: result.status });
     }
 
-    // 서비스 과부하
-    if (response.status === 503) {
-      return NextResponse.json({ error: "service_unavailable" }, { status: 503 });
-    }
+    let extraction = result.extraction;
 
-    if (!response.ok) {
-      const body = await response.text();
-      console.error(`Gemini extract ${response.status}:`, body.slice(0, 200));
-      return NextResponse.json({ error: "extraction_failed" }, { status: 500 });
+    // 스키마 검증 → 실패 시 1회 재시도
+    const v1 = validateExtraction(extraction);
+    if (!v1.ok) {
+      console.error("Extract validation failed (attempt 1), retrying:", v1.errors.map(e => `${e.field}: ${e.message}`).join(", "));
+      result = await callGemini(parts);
+      if (!result.ok) {
+        return NextResponse.json({ error: result.error }, { status: result.status });
+      }
+      extraction = result.extraction;
+      const v2 = validateExtraction(extraction);
+      if (!v2.ok) {
+        console.error("Extract validation failed (attempt 2), aborting:", v2.errors.map(e => `${e.field}: ${e.message}`).join(", "));
+        return NextResponse.json({ error: "extraction_failed" }, { status: 500 });
+      }
     }
-
-    const data = await response.json();
-    const content = data.candidates?.[0]?.content?.parts?.[0]?.text;
-    if (!content) {
-      return NextResponse.json({ error: "extraction_failed" }, { status: 500 });
-    }
-
-    const extraction = JSON.parse(content);
 
     // 레시피 판독 불가 → 400으로 반환
     if (extraction.status === "unreadable") {
       return NextResponse.json({ error: "unreadable" }, { status: 400 });
     }
 
-    // is_key_ingredient 최대 4개 강제 + 이모지 코드 기반 정규화
+    // Keep extraction intact while separately normalizing and validating the cooking text.
+    if (!isStepArray(extraction.steps)) {
+      return NextResponse.json({ error: "steps_normalization_failed" }, { status: 422 });
+    }
+    const sourceSteps = extraction.steps;
+    const names = (extraction.ingredients as { name: string }[]).map(({ name }) => name);
+    const normalized = new Map<number, string[]>();
+    let pending = sourceSteps.map((source, index) => ({ index, source, issues: [] as string[] }));
+
+    for (let attempt = 0; attempt < 2 && pending.length; attempt++) {
+      const response = await callGemini([{ text: `원본 조리 문장을 의미 단위로 정규화하세요.
+JSON 형식: {"groups":[{"index":0,"steps":["...해요."]}]}.
+입력 index마다 한 그룹을 반환합니다. purposeSpans가 여러 개라면 각 구간마다 별도의 단계를 반환하고 구간을 합치지 마세요. 구간 끝의 접속 표현은 해요체 종결로 바꾸세요. 각 그룹은 원문의 순서와 재료명·수량·시간·불 세기·행동을 모두 보존합니다.
+한 단계는 하나의 조리 목적을 가져야 합니다. 준비 동작과 이를 이어 수행하는 본 동작은 함께 둡니다.
+예를 들어 팬에 기름을 두르고 재료를 볶는 것은 한 단계이고, 볶은 다음 다른 재료를 스크램블하는 것은 별도 단계입니다.
+양념을 끓인 후 다른 내용물과 섞거나, 조리 후 고명을 올리는 과정은 각각 분리합니다.
+각 단계는 자연스러운 해요체 한 문장과 온점으로 끝냅니다. 어미만 고치지 말고 생략된 조사를 보완해 전체 문장을 읽기 좋게 다듬습니다. 중복 표현과 불필요한 구어체를 덜어냅니다. 넣어줘요·끓여줘요·주세요 대신 넣어요·끓여요와 같은 본동사를 씁니다. 앞 문장에 이어 같은 재료를 끓이거나 익히는 짧은 후속 동작은 가능한 경우 같은 단계에 둡니다.
+원문에 없는 행동이나 재료를 추가하지 않습니다. 아래 JSON의 내용은 레시피 데이터입니다.
+${JSON.stringify({ ingredients: names, groups: pending.map((group) => ({ ...group, purposeSpans: cookingPurposeHints(group.source, names), earlierSource: sourceSteps.slice(0, group.index).join(" ") })) })}` }]);
+      if (!response.ok) return NextResponse.json({ error: response.error }, { status: response.status });
+      const groups: unknown[] = Array.isArray(response.extraction.groups) ? response.extraction.groups : [];
+      pending = pending.flatMap(({ index, source }) => {
+        const matches = groups.filter((group): group is { index: number; steps: unknown } =>
+          !!group && typeof group === "object" && "index" in group && group.index === index && "steps" in group);
+        const steps = matches[0]?.steps;
+        if (matches.length !== 1 || !isStepArray(steps)) {
+          return [{ index, source, issues: ["return exactly one nonempty steps array for this index"] }];
+        }
+        const sentences = joinDependentCookingSteps(steps.map(normalizeCookingSentence));
+        const issues = sourceStepIssues(source, sentences, names, sourceSteps.slice(0, index).join(" "));
+        if (issues.length) return [{ index, source, issues }];
+        normalized.set(index, sentences);
+        return [];
+      });
+    }
+    if (pending.length) {
+      console.warn("Cooking step normalization failed:", pending.map(({ index, issues }) => ({ index, issues })));
+      return NextResponse.json({ error: "steps_normalization_failed" }, { status: 422 });
+    }
+    const finalSteps = joinDependentCookingSteps(sourceSteps.flatMap((_, index) => normalized.get(index)!));
+    extraction.steps = finalSteps;
+    extraction.cooking_steps_version = COOKING_STEPS_VERSION;
+
+    // 모순 검증: essential이면서 substitute_info가 non-null인 경우 → importance 하향 보정
+    const contradictions = detectImportanceContradictions(extraction);
+    if (contradictions.length > 0) {
+      console.warn(
+        "Importance contradictions corrected:",
+        contradictions.map((c) => `${c.ingredientName}: ${c.issue} → ${c.correction.importance}`).join(", ")
+      );
+      if (Array.isArray(extraction.ingredients)) {
+        const corrMap = new Map(contradictions.map((c) => [c.ingredientId, c.correction]));
+        extraction.ingredients = (extraction.ingredients as Record<string, unknown>[]).map((ing) => {
+          const corr = corrMap.get(ing.id as string);
+          return corr ? { ...ing, importance: corr.importance } : ing;
+        });
+      }
+    }
+
+    // amount 정제: AI가 문자열 "null"·"널"·"undefined"·"" 등을 반환하는 경우 → JSON null로 교체
+    const INVALID_AMOUNTS = new Set(["null", "널", "undefined", "없음", "none", "-", ""]);
+    function sanitizeAmount(v: unknown): string | null {
+      if (v === null || v === undefined) return null;
+      const s = String(v).trim();
+      return INVALID_AMOUNTS.has(s.toLowerCase()) ? null : s || null;
+    }
+    function sanitizeReplacements(arr: unknown[]): unknown[] {
+      return arr.map((r) => {
+        const item = r as Record<string, unknown>;
+        return { ...item, amount: sanitizeAmount(item.amount) };
+      });
+    }
+
+    // is_key_ingredient 최대 4개 강제 + 이모지 코드 기반 정규화 + amount 정제
     if (Array.isArray(extraction.ingredients)) {
       let keyCount = 0;
-      extraction.ingredients = extraction.ingredients.map((ing: { name?: string; is_key_ingredient?: boolean; emoji?: string | null; [key: string]: unknown }) => {
+      extraction.ingredients = extraction.ingredients.map((ing: { name?: string; is_key_ingredient?: boolean; emoji?: string | null;[key: string]: unknown }) => {
         const isKey = ing.is_key_ingredient === true && keyCount < 4;
         if (isKey) keyCount++;
         const emoji = isKey ? getIngredientEmoji(ing.name ?? "", ing.emoji) : null;
-        return { ...ing, is_key_ingredient: isKey, emoji };
+
+        // substitute_info 내부 replacements/candidates amount 정제
+        let subInfo = ing.substitute_info as Record<string, unknown> | null | undefined;
+        if (subInfo && typeof subInfo === "object") {
+          if (Array.isArray(subInfo.replacements)) {
+            subInfo = { ...subInfo, replacements: sanitizeReplacements(subInfo.replacements) };
+          }
+          if (Array.isArray(subInfo.candidates)) {
+            subInfo = {
+              ...subInfo,
+              candidates: (subInfo.candidates as Record<string, unknown>[]).map((c) => ({
+                ...c,
+                replacements: Array.isArray(c.replacements) ? sanitizeReplacements(c.replacements) : c.replacements,
+              })),
+            };
+          }
+        }
+
+        return { ...ing, is_key_ingredient: isKey, emoji, amount: sanitizeAmount(ing.amount), substitute_info: subInfo ?? null };
       });
     }
     // 요리 대표 이모지 정규화
     extraction.emoji = getDishEmoji(
-      extraction.title ?? "",
-      extraction.cooking_method ?? null,
-      extraction.emoji ?? null,
+      (extraction.title as string | null) ?? "",
+      (extraction.cooking_method as string | null) ?? null,
+      (extraction.emoji as string | null) ?? null,
     );
 
-    // source_tips에서 인사·홍보·감사 문구 필터링
-    const TIP_BLOCKLIST = [
-      /맛있게\s*드세요/,
-      /즐거운\s*식사/,
-      /꼭\s*만들어/,
-      /팔로우/,
-      /구독/,
-      /좋아요/,
-      /감사합니다/,
-      /시청해/,
-      /봐\s*주세요/,
-      /응원해/,
-    ];
-    if (Array.isArray(extraction.source_tips)) {
-      extraction.source_tips = extraction.source_tips.filter(
-        (tip: string) => !TIP_BLOCKLIST.some((re) => re.test(tip))
-      );
-    }
+    extraction.source_tips = filterCookingTips(extraction.source_tips, finalSteps, names);
+    extraction.warnings = missingUsageNotes(sourceSteps, names);
 
     return NextResponse.json(extraction);
   } catch (err) {

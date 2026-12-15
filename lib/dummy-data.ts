@@ -1,3 +1,4 @@
+import { COOKING_STEPS_VERSION } from "./cooking-steps";
 import { ExtractionResult, Ingredient, VerdictResult } from "./types";
 
 export const DUMMY_EXTRACTION: ExtractionResult = {
@@ -47,6 +48,20 @@ export const DUMMY_EXTRACTION: ExtractionResult = {
         taste_note: "진간장 특유의 감칠맛은 줄어들 수 있어요.",
         tool: null,
         can_omit: false,
+        candidates: [
+          {
+            priority: 1,
+            replacements: [{ name: "소금", amount: "약간" }],
+            guidance: "소금으로 간을 맞출 수 있어요. 조금씩 넣으면서 맛을 보며 조절하세요.",
+            taste_note: "진간장 특유의 감칠맛은 줄어들 수 있어요.",
+          },
+          {
+            priority: 2,
+            replacements: [{ name: "참치액", amount: "1큰술" }],
+            guidance: "참치액으로 감칠맛과 짠맛을 보완할 수 있어요. 양을 보며 조절하세요.",
+            taste_note: "생선 특유의 향이 느껴질 수 있어요.",
+          },
+        ],
       },
     },
     {
@@ -55,12 +70,26 @@ export const DUMMY_EXTRACTION: ExtractionResult = {
       importance_reason: "감칠맛을 더하는 재료예요.",
       substitute_info: {
         judgement: "substitute",
-        replacements: [{ name: "간장+설탕", amount: "1/2큰술·1/4작은술" }],
+        replacements: [{ name: "간장", amount: "1/2큰술" }, { name: "설탕", amount: "1/4작은술" }],
         guidance: "간장 1/2큰술에 설탕 1/4작은술을 섞으면 비슷한 짠맛과 단맛을 낼 수 있어요.",
         taste_note: "굴소스 특유의 감칠맛이 약해질 수 있어요.",
         tool: null,
         can_omit: true,
         omit_note: "없으면 감칠맛이 줄어들지만 완성할 수 있어요.",
+        candidates: [
+          {
+            priority: 1,
+            replacements: [{ name: "간장", amount: "1/2큰술" }, { name: "설탕", amount: "1/4작은술" }],
+            guidance: "간장 1/2큰술에 설탕 1/4작은술을 섞으면 비슷한 짠맛과 단맛을 낼 수 있어요.",
+            taste_note: "굴소스 특유의 감칠맛이 약해질 수 있어요.",
+          },
+          {
+            priority: 2,
+            replacements: [{ name: "참치액", amount: "1/2작은술" }],
+            guidance: "참치액으로 감칠맛을 보완할 수 있어요. 양을 조금씩 가감하면서 맛을 맞춰보세요.",
+            taste_note: "굴소스보다 감칠맛이 약하고 생선 향이 날 수 있어요.",
+          },
+        ],
       },
     },
     {
@@ -116,12 +145,13 @@ export const DUMMY_EXTRACTION: ExtractionResult = {
       },
     },
   ],
+  cooking_steps_version: COOKING_STEPS_VERSION,
   steps: [
-    "팽이버섯의 밑동을 자르고 먹기 좋은 크기로 손질해 주세요.",
-    "팬에 식용유를 두르고 팽이버섯을 볶아 주세요.",
-    "진간장, 굴소스, 알룰로스, 스리라차를 넣고 섞어 주세요.",
-    "풀어 놓은 달걀을 넣고 충분히 익혀 주세요.",
-    "밥 위에 올린 뒤 참기름과 통깨를 뿌려 완성해 주세요.",
+    "팽이버섯의 밑동을 자르고 먹기 좋은 크기로 손질해요.",
+    "팬에 식용유를 두르고 팽이버섯을 볶아요.",
+    "진간장, 굴소스, 알룰로스, 스리라차를 넣고 섞어요.",
+    "풀어 놓은 달걀을 넣고 충분히 익혀요.",
+    "밥 위에 올린 뒤 참기름과 통깨를 뿌려 완성해요.",
   ],
   source_tips: [
     "팽이버섯을 충분히 볶아 수분을 날리면 더 맛있어요.",

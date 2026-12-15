@@ -28,6 +28,7 @@ export const Secondary: Story = {
 };
 
 export const Destructive: Story = {
+  name: "Status / Error",
   args: { variant: "destructive", children: "삭제됨" },
 };
 
@@ -38,7 +39,7 @@ export const Outline: Story = {
 // ── Verdict Variants (Semantic) ──────────────────────────────────
 export const Essential: Story = {
   name: "Verdict / Essential",
-  args: { variant: "essential", children: "못 먹어요" },
+  args: { variant: "essential", children: "필수 재료" },
 };
 
 export const Substitute: Story = {
@@ -48,7 +49,7 @@ export const Substitute: Story = {
 
 export const Optional: Story = {
   name: "Verdict / Optional",
-  args: { variant: "optional", children: "생략 가능" },
+  args: { variant: "optional", children: "없어도 무방" },
 };
 
 export const Uncertain: Story = {
@@ -66,9 +67,9 @@ export const AllVerdicts: Story = {
   name: "Verdict / All",
   render: () => (
     <div className="flex flex-wrap gap-2 p-4">
-      <Badge variant="essential">못 먹어요</Badge>
+      <Badge variant="essential">필수 재료</Badge>
       <Badge variant="substitute">대체 가능</Badge>
-      <Badge variant="optional">생략 가능</Badge>
+      <Badge variant="optional">없어도 무방</Badge>
       <Badge variant="uncertain">불확실</Badge>
       <Badge variant="method_change">조리법 변경</Badge>
     </div>

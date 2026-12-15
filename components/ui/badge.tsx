@@ -4,25 +4,25 @@ import { cn } from "cn"
 import { Slot } from "radix-ui"
 
 const badgeVariants = cva(
-  "group/badge inline-flex h-5 w-fit shrink-0 items-center justify-center gap-1 overflow-hidden rounded-sm border border-transparent px-2 py-0.5 text-xs font-medium whitespace-nowrap transition-all focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 aria-invalid:border-destructive aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 [&>svg]:pointer-events-none [&>svg]:size-3!",
+"group/badge inline-flex h-5 w-fit shrink-0 items-center justify-center gap-1 overflow-hidden rounded-sm border border-transparent px-2 py-0.5 text-xs font-medium whitespace-nowrap transition-all focus-visible:border-stroke-focus-ring focus-visible:ring-[3px] focus-visible:ring-stroke-focus-ring has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 [&>svg]:pointer-events-none [&>svg]:size-3!",
   {
     variants: {
       variant: {
-        default: "bg-primary text-primary-foreground [a]:hover:bg-primary/80",
+        default: "bg-bg-brand-solid text-fg-on-brand-solid [a]:hover:bg-bg-brand-solid/80",
         secondary:
-          "bg-secondary text-secondary-foreground [a]:hover:bg-secondary/80",
+        "bg-bg-neutral-muted text-fg-neutral [a]:hover:bg-bg-neutral-muted/80",
         destructive:
-          "bg-destructive/10 text-destructive focus-visible:ring-destructive/20 dark:bg-destructive/20 dark:focus-visible:ring-destructive/40 [a]:hover:bg-destructive/20",
+        "bg-bg-critical-weak text-fg-neutral [a]:hover:bg-bg-critical-weak/80",
         outline:
-          "border-border bg-input/30 text-foreground [a]:hover:bg-muted [a]:hover:text-muted-foreground",
+        "border-stroke-neutral-muted bg-bg-neutral-weak/30 text-fg-neutral [a]:hover:bg-bg-neutral-muted [a]:hover:text-fg-neutral-subtle",
         ghost:
-          "hover:bg-muted hover:text-muted-foreground dark:hover:bg-muted/50",
-        link: "text-primary underline-offset-4 hover:underline",
-        essential: "bg-verdict-essential-bg text-verdict-essential-fg border-verdict-essential-border",
-        substitute: "bg-verdict-substitute-bg text-verdict-substitute-fg border-verdict-substitute-border",
-        optional: "bg-verdict-optional-bg text-verdict-optional-fg border-verdict-optional-border",
-        uncertain: "bg-verdict-uncertain-bg text-verdict-uncertain-fg border-verdict-uncertain-border",
-        method_change: "bg-verdict-method-bg text-verdict-method-fg border-verdict-method-border",
+        "hover:bg-bg-neutral-muted hover:text-fg-neutral-subtle dark:hover:bg-bg-neutral-muted/50",
+        link: "text-fg-neutral underline-offset-4 hover:underline",
+        essential: "bg-bg-critical-weak text-fg-critical-contrast",
+        substitute: "bg-bg-warning-weak text-fg-warning-contrast",
+        optional: "bg-bg-positive-weak text-fg-positive-contrast",
+        uncertain: "bg-bg-neutral-muted text-fg-neutral",
+        method_change: "bg-bg-informative-weak text-fg-informative-contrast",
       },
     },
     defaultVariants: {

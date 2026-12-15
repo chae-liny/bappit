@@ -1,13 +1,4 @@
 @theme {
-  --color-primary: #363028;
-  --color-primary-foreground: #fafaf8;
-  --color-foreground: #1e1a14;
-  --color-background: #ffffff;
-  --color-muted: #f7f6f4;
-  --color-muted-foreground: #726558;
-  --color-secondary: #f7f6f4;
-  --color-danger: #e7000b;
-  --color-danger-foreground: #fafaf8;
   --font-brand: "Pretendard Variable";
   --font-headline: "Pretendard Variable";
   --font-body-md: "Pretendard Variable";

@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { Loader2Icon, SearchIcon } from "lucide-react";
+import { SearchIcon } from "lucide-react";
 import { Button } from "./button";
 
 const meta: Meta<typeof Button> = {
@@ -79,13 +79,11 @@ export const Disabled: Story = {
 export const Loading: Story = {
   args: {
     variant: "brand",
-    disabled: true,
-    children: (
-      <>
-        <Loader2Icon className="animate-spin" />
-        분석 중...
-      </>
-    ),
+    size: "lg",
+    className: "w-full",
+    loading: true,
+    loadingText: "정리 중…",
+    children: "내 재료에 맞춰 정리하기",
   },
 };
 
@@ -126,7 +124,7 @@ export const AllSizes: Story = {
             <Button variant="brand" size={size}>
               {size === "default" ? "default" : size}
             </Button>
-            <span className="text-xs text-muted-foreground">
+            <span className="text-xs text-fg-neutral-subtle">
               {size === "xs" ? "28px" : size === "sm" ? "40px" : size === "default" ? "44px" : "56px"}
             </span>
           </div>
@@ -141,4 +139,8 @@ export const AllSizes: Story = {
       </div>
     </div>
   ),
+};
+
+export const Saving: Story = {
+  args: { ...Loading.args, loadingText: "이미지 저장 중…", children: "이미지 저장하기" },
 };

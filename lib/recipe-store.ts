@@ -1,3 +1,4 @@
+import { COOKING_STEPS_VERSION, isStepArray, stepStyleIssues } from "./cooking-steps";
 import { RecipeState } from "./types";
 
 const KEY = (id: string) => `recipe_${id}`;
@@ -16,7 +17,12 @@ export function loadRecipe(recipeId: string): RecipeState | null {
   const raw = sessionStorage.getItem(KEY(recipeId));
   if (!raw) return null;
   try {
-    return JSON.parse(raw) as RecipeState;
+    const state = JSON.parse(raw) as RecipeState;
+    if (state.extraction?.cooking_steps_version !== COOKING_STEPS_VERSION ||
+        !isStepArray(state.extraction.steps) || stepStyleIssues(state.extraction.steps).length) return null;
+    if (state.verdict && (!isStepArray(state.verdict.final_steps) ||
+        stepStyleIssues(state.verdict.final_steps).length)) return null;
+    return state;
   } catch {
     return null;
   }
