@@ -29,7 +29,7 @@ export const semanticColorRoles = [
     {"name": "fg-on-brand-solid", "property": "Foreground", "ref": "palette-gray-00", "hex": "#FFFFFF", "utility": "text-fg-on-brand-solid", "usage": "브랜드 CTA·로딩 아이콘, 선택 재료 칩 및 홈 업로드 아이콘"},
     {"name": "bg-brand-solid", "property": "Background", "ref": "palette-gray-800", "hex": "#171717", "utility": "bg-bg-brand-solid", "usage": "브랜드 CTA"},
     {"name": "bg-brand-solid-pressed", "property": "Background", "ref": "palette-gray-900", "hex": "#000000", "utility": "bg-bg-brand-solid-pressed", "usage": "브랜드 CTA 누름"},
-    {"name": "bg-brand-weak", "property": "Background", "ref": "palette-amber-200", "hex": "#FFF6C5", "utility": "bg-bg-brand-weak", "usage": "Butter 브랜드 포인트"},
+    {"name": "bg-brand-weak", "property": "Background", "ref": "palette-amber-200", "hex": "#FFF8D6", "utility": "bg-bg-brand-weak", "usage": "Butter 브랜드 포인트"},
     {"name": "stroke-brand-solid", "property": "Stroke", "ref": "palette-gray-800", "hex": "#171717", "utility": "border-stroke-brand-solid", "usage": "선택 컨트롤 테두리"},
   ] },
   { role: "Positive", tokens: [
@@ -37,7 +37,7 @@ export const semanticColorRoles = [
     {"name": "fg-positive-contrast", "property": "Foreground", "ref": "palette-green-900", "hex": "#2A3A1E", "utility": "text-fg-positive-contrast", "usage": "없어도 무방 텍스트"},
   ] },
   { role: "Warning", tokens: [
-    {"name": "bg-warning-weak", "property": "Background", "ref": "palette-amber-200", "hex": "#FFF6C5", "utility": "bg-bg-warning-weak", "usage": "대체 가능 배경"},
+    {"name": "bg-warning-weak", "property": "Background", "ref": "palette-amber-200", "hex": "#FFF8D6", "utility": "bg-bg-warning-weak", "usage": "대체 가능 배경"},
     {"name": "fg-warning-contrast", "property": "Foreground", "ref": "palette-amber-900", "hex": "#3A3414", "utility": "text-fg-warning-contrast", "usage": "대체 가능 텍스트"},
   ] },
   { role: "Critical", tokens: [

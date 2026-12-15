@@ -16,11 +16,11 @@ colors:
   stroke-focus-ring: "#6F6F6F"
   bg-brand-solid: "#171717"
   bg-brand-solid-pressed: "#000000"
-  bg-brand-weak: "#FFF6C5"
+  bg-brand-weak: "#FFF8D6"
   stroke-brand-solid: "#171717"
   bg-positive-weak: "#D8EFCB"
   fg-positive-contrast: "#2A3A1E"
-  bg-warning-weak: "#FFF6C5"
+  bg-warning-weak: "#FFF8D6"
   fg-warning-contrast: "#3A3414"
   bg-critical-weak: "#FFD9D6"
   fg-critical-contrast: "#4B2A27"
@@ -165,14 +165,14 @@ UI는 **뉴트럴 그레이 팔레트**를 중심으로 한다. 오렌지나 강
 
 ## Colors
 
-팔레트는 2레이어 토큰 구조(Atomic Palette → Semantic Token)로 구성된다. 포인트 컬러로 **Butter (#FFF6C5)** 한 가지를 사용한다.
+팔레트는 2레이어 토큰 구조(Atomic Palette → Semantic Token)로 구성된다. 포인트 컬러로 **Butter (#FFF8D6)** 한 가지를 사용한다.
 
 ### Atomic Palette 변경 전후
 
 | 단계 | Amber | Green | Red | Blue |
 |---|---|---|---|---|
 | 100 | #FFFBEB → #F9F7E9 | #DCFCE7 → #F2F9ED | #FDE8E8 → #FFF2F0 | #DBEAFE → #EEF8FF |
-| 200 | #FEF3C7 → #FFF6C5 | #BBF7D0 → #D8EFCB | #FEE2E2 → #FFD9D6 | #BFDBFE → #D6E8FA |
+| 200 | #FEF3C7 → #FFF8D6 | #BBF7D0 → #D8EFCB | #FEE2E2 → #FFD9D6 | #BFDBFE → #D6E8FA |
 | 300 | #FDE68A → #D3CA9A | #86EFAC → #B9D3A7 | #FECACA → #F1B9B4 | #93C5FD → #AACDF3 |
 | 400 | #FCD34D → #BAAF73 | #4ADE80 → #9AB985 | #F87171 → #DC9A94 | #60A5FA → #88B2DF |
 | 500 | #FBBF24 → #A19553 | #22C55E → #7EA067 | #EF4444 → #C47E78 | #3B82F6 → #6A98C8 |
@@ -228,7 +228,7 @@ Tailwind는 CSS 컬러 이름 앞에 적용 속성 접두사를 붙인다. 예�
 | `fg-on-brand-solid` | Foreground | `palette-gray-00` | `#FFFFFF` | `text-fg-on-brand-solid` | 브랜드 CTA·로딩 아이콘, 선택 재료 칩 및 홈 업로드 아이콘 |
 | `bg-brand-solid` | Background | `palette-gray-800` | `#171717` | `bg-bg-brand-solid` | 브랜드 CTA |
 | `bg-brand-solid-pressed` | Background | `palette-gray-900` | `#000000` | `bg-bg-brand-solid-pressed` | 브랜드 CTA 누름 |
-| `bg-brand-weak` | Background | `palette-amber-200` | `#FFF6C5` | `bg-bg-brand-weak` | Butter 브랜드 포인트 |
+| `bg-brand-weak` | Background | `palette-amber-200` | `#FFF8D6` | `bg-bg-brand-weak` | Butter 브랜드 포인트 |
 | `stroke-brand-solid` | Stroke | `palette-gray-800` | `#171717` | `border-stroke-brand-solid` | 선택 컨트롤 테두리 |
 
 #### Positive
@@ -242,7 +242,7 @@ Tailwind는 CSS 컬러 이름 앞에 적용 속성 접두사를 붙인다. 예�
 
 | Semantic Token | Property | Primitive | HEX | Tailwind | 서비스 사용처 |
 |---|---|---|---|---|---|
-| `bg-warning-weak` | Background | `palette-amber-200` | `#FFF6C5` | `bg-bg-warning-weak` | 대체 가능 배경 |
+| `bg-warning-weak` | Background | `palette-amber-200` | `#FFF8D6` | `bg-bg-warning-weak` | 대체 가능 배경 |
 | `fg-warning-contrast` | Foreground | `palette-amber-900` | `#3A3414` | `text-fg-warning-contrast` | 대체 가능 텍스트 |
 
 #### Critical

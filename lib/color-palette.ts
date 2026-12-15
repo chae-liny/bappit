@@ -2,7 +2,7 @@
 export const pastelPalette = {
   amber: [
     { step: "100", hex: "#F9F7E9" },
-    { step: "200", hex: "#FFF6C5" },
+    { step: "200", hex: "#FFF8D6" },
     { step: "300", hex: "#D3CA9A" },
     { step: "400", hex: "#BAAF73" },
     { step: "500", hex: "#A19553" },
