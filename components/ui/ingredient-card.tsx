@@ -9,32 +9,26 @@ interface IngredientCardProps {
 
 export function IngredientCard({ ing, horizontal = false }: IngredientCardProps) {
   const emoji = getIngredientEmoji(ing.name, ing.emoji);
+  const amount = formatChipAmount(ing.amount);
+
+  if (horizontal) {
+    return (
+      <div className="rounded-lg p-3 bg-bg-neutral-muted flex flex-row items-center gap-3">
+        <span className="text-2xl leading-none shrink-0" aria-hidden="true">{emoji}</span>
+        <div className="flex flex-wrap gap-x-1 gap-y-0 min-w-0 items-center">
+          <p className="type-label font-semibold text-fg-neutral break-words">{ing.name}</p>
+          {amount && <span className="type-label font-normal text-fg-neutral-subtle">{amount}</span>}
+        </div>
+      </div>
+    );
+  }
 
   return (
-    <div
-      className={cn(
-        "rounded-lg p-3 bg-bg-neutral-muted",
-        horizontal ? "flex flex-row items-center gap-3" : "flex flex-col items-center gap-1"
-      )}
-    >
-      <span
-        className={cn("leading-none shrink-0", horizontal ? "text-2xl" : "text-xl")}
-        aria-hidden="true"
-      >
-        {emoji}
-      </span>
-      <div
-        className={cn(
-          "flex flex-wrap gap-x-1 gap-y-0 min-w-0",
-          horizontal ? "items-center" : "items-center justify-center"
-        )}
-      >
-        <p className={cn("type-label font-semibold text-fg-neutral break-words", !horizontal && "text-center")}>
-          {ing.name}
-        </p>
-        {formatChipAmount(ing.amount) && (
-          <span className="type-label font-normal text-fg-neutral-subtle">{formatChipAmount(ing.amount)}</span>
-        )}
+    <div className="rounded-lg p-3 bg-bg-neutral-muted flex flex-col items-center gap-2">
+      <span className="type-heading-2 leading-none" aria-hidden="true">{emoji}</span>
+      <div className="flex flex-col items-center gap-0">
+        <p className="type-label font-semibold text-fg-neutral break-words text-center w-full">{ing.name}</p>
+        {amount && <span className="type-label font-normal text-fg-neutral-subtle text-center">{amount}</span>}
       </div>
     </div>
   );

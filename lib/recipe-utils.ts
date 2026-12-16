@@ -8,24 +8,20 @@
 import { Ingredient, FinalIngredient, VerdictResult } from "./types";
 import { getIngredientEmoji } from "./emoji-map";
 
+// 어떤 레시피에서도 메인 재료 카드가 될 수 없는 재료 (AI 오류 방어용, extract/route.ts와 동일)
+const KEY_INGREDIENT_BLOCKLIST = new Set(["물", "소금", "후추", "흑후추", "백후추", "소금·후추", "소금, 후추"]);
+
 /**
- * 결정론적 주재료 ID 선정.
- * importance + category 점수 기반, 동점 시 원본 순서(idx) 고정.
- * 반환 배열: 주재료 순위 순으로 정렬된 ID 목록.
+ * AI 추출 결과의 is_key_ingredient를 기준으로 메인 재료 ID를 선정.
+ * importance 기반 점수는 사용하지 않음 (시각적 분류와 기능적 분류 독립).
+ * 블랙리스트 재료(물·기본 조미료)는 AI가 true로 반환해도 제외.
+ * 반환: 원본 등장 순서 유지, 최대 4개.
  */
 export function selectKeyIngredientIds(ingredients: Ingredient[]): string[] {
-  const scored = ingredients.map((ing, idx) => {
-    const catScore = ing.category === "main" ? 3 : ing.category === "other" ? 2 : 0;
-    const impScore =
-      ing.importance === "essential" ? 4 : ing.importance === "substitutable" ? 2 : 0;
-    const aiBonus = ing.is_key_ingredient === true ? 0.5 : 0;
-    return { ing, score: catScore + impScore + aiBonus, idx };
-  });
-  const qualified = scored.filter(
-    ({ score, ing }) => score >= 5 || (score >= 4 && ing.is_key_ingredient === true)
-  );
-  qualified.sort((a, b) => b.score - a.score || a.idx - b.idx);
-  return qualified.map(({ ing }) => ing.id);
+  return ingredients
+    .filter((ing) => ing.is_key_ingredient === true && !KEY_INGREDIENT_BLOCKLIST.has(ing.name.trim()))
+    .slice(0, 4)
+    .map((ing) => ing.id);
 }
 
 /**
