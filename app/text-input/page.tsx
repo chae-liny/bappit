@@ -43,7 +43,7 @@ export default function TextInputPage() {
       </div>
 
       <div className="flex-1 max-w-content-max mx-auto w-full px-page-x pt-6 pb-32 flex flex-col">
-        <p className="type-title-1 text--text my-5">
+        <p className="type-heading-1 text--text mt-0 mb-4">
           재료와 조리 순서를 복사해<br>
           </br>붙여넣거나 직접 입력해 주세요.
         </p>
