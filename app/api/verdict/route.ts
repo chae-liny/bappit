@@ -1,4 +1,4 @@
-import { COOKING_STEPS_VERSION, filterCookingTips, isStepArray, joinDependentCookingSteps, missingUsageNotes, stepStyleIssues, validateStepPatches, type StepPatch } from "@/lib/cooking-steps";
+import { COOKING_STEPS_VERSION, filterCookingTips, isCriticalStepIssue, isStepArray, joinDependentCookingSteps, missingUsageNotes, stepStyleIssues, validateStepPatches, type StepPatch } from "@/lib/cooking-steps";
 import { NextRequest, NextResponse } from "next/server";
 import { getIngredientEmoji } from "@/lib/emoji-map";
 import { Ingredient, FinalIngredient, ReplacementStatus } from "@/lib/types";
@@ -164,7 +164,7 @@ export async function POST(req: NextRequest) {
     } = body;
 
     if (body.cooking_steps_version !== COOKING_STEPS_VERSION ||
-        !isStepArray(steps) || stepStyleIssues(steps).length) {
+        !isStepArray(steps) || stepStyleIssues(steps).some(isCriticalStepIssue)) {
       return NextResponse.json({ error: "steps_require_reanalysis" }, { status: 422 });
     }
 

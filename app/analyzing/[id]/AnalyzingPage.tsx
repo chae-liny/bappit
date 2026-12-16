@@ -10,7 +10,7 @@ import { saveRecipe } from "@/lib/recipe-store";
 import { trackEvent } from "@/lib/analytics";
 import { hashFile, hashText } from "@/lib/input-hash";
 import { getCachedExtraction, setCachedExtraction } from "@/lib/extraction-cache";
-import { COOKING_STEPS_VERSION, isStepArray, stepStyleIssues } from "@/lib/cooking-steps";
+import { COOKING_STEPS_VERSION, isCriticalStepIssue, isStepArray, stepStyleIssues } from "@/lib/cooking-steps";
 import { cn } from "@/lib/utils";
 
 const TOAST_ID = "analyzing";
@@ -48,6 +48,8 @@ export default function AnalyzingPage({ recipeId }: { recipeId: string }) {
   const abortRef = useRef<AbortController | null>(null);
   const analysisStarted = useRef(false);
   const touchStartX = useRef(0);
+  const retryCount = useRef(0);
+  const lastErrorCode = useRef("extraction_failed");
 
   const previewUrls = pending?.previewUrls ?? [];
   const files = pending?.files ?? [];
@@ -79,10 +81,11 @@ export default function AnalyzingPage({ recipeId }: { recipeId: string }) {
   }, []);
 
   const handleGoHome = useCallback(() => {
+    trackEvent("Analysis Exit Clicked", { fail_reason: lastErrorCode.current, recipe_id: recipeId });
     toast.dismiss(TOAST_ID);
     clearPendingUpload();
     router.replace("/");
-  }, [router]);
+  }, [router, recipeId]);
 
   const runAnalysis = useCallback(async () => {
     if (analysisStarted.current) return;
@@ -148,9 +151,9 @@ export default function AnalyzingPage({ recipeId }: { recipeId: string }) {
 
       const extraction = await res.json();
 
-      // 조리 순서 버전 및 형식 검증 — API가 유효하지 않은 step을 반환한 경우 조기 차단
+      // 조리 순서 버전 및 구조 검증 — style 이슈는 서버에서 허용된 경우 클라이언트도 허용
       if (extraction.cooking_steps_version !== COOKING_STEPS_VERSION ||
-          !isStepArray(extraction.steps) || stepStyleIssues(extraction.steps).length) {
+          !isStepArray(extraction.steps) || stepStyleIssues(extraction.steps).some(isCriticalStepIssue)) {
         throw new Error("steps_normalization_failed");
       }
 
@@ -176,6 +179,7 @@ export default function AnalyzingPage({ recipeId }: { recipeId: string }) {
       setHasError(true);
 
       const errorCode = (err as Error)?.message ?? "extraction_failed";
+      lastErrorCode.current = errorCode;
       let errorMsg = "레시피를 불러오지 못했어요. 다시 시도해 주세요.";
       if (errorCode === "quota_exceeded") {
         errorMsg = "무료 사용 한도를 초과했어요. 잠시 후 다시 시도해 주세요.";
@@ -203,6 +207,12 @@ export default function AnalyzingPage({ recipeId }: { recipeId: string }) {
           ? {
               label: "다시 시도",
               onClick: () => {
+                retryCount.current += 1;
+                trackEvent("Analysis Retried", {
+                  fail_reason: errorCode,
+                  attempt: retryCount.current,
+                  recipe_id: recipeId,
+                });
                 handleRetry();
                 setTimeout(() => {
                   analysisStarted.current = false;

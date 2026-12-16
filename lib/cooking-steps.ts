@@ -26,13 +26,26 @@ function actionSequence(text: string): string[] {
     .filter((name, index, sequence) => index === 0 || name !== sequence[index - 1]);
 }
 
-const nativeNumbers: Record<string, string> = { 한: "1", 두: "2", 세: "3", 네: "4", 다섯: "5", 여섯: "6" };
+const nativeNumbers: Record<string, string> = { 한: "1", 두: "2", 세: "3", 네: "4", 다섯: "5", 여섯: "6", 반: "1/2" };
+
+const AMOUNT_UNITS = "작은술|큰술|스푼|시간|인분|마리|ml|kg|g|cm|분|초|개|쪽|장|컵|봉|모|알|줌|T|t|도";
 
 function amounts(text: string): string[] {
-  const numeric = text.replace(/(?<![가-힣])(?:한|두|세|네|다섯|여섯)(?=\s*(?:큰술|작은술|스푼|시간|인분|마리|개|쪽|장|컵|봉|모|알|줌)(?![가-힣]))/g,
-    (value) => nativeNumbers[value]);
-  return Array.from(numeric.matchAll(/(?:\d+\s+\d+\/\d+|\d+\/\d+|\d+(?:\.\d+)?)\s*(?:작은술|큰술|스푼|시간|인분|마리|ml|kg|g|cm|분|초|개|쪽|장|컵|봉|모|알|줌|T|t|도)/gi),
-    ([amount]) => amount.replace(/\s+/g, "").replace(/T$/, "큰술").replace(/t$/, "작은술").toLowerCase());
+  const numeric = text
+    .replace(/(?<![가-힣])(?:한|두|세|네|다섯|여섯|반)(?=\s*(?:큰술|작은술|스푼|시간|인분|마리|개|쪽|장|컵|봉|모|알|줌))/g,
+      (value) => nativeNumbers[value])
+    // Expand range notation "2~3개" → "2개 3개" so both bounds are captured uniformly
+    .replace(new RegExp(`(\\d+(?:\\.\\d+)?)\\s*~\\s*(\\d+(?:\\.\\d+)?)\\s*(${AMOUNT_UNITS})`, "gi"),
+      (_, from, to, unit) => `${from}${unit} ${to}${unit}`);
+  return Array.from(numeric.matchAll(new RegExp(`(?:\\d+\\s+\\d+\\/\\d+|\\d+\\/\\d+|\\d+(?:\\.\\d+)?)\\s*(?:${AMOUNT_UNITS})`, "gi")),
+    ([amount]) => {
+      const normalized = amount.replace(/\s+/g, "").replace(/T$/, "큰술").replace(/t$/, "작은술").toLowerCase();
+      // Normalize simple fractions to decimals (1/2큰술 → 0.5큰술) for cross-format comparison
+      return normalized.replace(/^(\d+)\/(\d+)/, (_, num, den) => {
+        const val = Number(num) / Number(den);
+        return Number.isFinite(val) && val > 0 ? String(val) : `${num}/${den}`;
+      });
+    });
 }
 
 function heat(text: string): string[] {
@@ -66,11 +79,19 @@ function sameAmounts(before: string[], after: string[]): boolean {
 // Apply only local wording fixes that do not change ingredients or cooking conditions.
 export function normalizeCookingSentence(value: string): string {
   const sentence = value.trim()
+    // Strip leading step numbers like "1. " or "2) "
+    .replace(/^\d+[.)]\s+/, "")
+    // Remove pictographic emoji that carry no recipe information
+    .replace(/\p{Extended_Pictographic}/gu, "")
+    .replace(/\s+/g, " ").trim()
+    // Wording fixes
     .replace(/고루\s*고루|골고루\s*잘|잘\s*골고루/g, "골고루")
     .replace(/한번 더/g, "한 번 더")
     .replace(/더\s*추가(?=해)/g, "추가")
+    // Strip trailing decoration before 주세요/줘요 conversion so the lookAhead works
+    .replace(/[~!]+$/, "")
     .replace(/([아어여해려워])\s*(?:줘요|주세요)(?=[.!?]*$)/, "$1요")
-    .replace(/[.!?]+$/, "");
+    .replace(/[.!?~]+$/, "");
   return sentence ? `${sentence}.` : "";
 }
 

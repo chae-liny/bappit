@@ -20,6 +20,12 @@ async function getInitializedMixpanel(): Promise<Mixpanel | null> {
       persistence: "localStorage",
       debug: process.env.NODE_ENV === "development",
     });
+    const env =
+      window.location.hostname === "localhost" ||
+      window.location.hostname === "127.0.0.1"
+        ? "development"
+        : "production";
+    mixpanel.register({ environment: env });
     instance = mixpanel;
     return mixpanel;
   })();

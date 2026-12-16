@@ -8,7 +8,7 @@ const compiled = ts.transpileModule(readFileSync("lib/cooking-steps.ts", "utf8")
 }).outputText;
 const stepModule = { exports: {} };
 new Function("exports", compiled)(stepModule.exports);
-const { COOKING_STEPS_VERSION, filterCookingTips, isStepArray, joinDependentCookingSteps, missingUsageNotes, normalizeCookingSentence, sourceStepIssues, stepStyleIssues, validateStepPatches } = stepModule.exports;
+const { COOKING_STEPS_VERSION, filterCookingTips, isCriticalStepIssue, isStepArray, joinDependentCookingSteps, missingUsageNotes, normalizeCookingSentence, sourceStepIssues, stepStyleIssues, validateStepPatches } = stepModule.exports;
 
 const names = ["올리브유", "토마토", "달걀", "간장", "진간장", "멸치액젓", "설탕", "케첩", "피자치즈", "파슬리"];
 const source = [
@@ -87,7 +87,7 @@ test("API 경로는 실패한 원본 그룹만 재시도하고 맞춤 결과에�
     const ingredients = names.map((name, index) => ({
       id: `i${index}`, name, category: "main", importance: "optional", amount: null,
       substitute_info: name === "케첩"
-        ? { judgement: "substitute", replacements: [{ name: "토마토소스", amount: "1스푼" }] }
+        ? { judgement: "substitute", replacements: [{ name: "토마토소스", amount: "1스푼" }], can_omit: null }
         : null,
     }));
     const extracted = { status: "complete", title: "토마토 달걀 볶음", ingredients, steps: source, source_tips: ["토마토 2개를 볶아줘요.", "남은 음식은 밀폐 용기에 보관해요."] };
@@ -171,6 +171,57 @@ test("앞 단계에 의존하는 짧은 동작만 묶고 정보와 다른 조리
   assert.equal(normalizeCookingSentence("고루고루 섞어주세요"), "골고루 섞어요.");
   assert.deepEqual(joinDependentCookingSteps(["간장을 넣어요.", "감자를 푹 삶아요."]), ["간장을 넣어요.", "감자를 푹 삶아요."]);
   assert.deepEqual(joinDependentCookingSteps(normalized), normalized);
+});
+
+test("SNS 장식 문자와 번호가 붙은 단계를 정규화한다", () => {
+  // 물결표 + 주세요 조합
+  assert.equal(normalizeCookingSentence("볶아주세요~"), "볶아요.");
+  assert.equal(normalizeCookingSentence("볶아주세요~!"), "볶아요.");
+  // 번호 접두사
+  assert.equal(normalizeCookingSentence("1. 마늘을 볶아요."), "마늘을 볶아요.");
+  assert.equal(normalizeCookingSentence("2) 간장을 넣어요."), "간장을 넣어요.");
+  // 이미 OK인 형식은 변경 없음
+  assert.equal(normalizeCookingSentence("마늘을 볶아요."), "마늘을 볶아요.");
+  // 반 큰술 / 1/2큰술 / 0.5큰술은 동일 수량으로 비교
+  assert.deepEqual(
+    sourceStepIssues("마요네즈 반 큰술을 넣어 섞어주세요.", ["마요네즈 1/2큰술을 넣어 섞어요."], ["마요네즈"]),
+    []
+  );
+  assert.deepEqual(
+    sourceStepIssues("마요네즈 1/2큰술을 넣어 섞어주세요.", ["마요네즈 0.5큰술을 넣어 섞어요."], ["마요네즈"]),
+    []
+  );
+});
+
+test("범위 수량 표기를 균일하게 비교한다", () => {
+  // 2~3개와 2개 3개를 모두 가진 경우
+  assert.deepEqual(
+    sourceStepIssues("감자 2~3개를 넣어요.", ["감자 2~3개를 넣어요."], ["감자"]),
+    []
+  );
+  // AI가 범위를 풀어서 반환해도 통과
+  assert.deepEqual(
+    sourceStepIssues("감자 2~3개를 넣어요.", ["감자 2개에서 3개를 넣어요."], ["감자"]),
+    []
+  );
+  // 실제 수량 변경은 여전히 실패
+  assert.ok(
+    sourceStepIssues("감자 2~3개를 넣어요.", ["감자 4~5개를 넣어요."], ["감자"]).length
+  );
+  // 분수 → 소수 정규화: 1/2큰술과 0.5큰술은 동일
+  assert.deepEqual(
+    sourceStepIssues("간장 1/2큰술을 넣어요.", ["간장 0.5큰술을 넣어요."], ["간장"]),
+    []
+  );
+});
+
+test("스타일 이슈는 isCriticalStepIssue에서 필수 이슈와 구분된다", () => {
+  const styleIssues = stepStyleIssues(["볶으세요."]);
+  assert.ok(styleIssues.length, "볶으세요 형식은 style 이슈를 갖는다");
+  assert.ok(styleIssues.every((issue) => !isCriticalStepIssue(issue)), "style 이슈는 critical이 아니다");
+  // 필수 이슈 (알려진 재료 추가)는 critical — names에 등록된 재료가 source에 없이 추가된 경우
+  const mandatoryIssues = sourceStepIssues("마늘을 볶아요.", ["마늘과 올리브유를 볶아요."], ["마늘", "올리브유"]);
+  assert.ok(mandatoryIssues.some(isCriticalStepIssue), "재료 추가는 critical 이슈다");
 });
 
 test("팁은 조리법 중복 및 제외된 재료를 제거하고 불완전한 정보는 별도로 안내한다", () => {

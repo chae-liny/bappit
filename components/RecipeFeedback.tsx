@@ -5,12 +5,16 @@ import type { RefObject } from "react";
 import { ArrowUp, ThumbsDown, ThumbsUp } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
+import { trackMixpanelOnly } from "@/lib/analytics";
 import { cn } from "@/lib/utils";
 
 export type RecipeFeedbackRating = "positive" | "negative";
 
 type RecipeFeedbackProps = {
   ctaRef?: RefObject<HTMLDivElement | null>;
+  recipeId?: string;
+  resultId?: string;
+  recipeType?: string;
   initialRating?: RecipeFeedbackRating | null;
   initialOpinion?: string;
   initialSubmitted?: boolean;
@@ -19,6 +23,9 @@ type RecipeFeedbackProps = {
 
 export function RecipeFeedback({
   ctaRef,
+  recipeId,
+  resultId,
+  recipeType,
   initialRating = null,
   initialOpinion = "",
   initialSubmitted = false,
@@ -29,7 +36,26 @@ export function RecipeFeedback({
   const [submitted, setSubmitted] = useState(initialSubmitted);
   const [submitting, setSubmitting] = useState(false);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const sectionRef = useRef<HTMLElement>(null);
+  const viewedRef = useRef(false);
+  const prevRatingRef = useRef<RecipeFeedbackRating | null>(null);
   const canSend = rating !== null && opinion.trim().length > 0 && !submitting;
+
+  useEffect(() => {
+    const el = sectionRef.current;
+    if (!el) return;
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting && !viewedRef.current) {
+          viewedRef.current = true;
+          trackMixpanelOnly("Feedback Viewed", { recipe_type: recipeType, recipe_id: recipeId, result_id: resultId });
+        }
+      },
+      { threshold: 0.5 }
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [recipeId, resultId, recipeType]);
 
   const keepInputVisible = useCallback(() => {
     window.requestAnimationFrame(() => {
@@ -58,7 +84,17 @@ export function RecipeFeedback({
     if (!rating || !trimmed || !onSubmit || submitting) return;
     setSubmitting(true);
     try {
-      if (await onSubmit(rating, trimmed)) setSubmitted(true);
+      if (await onSubmit(rating, trimmed)) {
+        trackMixpanelOnly("Feedback Submitted", {
+          rating,
+          feedback_text: trimmed.slice(0, 500),
+          opinion_length: trimmed.length,
+          recipe_type: recipeType,
+          recipe_id: recipeId,
+          result_id: resultId,
+        });
+        setSubmitted(true);
+      }
     } catch {
       // 전송 실패 시 초안을 유지하고 완료 문구를 표시하지 않는다.
     } finally {
@@ -67,7 +103,7 @@ export function RecipeFeedback({
   }
 
   return (
-    <section className="mt-6 bg-bg-layer-default p-6" aria-label="레시피 피드백">
+    <section ref={sectionRef} className="mt-6 bg-bg-layer-default p-6" aria-label="레시피 피드백">
       <p className="type-label text-fg-neutral mb-4">이 레시피가 도움이 됐나요?</p>
       <div className="flex gap-2">
         {([
@@ -80,7 +116,19 @@ export function RecipeFeedback({
             variant="secondary"
             aria-pressed={rating === value}
             disabled={submitted}
-            onClick={() => { setRating(value); setSubmitted(false); }}
+            onClick={() => {
+              if (prevRatingRef.current !== value) {
+                prevRatingRef.current = value;
+                trackMixpanelOnly("Feedback Rating Selected", {
+                  rating: value,
+                  recipe_type: recipeType,
+                  recipe_id: recipeId,
+                  result_id: resultId,
+                });
+              }
+              setRating(value);
+              setSubmitted(false);
+            }}
             className={cn(
               "min-w-0 flex-1 h-11 border-0 focus-visible:border-0 gap-2",
               rating === value

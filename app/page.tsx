@@ -22,8 +22,25 @@ export default function UploadPage() {
 
     const files = rawFiles.slice(0, MAX_FILES);
 
+    trackEvent("Upload File Selected", { image_count: files.length });
+
     for (const f of files) {
-      if (!f.type.startsWith("image/") || f.size > MAX_FILE_SIZE) return;
+      if (!f.type.startsWith("image/")) {
+        trackEvent("Upload Failed", {
+          error_code: "invalid_type",
+          error_stage: "validation",
+          image_count: files.length,
+        });
+        return;
+      }
+      if (f.size > MAX_FILE_SIZE) {
+        trackEvent("Upload Failed", {
+          error_code: "file_too_large",
+          error_stage: "validation",
+          image_count: files.length,
+        });
+        return;
+      }
     }
 
     const recipeId = crypto.randomUUID();
@@ -80,7 +97,7 @@ export default function UploadPage() {
 
         {/* Upload area – primary CTA */}
         <button
-          onClick={() => inputRef.current?.click()}
+          onClick={() => { trackEvent("Upload Picker Opened", {}); inputRef.current?.click(); }}
           className={cn(
             "w-full border-2 border-dashed rounded-xl py-[clamp(2rem,5dvh,3.5rem)] flex flex-col items-center gap-3 transition-colors",
             "bg-bg-brand-weak/50 border-stroke-brand-solid/40 hover:bg-bg-brand-weak hover:border-fg-neutral/25 active:bg-bg-brand-weak"

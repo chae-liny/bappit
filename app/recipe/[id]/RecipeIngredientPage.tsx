@@ -421,6 +421,7 @@ export default function RecipeIngredientPage({ recipeId }: { recipeId: string })
   // ── 토글 ──
 
   function toggleExcluded(id: string) {
+    const ing = ingredients.find((i) => i.id === id);
     if (excluded.includes(id)) {
       pendingAutoScrollId.current = null;
       // 제외 해제: 해당 재료 삭제 + 다른 카드 후보 변경 감지
@@ -438,6 +439,14 @@ export default function RecipeIngredientPage({ recipeId }: { recipeId: string })
         return next;
       });
       setExcluded(newExcluded);
+      trackEvent("Ingredient Selection Changed", {
+        ingredient_name: ing?.name,
+        category: ing?.category,
+        importance: ing?.importance,
+        is_selected: false,
+        excluded_count: newExcluded.length,
+        recipe_id: recipeId,
+      });
     } else {
       pendingAutoScrollId.current = excluded.length > 0 ? id : null;
       // 제외 추가: 다른 카드 후보 변경 감지
@@ -454,11 +463,25 @@ export default function RecipeIngredientPage({ recipeId }: { recipeId: string })
         return next;
       });
       setExcluded(newExcluded);
+      trackEvent("Ingredient Selection Changed", {
+        ingredient_name: ing?.name,
+        category: ing?.category,
+        importance: ing?.importance,
+        is_selected: true,
+        excluded_count: newExcluded.length,
+        recipe_id: recipeId,
+      });
     }
   }
 
   function setReplStatus(ingId: string, s: ReplacementStatus) {
     setReplacementStatus((prev) => ({ ...prev, [ingId]: s }));
+    const ing = ingredients.find((i) => i.id === ingId);
+    trackEvent("Replacement Status Set", {
+      ingredient_name: ing?.name,
+      status: s,
+      recipe_id: recipeId,
+    });
   }
 
   function resetAll() {
@@ -584,6 +607,14 @@ export default function RecipeIngredientPage({ recipeId }: { recipeId: string })
 
   async function goPersonalized() {
     if (personalizedDisabled || !showPersonalized || isPersonalizing) return;
+
+    const attemptId = crypto.randomUUID();
+    trackEvent("Personalization Requested", {
+      excluded_count: excluded.length,
+      attempt_id: attemptId,
+      recipe_id: recipeId,
+    });
+
     setIsPersonalizing(true);
 
     try {
@@ -612,6 +643,7 @@ export default function RecipeIngredientPage({ recipeId }: { recipeId: string })
         } else if (errorCode === "quota_exceeded") {
           errorMsg = "무료 사용 한도를 초과했어요. 잠시 후 다시 시도해 주세요.";
         }
+        trackEvent("Personalization Failed", { error_code: errorCode, attempt_id: attemptId, recipe_id: recipeId });
         toast.error(errorMsg);
         return;
       }
@@ -639,6 +671,7 @@ export default function RecipeIngredientPage({ recipeId }: { recipeId: string })
       });
       router.push(`/recipe/${recipeId}/card?tab=personalized`);
     } catch {
+      trackEvent("Personalization Failed", { error_code: "network_error", attempt_id: attemptId, recipe_id: recipeId });
       toast.error("레시피를 정리하지 못했어요. 다시 시도해 주세요.");
     } finally {
       setIsPersonalizing(false);

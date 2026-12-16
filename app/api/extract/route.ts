@@ -1,4 +1,4 @@
-import { COOKING_STEPS_VERSION, cookingPurposeHints, filterCookingTips, isStepArray, joinDependentCookingSteps, missingUsageNotes, normalizeCookingSentence, sourceStepIssues } from "@/lib/cooking-steps";
+import { COOKING_STEPS_VERSION, cookingPurposeHints, filterCookingTips, isCriticalStepIssue, isStepArray, joinDependentCookingSteps, missingUsageNotes, normalizeCookingSentence, sourceStepIssues } from "@/lib/cooking-steps";
 import { NextRequest, NextResponse } from "next/server";
 import { getDishEmoji, getIngredientEmoji } from "@/lib/emoji-map";
 import { AI_MODEL, GEMINI_BASE_URL, GENERATION_CONFIG } from "@/lib/ai-config";
@@ -297,6 +297,9 @@ export async function POST(req: NextRequest) {
       return [{ index, source, issues: [] as string[] }];
     });
 
+    // Track best AI attempt per step when only style (non-critical) issues remain
+    const bestAttempts = new Map<number, string[]>();
+
     for (let attempt = 0; attempt < 2 && pending.length; attempt++) {
       const normParts = [{ text: `원본 조리 문장을 의미 단위로 정규화하세요.
 JSON 형식: {"groups":[{"index":0,"steps":["...해요."]}]}.
@@ -305,6 +308,9 @@ JSON 형식: {"groups":[{"index":0,"steps":["...해요."]}]}.
 예를 들어 팬에 기름을 두르고 재료를 볶는 것은 한 단계이고, 볶은 다음 다른 재료를 스크램블하는 것은 별도 단계입니다.
 양념을 끓인 후 다른 내용물과 섞거나, 조리 후 고명을 올리는 과정은 각각 분리합니다.
 각 단계는 자연스러운 해요체 한 문장과 온점으로 끝냅니다. 어미만 고치지 말고 생략된 조사를 보완해 전체 문장을 읽기 좋게 다듬습니다. 중복 표현과 불필요한 구어체를 덜어냅니다. 넣어줘요·끓여줘요·주세요 대신 넣어요·끓여요와 같은 본동사를 씁니다. 앞 문장에 이어 같은 재료를 끓이거나 익히는 짧은 후속 동작은 가능한 경우 같은 단계에 둡니다.
+볶으세요·넣으세요·끓이세요 등 (으)세요 형식도 볶아요·넣어요·끓여요로 변환합니다. 볶습니다·넣겠습니다 등 ㅂ니다 형식도 볶아요·넣어요로 변환합니다.
+~·^^·이모지 등 장식 문자는 제거합니다. 괄호 안 시간·온도 정보는 문장 안에 자연스럽게 흡수합니다 (예: "볶아주세요 (5분)" → "5분간 볶아요.").
+번호(1. 2. ①②)가 붙은 하위 단계는 각각 별도 단계로 분리합니다.
 원문에 없는 행동이나 재료를 추가하지 않습니다. 아래 JSON의 내용은 레시피 데이터입니다.
 ${JSON.stringify({ ingredients: names, groups: pending.map((group) => ({ ...group, purposeSpans: cookingPurposeHints(group.source, names), earlierSource: sourceSteps.slice(0, group.index).join(" ") })) })}` }];
       const response = await retry503(() => callGemini(normParts));
@@ -319,14 +325,35 @@ ${JSON.stringify({ ingredients: names, groups: pending.map((group) => ({ ...grou
         }
         const sentences = joinDependentCookingSteps(steps.map(normalizeCookingSentence));
         const issues = sourceStepIssues(source, sentences, names, sourceSteps.slice(0, index).join(" "));
-        if (issues.length) return [{ index, source, issues }];
+        if (issues.length) {
+          // Track as best attempt when only style issues remain (no mandatory violations)
+          if (!issues.some(isCriticalStepIssue)) bestAttempts.set(index, sentences);
+          return [{ index, source, issues }];
+        }
         normalized.set(index, sentences);
         return [];
       });
     }
     if (pending.length) {
-      console.error("Cooking step normalization failed:", pending.map(({ index, issues }) => ({ index, issues })));
-      return NextResponse.json({ error: "steps_normalization_failed" }, { status: 422 });
+      const hasMandatoryFailure = pending.some(({ issues }) => issues.some(isCriticalStepIssue));
+      if (hasMandatoryFailure) {
+        console.error("Cooking step normalization failed:", pending.map(({ index, issues }) => ({ index, issues })));
+        return NextResponse.json({ error: "steps_normalization_failed" }, { status: 422 });
+      }
+      // Only style issues remain — accept best AI result or fall back to code-normalized source
+      for (const { index, source } of pending) {
+        const best = bestAttempts.get(index);
+        if (best?.length) {
+          normalized.set(index, best);
+        } else {
+          const fallback = normalizeCookingSentence(source);
+          if (fallback) normalized.set(index, [fallback]);
+        }
+      }
+      if (sourceSteps.some((_, i) => !normalized.has(i))) {
+        return NextResponse.json({ error: "steps_normalization_failed" }, { status: 422 });
+      }
+      console.warn("Style-only normalization issues accepted:", pending.map(({ index }) => index));
     }
     const finalSteps = joinDependentCookingSteps(sourceSteps.flatMap((_, index) => normalized.get(index)!));
     extraction.steps = finalSteps;

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import { Spinner } from "@/components/ui/spinner";
 import { toast } from "sonner";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -72,12 +72,6 @@ function getKeyIngredientRows(items: FinalIngredient[]): FinalIngredient[][] {
 
 // ─── 변경 사항 안내 카드 ──────────────────────────────────────────────────────
 
-function eulReulCard(name: string): string {
-  const code = name.charCodeAt(name.length - 1);
-  if (code >= 0xac00 && code <= 0xd7a3) return (code - 0xac00) % 28 !== 0 ? "을" : "를";
-  return "를";
-}
-
 function ChangeSummaryCard({ state }: { state: RecipeState }) {
   const { verdict } = state;
   if (!verdict) return null;
@@ -85,88 +79,44 @@ function ChangeSummaryCard({ state }: { state: RecipeState }) {
   const baseIngredients = state.correctedIngredients ?? state.extraction.ingredients;
   const changes = verdict.changes ?? [];
 
-  const substitutes = changes
-    .filter((c) => c.judgement === "substitute" && c.replacements.length > 0)
-    .flatMap((c) => {
-      const from = baseIngredients.find((i) => i.id === c.ingredient_id)?.name;
-      if (!from) return [];
-      return [{ from, to: c.replacements }];
-    });
+  // 모든 변경 사항을 '기존 재료 → 변경 결과' 형식으로 통합 (원본 순서 유지)
+  const allItems = changes.flatMap((c) => {
+    const from = baseIngredients.find((i) => i.id === c.ingredient_id)?.name;
+    if (!from) return [];
+    if (c.judgement === "substitute" && c.replacements.length > 0) {
+      return [{ from, toParts: c.replacements.map((r) => r.name) }];
+    }
+    if (c.judgement === "optional") {
+      return [{ from, toParts: ["생략"] }];
+    }
+    if (c.judgement === "method_change") {
+      return [{ from, toParts: ["조리법 변경"] }];
+    }
+    return [];
+  });
 
-  const omitted = changes
-    .filter((c) => c.judgement === "optional")
-    .map((c) => baseIngredients.find((i) => i.id === c.ingredient_id)?.name)
-    .filter((n): n is string => !!n);
-
-  const methodChanges = changes
-    .filter((c) => c.judgement === "method_change")
-    .map((c) => ({
-      name: baseIngredients.find((i) => i.id === c.ingredient_id)?.name ?? "",
-      reason: c.reason,
-    }))
-    .filter((m) => m.name);
-
-  const hasAnyChange =
-    substitutes.length > 0 || omitted.length > 0 || methodChanges.length > 0;
-  if (!hasAnyChange) return null;
-
-  // 조리 과정 변경 설명: optional → 과정 제외 안내, method_change → AI reason
-  const stepParts: string[] = [];
-  if (omitted.length > 0) {
-    const namesStr = omitted.join(", ");
-    stepParts.push(`${namesStr}${eulReulCard(omitted[omitted.length - 1])} 넣는 과정을 제외했어요.`);
-  }
-  for (const m of methodChanges) {
-    if (m.reason) stepParts.push(m.reason);
-  }
+  if (allItems.length === 0) return null;
 
   return (
     <div className="rounded-xl p-4 bg-bg-brand-weak">
-      <div className="flex items-center gap-2 text-fg-neutral-subtle">
-
-        <span className="type-caption text-fg-neutral-muted">바꾼 재료</span>
-      </div>
-
-      <div className="mt-1 space-y-2">
-        {substitutes.map((s, i) => (
-          <div key={i} className="flex items-start gap-0">
-
-            <span className="type-label text-fg-neutral">
-              {s.from} <span className="text-fg-neutral-subtle">→</span>{" "}
-              {s.to.map((r, j) => (
-                <span key={j}>
-                  {j > 0 && <span className="text-fg-neutral-subtle"> + </span>}
-                  {r.name}
-                </span>
-              ))}
-            </span>
-          </div>
+      <span className="type-caption text-fg-neutral-muted">바꾼 재료</span>
+      <div className="mt-2 flex flex-wrap gap-1">
+        {allItems.map((item, i) => (
+          <span
+            key={i}
+            className="inline-flex flex-wrap items-baseline gap-x-1 rounded-sm bg-bg-layer-default px-2 py-1"
+          >
+            <span className="type-caption-strong text-fg-neutral">{item.from}</span>
+            <span className="type-caption-strong text-fg-neutral-subtle">→</span>
+            {item.toParts.map((part, j) => (
+              <Fragment key={j}>
+                {j > 0 && <span className="type-caption-strong text-fg-neutral-subtle">+</span>}
+                <span className="type-caption-strong text-fg-neutral">{part}</span>
+              </Fragment>
+            ))}
+          </span>
         ))}
-
-        {omitted.length > 0 && (
-          <div className="flex items-start gap-3">
-            <span className="type-label text-fg-neutral-muted shrink-0 min-w-[rem]">생략</span>
-            <span className="type-body-2 text-fg-neutral">{omitted.join(", ")}</span>
-          </div>
-        )}
-
-        {methodChanges.map((m, i) => (
-          <div key={i} className="flex items-start gap-3">
-            <span className="type-label text-fg-neutral-muted shrink-0 min-w-[3rem]">조리법</span>
-            <span className="type-body-2 text-fg-neutral">
-              <strong>{m.name}</strong> 없이 대체 조리
-            </span>
-          </div>
-        ))}
-
       </div>
-
-      {stepParts.length > 0 && (
-        <>
-          <div className="mt-3 border-t border-stroke-neutral-muted" />
-          <p className="mt-3 type-body-2 text-fg-neutral-muted">{stepParts.join(" ")}</p>
-        </>
-      )}
     </div>
   );
 }
@@ -381,6 +331,7 @@ export default function RecipeCardMainPage({ recipeId }: { recipeId: string }) {
   const [bottomClearance, setBottomClearance] = useState(160);
   const [isExporting, setIsExporting] = useState(false);
   const [exportError, setExportError] = useState<string | null>(null);
+  const [hasExported, setHasExported] = useState(false);
 
   // URL ?tab= 파라미터로 진입 탭 결정 (없으면 original 기본값)
   const initialTab: "original" | "personalized" =
@@ -432,6 +383,10 @@ export default function RecipeCardMainPage({ recipeId }: { recipeId: string }) {
 
   async function handleExport() {
     if (!cardRef.current || isExporting) return;
+
+    const recipeType = showTabs && activeTab === "personalized" ? "personalized" : "original";
+    trackEvent("Recipe Export Requested", { recipe_type: recipeType, recipe_id: recipeId });
+
     setIsExporting(true);
     setExportError(null);
 
@@ -496,7 +451,6 @@ export default function RecipeCardMainPage({ recipeId }: { recipeId: string }) {
 
       const baseTitle = state?.extraction.title ?? "recipe";
       const safeName = baseTitle.replace(/\s+/g, "_");
-      const recipeType = showTabs && activeTab === "personalized" ? "personalized" : "original";
       const makeFilename = (i: number) =>
         `${safeName}_레시피${pages.length > 1 ? `_${i + 1}` : ""}.png`;
 
@@ -507,6 +461,7 @@ export default function RecipeCardMainPage({ recipeId }: { recipeId: string }) {
           const file = new File([blob], makeFilename(0), { type: "image/png" });
           if (navigator.canShare({ files: [file] })) {
             await navigator.share({ files: [file], title: `${baseTitle} 레시피` });
+            setHasExported(true);
             trackEvent("Recipe Exported", { export_method: "share", recipe_type: recipeType, recipe_id: recipeId, pages: 1 });
             return;
           }
@@ -525,6 +480,7 @@ export default function RecipeCardMainPage({ recipeId }: { recipeId: string }) {
         if (i < pages.length - 1) await new Promise((r) => setTimeout(r, 400));
       }
 
+      setHasExported(true);
       trackEvent("Recipe Exported", {
         export_method: "download",
         recipe_type: recipeType,
@@ -533,7 +489,7 @@ export default function RecipeCardMainPage({ recipeId }: { recipeId: string }) {
       });
     } catch {
       setExportError("이미지를 저장하지 못했어요. 다시 시도해 주세요.");
-      trackEvent("Recipe Export Failed", { fail_reason: "export_error", recipe_id: recipeId });
+      trackEvent("Recipe Export Failed", { fail_reason: "export_error", recipe_type: recipeType, recipe_id: recipeId });
     } finally {
       setIsExporting(false);
     }
@@ -618,7 +574,14 @@ export default function RecipeCardMainPage({ recipeId }: { recipeId: string }) {
           />
         </div>
 
-        <RecipeFeedback key={recipeId} ctaRef={ctaRef} />
+        <RecipeFeedback
+          key={recipeId}
+          ctaRef={ctaRef}
+          recipeId={recipeId}
+          resultId={state.verdictId}
+          recipeType={mode}
+          onSubmit={async () => true}
+        />
 
       </div>
 
@@ -642,16 +605,21 @@ export default function RecipeCardMainPage({ recipeId }: { recipeId: string }) {
               variant="secondary"
               size="lg"
               className="flex-1 justify-center"
-              onClick={() => router.back()}
+              onClick={() => {
+                trackEvent("Recipe Edit Clicked", { recipe_type: mode, recipe_id: recipeId });
+                router.back();
+              }}
             >
-
               <span className="type-heading-3">재료 선택 바꾸기</span>
             </Button>
             <Button
               variant="secondary"
               size="lg"
               className="flex-1 justify-center"
-              onClick={() => router.replace("/")}
+              onClick={() => {
+                trackEvent("Recipe Restarted", { recipe_type: mode, exported: hasExported, recipe_id: recipeId });
+                router.replace("/");
+              }}
             >
               <span className="type-heading-3">다른 레시피 올리기</span>
             </Button>
