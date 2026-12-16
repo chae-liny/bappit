@@ -57,7 +57,7 @@ export default function UploadPage() {
 
 
         {/* Before / After */}
-        <div className="mb-5 [@media(min-height:820px)]:mb-10 flex items-start gap-2">
+        <div className="mb-5 [@media(min-height:820px)]:mb-12 flex items-start gap-2">
           <div className="flex-1 min-w-0">
             <p className="type-caption text-fg-neutral-subtle text-center mb-1.5">캡처한 레시피</p>
             <div className="relative h-28 [@media(min-height:820px)]:h-40 rounded-lg overflow-hidden bg-bg-neutral-muted">
@@ -82,7 +82,7 @@ export default function UploadPage() {
         <button
           onClick={() => inputRef.current?.click()}
           className={cn(
-            "w-full border-2 border-dashed rounded-xl py-8 [@media(min-height:820px)]:py-12 flex flex-col items-center gap-3 transition-colors",
+            "w-full border-2 border-dashed rounded-xl py-8 [@media(min-height:820px)]:py-14 flex flex-col items-center gap-3 transition-colors",
             "bg-bg-brand-weak/50 border-stroke-brand-solid/40 hover:bg-bg-brand-weak hover:border-fg-neutral/25 active:bg-bg-brand-weak"
           )}
         >
