@@ -708,12 +708,12 @@ export default function RecipeIngredientPage({ recipeId }: { recipeId: string })
           </div>
 
           {/* 안내 문구 */}
-          <div className="!mt-0 mb-6">
+          <div className="!mt-0 mb-4">
             <h2 className="type-title-1 text-fg-neutral">
               없는 재료를 골라주세요.
             </h2>
             <p className="mt-2 type-body-1 text-fg-neutral-muted">
-              재료를 선택하면 대체하거나 빼도 되는지 바로 알려드려요.
+              재료를 선택하면 대체하거나 빼도 되는지 알려드려요.
             </p>
           </div>
 

@@ -44,7 +44,7 @@ export default function UploadPage() {
     <div className="min-h-dvh flex flex-col">
       <div className="flex-1 max-w-content-max mx-auto w-full px-page-x pt-6 pb-6 [@media(min-height:820px)]:pt-10 [@media(min-height:820px)]:pb-10">
         {/* Hero */}
-        <div className="mb-5 [@media(min-height:820px)]:mb-10">
+        <div className="mb-5 [@media(min-height:820px)]:mb-8">
           <Image src="/bappit.svg" alt="bappit" width={88} height={24} className="mb-4 [@media(min-height:820px)]:mb-6" priority />
           <h1 className="type-title-1 text-fg-neutral">
             저장한 레시피, 내게 딱 맞게.
@@ -82,7 +82,7 @@ export default function UploadPage() {
         <button
           onClick={() => inputRef.current?.click()}
           className={cn(
-            "w-full border-2 border-dashed rounded-xl py-8 [@media(min-height:820px)]:py-14 flex flex-col items-center gap-4 transition-colors",
+            "w-full border-2 border-dashed rounded-xl py-8 [@media(min-height:820px)]:py-12 flex flex-col items-center gap-3 transition-colors",
             "bg-bg-brand-weak/50 border-stroke-brand-solid/40 hover:bg-bg-brand-weak hover:border-fg-neutral/25 active:bg-bg-brand-weak"
           )}
         >
