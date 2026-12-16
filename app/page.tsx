@@ -60,19 +60,19 @@ export default function UploadPage() {
         <div className="mb-5 [@media(min-height:820px)]:mb-12 flex items-start gap-2">
           <div className="flex-1 min-w-0">
             <p className="type-caption text-fg-neutral-subtle text-center mb-1.5">캡처한 레시피</p>
-            <div className="relative h-28 [@media(min-height:820px)]:h-40 rounded-lg overflow-hidden bg-bg-neutral-muted">
+            <div className="relative h-[clamp(7rem,18dvh,10rem)] rounded-lg overflow-hidden bg-bg-neutral-muted">
               <Image src="/image/before.jpg" alt="Before 레시피" fill className="object-contain" />
             </div>
           </div>
           <div className="shrink-0 flex flex-col">
             <div aria-hidden className="h-[1.125rem] mb-1.5" />
-            <div className="h-28 [@media(min-height:820px)]:h-40 flex items-center">
+            <div className="h-[clamp(7rem,18dvh,10rem)] flex items-center">
               <ArrowRight className="w-4 h-4 text-fg-neutral-subtle" />
             </div>
           </div>
           <div className="flex-1 min-w-0">
             <p className="type-caption text-fg-neutral-subtle text-center mb-1.5">한 장으로 정리</p>
-            <div className="relative h-28 [@media(min-height:820px)]:h-40 rounded-lg overflow-hidden bg-bg-neutral-muted">
+            <div className="relative h-[clamp(7rem,18dvh,10rem)] rounded-lg overflow-hidden bg-bg-neutral-muted">
               <Image src="/image/after.jpg" alt="After 레시피" fill className="object-contain" />
             </div>
           </div>
@@ -82,7 +82,7 @@ export default function UploadPage() {
         <button
           onClick={() => inputRef.current?.click()}
           className={cn(
-            "w-full border-2 border-dashed rounded-xl py-8 [@media(min-height:820px)]:py-14 flex flex-col items-center gap-3 transition-colors",
+            "w-full border-2 border-dashed rounded-xl py-[clamp(2rem,5dvh,3.5rem)] flex flex-col items-center gap-3 transition-colors",
             "bg-bg-brand-weak/50 border-stroke-brand-solid/40 hover:bg-bg-brand-weak hover:border-fg-neutral/25 active:bg-bg-brand-weak"
           )}
         >
