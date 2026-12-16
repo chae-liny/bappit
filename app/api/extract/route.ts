@@ -2,6 +2,7 @@ import { COOKING_STEPS_VERSION, cookingPurposeHints, filterCookingTips, isCritic
 import { NextRequest, NextResponse } from "next/server";
 import { getDishEmoji, getIngredientEmoji } from "@/lib/emoji-map";
 import { AI_MODEL, GEMINI_BASE_URL, GENERATION_CONFIG } from "@/lib/ai-config";
+import { isKeyIngredientBlocked } from "@/lib/key-ingredient-rules";
 import { validateExtraction, detectImportanceContradictions } from "@/lib/extract-validator";
 import { buildSubstitutionDBPrompt } from "@/lib/substitution-db";
 
@@ -79,23 +80,28 @@ const SYSTEM_PROMPT = `당신은 한국어 레시피 추출 전문가입니다. 
 - is_key_ingredient: 레시피 카드의 시각적 강조용 메인 재료 여부. importance와 무관하게 독립적으로 판단 (true/false)
   판단 목적: 완성된 요리를 대표하는 메인 재료 카드 선정. 조리 가능 여부(importance)와 완전히 별개임
   선정 기준 — 다음 중 해당하면 true:
-    · 요리명과 직접적으로 관련된 재료 (예: 나폴리탄의 파스타면, 김치찜의 김치, 계란찜의 달걀)
-    · 완성된 요리에서 눈에 보이는 주요 구성 재료 (그릇에 담겼을 때 식별 가능한 핵심 재료)
-    · 요리의 정체성과 식감을 결정하는 재료 (단백질 공급원, 주요 채소, 베이스 재료 등)
+    · 요리명과 직접적으로 관련된 재료 (예: 나폴리탄의 파스타면·케첩, 김치찜의 김치, 계란찜의 달걀, 카레의 카레가루)
+    · 완성된 요리에서 눈에 보이는 주요 구성 재료 중 요리의 뼈대가 되는 것 (단백질 공급원, 핵심 채소/재료)
+    · 요리의 맛·색·특성을 결정하는 소스·양념·페이스트
+      (나폴리탄의 케첩, 된장찌개의 된장, 카레의 카레가루, 마파두부의 두반장, 페스토 파스타의 바질페스토 등)
+      ※ 소스·양념이라도 "이 소스 없이는 이 요리가 성립하지 않는다"면 반드시 true
   제외 기준 — 다음에 해당하면 반드시 false:
     · 물 — 조리에 필수이더라도 반드시 false (예외 없음)
-    · 조리용 기름(식용유·참기름·버터 등), 소금·후추 등 기본 조미료, 장식용 고명
+    · 조리용 기름(식용유·참기름·버터 등), 소금·후추·간장·굴소스·맛술 등 범용 조미료, 장식용 고명
       단, 요리 자체의 주요 구성인 경우 예외 (예: 버터구이의 버터, 올리브오일 파스타의 올리브오일)
-    · 풍미·향을 더하기 위한 보조 재료 (편마늘·다진마늘·생강·청양고추 등)
-      단, 마늘 자체가 요리의 주요 구성인 경우 예외 (예: 마늘구이, 알리오올리오의 마늘)
+    · 풍미·향을 더하기 위한 보조 재료 및 풍미 채소 (편마늘·다진마늘·생강·청양고추·양파·대파 등)
+      단, 해당 재료 자체가 요리의 주인공인 경우 예외 (예: 마늘구이·알리오올리오의 마늘, 양파볶음의 양파, 파전의 대파)
     · 선정 기준 중 하나도 해당하지 않는 재료
   importance와의 혼동 금지:
-    · "essential"이라도 is_key_ingredient가 false일 수 있음 (예: 물, 소금)
-    · "optional"이나 "substitutable"이라도 is_key_ingredient가 true일 수 있음 (예: 양파, 대파)
+    · "essential"이라도 is_key_ingredient가 false일 수 있음 (예: 물, 소금, 양파)
+    · "optional"이나 "substitutable"이라도 is_key_ingredient가 true일 수 있음 (예: 치즈, 버섯, 소스류)
     · is_key_ingredient는 요리의 시각적·구성적 역할을 기준으로 판단하고, importance는 조리 가능 여부를 기준으로 별도 판단
   개수: 1~4개. 기준을 충족하는 재료가 없으면 모두 false. 기준 미달 재료로 개수를 채우지 않음
   순서: 원본 레시피 등장 순서(ID 오름차순) 기준으로 판단
-  예시 — 계란찜: 달걀만 true / 목살 김치찜: 목살·김치·두부 true / 나폴리탄: 파스타면·소시지·양파 true (물·식용유·케첩·굴소스·후추 모두 false)
+  예시 — 계란찜: 달걀만 true / 목살 김치찜: 목살·김치·두부 true
+       나폴리탄: 파스타면·소시지·케첩 true (물·식용유·양파·굴소스·후추 모두 false)
+       된장찌개: 두부·된장·돼지고기 true (물·양파·대파·마늘 모두 false)
+       카레라이스: 닭고기·감자·카레가루 true (양파·당근·물·기름 모두 false)
 - ingredients[].emoji: is_key_ingredient가 true인 재료에만 단일 이모지 부여
   1순위: 실제 식재료와 정확히 일치하는 이모지 (계란/달걀→🥚, 토마토→🍅, 감자→🥔, 닭→🍗, 소고기→🥩)
   2순위: 동일 범주 이모지 (팽이버섯→🍄, 닭가슴살→🍗, 갈비살→🥩)
@@ -397,18 +403,12 @@ ${JSON.stringify({ ingredients: names, groups: pending.map((group) => ({ ...grou
       });
     }
 
-    // 메인 재료(is_key_ingredient) 차단 목록: AI가 잘못 분류해도 카드에 올 수 없는 재료
-    // 물은 무조건 차단; 소금·후추 등 기본 조미료는 단독 표기 형태만 차단 (복합 재료 허용)
-    const KEY_INGREDIENT_BLOCKLIST = new Set(["물", "소금", "후추", "흑후추", "백후추", "소금·후추", "소금, 후추"]);
-    function isBlocklisted(name: string): boolean {
-      return KEY_INGREDIENT_BLOCKLIST.has(name.trim());
-    }
-
     // is_key_ingredient 최대 4개 강제 + 이모지 코드 기반 정규화 + amount 정제
+    // 차단 목록은 lib/key-ingredient-rules.ts 공통 모듈 사용 (클라이언트와 동일 기준)
     if (Array.isArray(extraction.ingredients)) {
       let keyCount = 0;
       extraction.ingredients = extraction.ingredients.map((ing: { name?: string; is_key_ingredient?: boolean; emoji?: string | null;[key: string]: unknown }) => {
-        const isKey = ing.is_key_ingredient === true && !isBlocklisted(ing.name ?? "") && keyCount < 4;
+        const isKey = ing.is_key_ingredient === true && !isKeyIngredientBlocked(ing.name ?? "") && keyCount < 4;
         if (isKey) keyCount++;
         const emoji = isKey ? getIngredientEmoji(ing.name ?? "", ing.emoji) : null;
 

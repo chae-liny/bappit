@@ -7,9 +7,7 @@
 
 import { Ingredient, FinalIngredient, VerdictResult } from "./types";
 import { getIngredientEmoji } from "./emoji-map";
-
-// 어떤 레시피에서도 메인 재료 카드가 될 수 없는 재료 (AI 오류 방어용, extract/route.ts와 동일)
-const KEY_INGREDIENT_BLOCKLIST = new Set(["물", "소금", "후추", "흑후추", "백후추", "소금·후추", "소금, 후추"]);
+import { isKeyIngredientBlocked } from "./key-ingredient-rules";
 
 /**
  * AI 추출 결과의 is_key_ingredient를 기준으로 메인 재료 ID를 선정.
@@ -19,7 +17,7 @@ const KEY_INGREDIENT_BLOCKLIST = new Set(["물", "소금", "후추", "흑후추"
  */
 export function selectKeyIngredientIds(ingredients: Ingredient[]): string[] {
   return ingredients
-    .filter((ing) => ing.is_key_ingredient === true && !KEY_INGREDIENT_BLOCKLIST.has(ing.name.trim()))
+    .filter((ing) => ing.is_key_ingredient === true && !isKeyIngredientBlocked(ing.name))
     .slice(0, 4)
     .map((ing) => ing.id);
 }
@@ -147,6 +145,36 @@ export function patchVerdictWithCanonical(
       };
     }
   });
+
+  // 3. key 재료를 canonicalIds 순서로 재배치
+  // buildOrderedFinalIngredients는 sortedIngredients(importance 기준) 순서를 따르므로
+  // key 재료가 importance 차이에 의해 원본 카드와 다른 순서로 놓일 수 있음.
+  // 원본 카드가 사용하는 canonicalIds 순서와 일치시킨다.
+  const getCanonicalPos = (fi: FinalIngredient): number => {
+    const baseIng = baseByName.get(fi.name);
+    if (baseIng) {
+      const ci = canonicalIds.indexOf(baseIng.id);
+      if (ci !== -1) return ci;
+    }
+    const ci = substitutedCanonicalByRepName.get(fi.name);
+    return ci !== undefined ? ci : canonicalIds.length;
+  };
+
+  const keyPositions: number[] = [];
+  const keyItems: FinalIngredient[] = [];
+  patched.forEach((fi, idx) => {
+    if (fi.is_key_ingredient) {
+      keyPositions.push(idx);
+      keyItems.push(fi);
+    }
+  });
+
+  if (keyPositions.length > 1) {
+    keyItems.sort((a, b) => getCanonicalPos(a) - getCanonicalPos(b));
+    const result = [...patched];
+    keyPositions.forEach((pos, i) => { result[pos] = keyItems[i]; });
+    return { ...verdict, final_ingredients: result };
+  }
 
   return {
     ...verdict,
