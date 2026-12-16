@@ -11,6 +11,7 @@ import { RecipeFeedback } from "@/components/RecipeFeedback";
 import { loadRecipe } from "@/lib/recipe-store";
 import { FinalIngredient, Ingredient, RecipeState } from "@/lib/types";
 import { selectKeyIngredientIds } from "@/lib/recipe-utils";
+import { getDishEmoji } from "@/lib/emoji-map";
 import { trackEvent } from "@/lib/analytics";
 import { cn, formatChipAmount, normalizeUnitDisplay } from "@/lib/utils";
 
@@ -136,7 +137,8 @@ function RecipeCardDisplay({
   const showPersonalized = mode === "personalized" && !!verdict;
 
   const title = extraction.title ?? "나만의 레시피";
-  const dishEmoji = extraction.emoji ?? "🍽️";
+  // 클라이언트에서 직접 계산 — 캐시된 extraction.emoji가 구버전 패턴으로 생성된 경우 보정
+  const dishEmoji = getDishEmoji(title, extraction.cooking_method ?? null, extraction.emoji ?? null);
   const cookTime = extraction.cook_time;
   const serving = extraction.serving_size;
 

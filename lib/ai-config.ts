@@ -13,7 +13,7 @@ export const GENERATION_CONFIG = {
 };
 
 // 버전 상수 — 프롬프트·스키마·정책 변경 시 올려서 캐시 무효화
-export const EXTRACT_PROMPT_VERSION = "5"; // 원문 추출과 조리 단계 정규화 분리
+export const EXTRACT_PROMPT_VERSION = "6"; // is_key_ingredient 분류 기준 분리 + 이모지 패턴 개선
 export const SCHEMA_VERSION = "2"; // substitute_info.candidates[] 추가
 export const POLICY_VERSION = "4"; // 의존 단계 병합 및 원문 팁 중복 제거
 
