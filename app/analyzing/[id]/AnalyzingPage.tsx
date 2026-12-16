@@ -10,6 +10,7 @@ import { saveRecipe } from "@/lib/recipe-store";
 import { trackEvent } from "@/lib/analytics";
 import { hashFile, hashText } from "@/lib/input-hash";
 import { getCachedExtraction, setCachedExtraction } from "@/lib/extraction-cache";
+import { COOKING_STEPS_VERSION, isStepArray, stepStyleIssues } from "@/lib/cooking-steps";
 import { cn } from "@/lib/utils";
 
 const TOAST_ID = "analyzing";
@@ -146,6 +147,12 @@ export default function AnalyzingPage({ recipeId }: { recipeId: string }) {
       }
 
       const extraction = await res.json();
+
+      // 조리 순서 버전 및 형식 검증 — API가 유효하지 않은 step을 반환한 경우 조기 차단
+      if (extraction.cooking_steps_version !== COOKING_STEPS_VERSION ||
+          !isStepArray(extraction.steps) || stepStyleIssues(extraction.steps).length) {
+        throw new Error("steps_normalization_failed");
+      }
 
       // 성공한 결과를 캐시에 저장
       if (inputHash) {

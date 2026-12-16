@@ -6,6 +6,8 @@ import { AI_MODEL, GEMINI_BASE_URL, GENERATION_CONFIG } from "@/lib/ai-config";
 import { validateVerdictDelta } from "@/lib/extract-validator";
 import { isReplacementAvailable, resolveSubstituteStatus } from "@/lib/ingredient-resolution";
 
+export const maxDuration = 60;
+
 const GEMINI_API_KEY = process.env.GEMINI_API_KEY;
 const GEMINI_URL = `${GEMINI_BASE_URL}/${AI_MODEL}:generateContent`;
 
@@ -129,6 +131,15 @@ function buildFinalIngredients(
   return result;
 }
 
+async function retry503<T extends { ok: boolean }>(fn: () => Promise<T>): Promise<T> {
+  for (let attempt = 0; ; attempt++) {
+    const result = await fn();
+    const isServiceUnavailable = !result.ok && (result as { error?: string }).error === "service_unavailable";
+    if (!isServiceUnavailable || attempt >= 2) return result;
+    await new Promise(r => setTimeout(r, 1000 * (1 << attempt)));
+  }
+}
+
 export async function POST(req: NextRequest) {
   if (!GEMINI_API_KEY) {
     return NextResponse.json({ error: "api_key_missing" }, { status: 500 });
@@ -248,6 +259,10 @@ ${sourceTips.length > 0 ? sourceTips.map((t, i) => `${i + 1}. ${t}`).join("\n") 
 
       if (response.status === 429) return { ok: false, error: "quota_exceeded", status: 429 };
       if (response.status === 503) return { ok: false, error: "service_unavailable", status: 503 };
+      if (response.status === 404) {
+        console.error("Gemini verdict 404: model not found:", AI_MODEL);
+        return { ok: false, error: "model_not_found", status: 500 };
+      }
       if (!response.ok) {
         const errBody = await response.text();
         console.error(`Gemini verdict ${response.status}:`, errBody.slice(0, 200));
@@ -265,7 +280,7 @@ ${sourceTips.length > 0 ? sourceTips.map((t, i) => `${i + 1}. ${t}`).join("\n") 
       }
     }
 
-    let callResult = await callGeminiVerdict();
+    let callResult = await retry503(() => callGeminiVerdict());
     if (!callResult.ok) {
       return NextResponse.json({ error: callResult.error }, { status: callResult.status });
     }
@@ -275,7 +290,7 @@ ${sourceTips.length > 0 ? sourceTips.map((t, i) => `${i + 1}. ${t}`).join("\n") 
     const v1 = validateVerdictDelta(delta);
     if (!v1.ok) {
       console.error("Verdict delta validation failed (attempt 1), retrying:", v1.errors.map((e) => `${e.field}: ${e.message}`).join(", "));
-      callResult = await callGeminiVerdict();
+      callResult = await retry503(() => callGeminiVerdict());
       if (!callResult.ok) {
         return NextResponse.json({ error: callResult.error }, { status: callResult.status });
       }
@@ -348,11 +363,12 @@ ${sourceTips.length > 0 ? sourceTips.map((t, i) => `${i + 1}. ${t}`).join("\n") 
     let checked = validateStepPatches(steps, affectedSteps, ingredientNames, stepChanges);
     if (checked.errors.length && v1.ok && checked.failedIndices.length) {
       const failed = new Set(checked.failedIndices);
-      const repaired = await callGeminiVerdict(`단계 수정만 재시도합니다. changes와 merged_base_ids는 빈 배열로 응답하고,
+      const repairPrompt = `단계 수정만 재시도합니다. changes와 merged_base_ids는 빈 배열로 응답하고,
 affected_steps에는 아래 요청 인덱스의 수정만 반환하세요. 변경 대상이 아닌 단계는 포함하지 마세요.
 확정 재료 변경: ${JSON.stringify(stepChanges)}
 검증 오류: ${JSON.stringify(checked.errors)}
-재검토할 원본 단계: ${JSON.stringify([...failed].map((step_index) => ({ step_index, text: steps[step_index] })))}`);
+재검토할 원본 단계: ${JSON.stringify([...failed].map((step_index) => ({ step_index, text: steps[step_index] })))}`;
+      const repaired = await retry503(() => callGeminiVerdict(repairPrompt));
       if (!repaired.ok) return NextResponse.json({ error: repaired.error }, { status: repaired.status });
       if (validateVerdictDelta(repaired.delta).ok) {
         const patches = repaired.delta.affected_steps as StepPatch[];

@@ -150,6 +150,10 @@ export function sourceStepIssues(source: string, steps: string[], names: string[
   return issues;
 }
 
+export function isCriticalStepIssue(issue: string): boolean {
+  return !/^step \d+: /.test(issue);
+}
+
 export type StepPatch = { step_index: number; new_text: string };
 type StepChange = { name: string; type: string; replacements?: { name: string; amount: string | null }[] };
 

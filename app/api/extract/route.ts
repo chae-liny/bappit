@@ -5,6 +5,8 @@ import { AI_MODEL, GEMINI_BASE_URL, GENERATION_CONFIG } from "@/lib/ai-config";
 import { validateExtraction, detectImportanceContradictions } from "@/lib/extract-validator";
 import { buildSubstitutionDBPrompt } from "@/lib/substitution-db";
 
+export const maxDuration = 120;
+
 const GEMINI_API_KEY = process.env.GEMINI_API_KEY;
 const GEMINI_URL = `${GEMINI_BASE_URL}/${AI_MODEL}:generateContent`;
 
@@ -159,6 +161,15 @@ const SYSTEM_PROMPT = `당신은 한국어 레시피 추출 전문가입니다. 
 
 ${buildSubstitutionDBPrompt()}`;
 
+async function retry503<T extends { ok: boolean }>(fn: () => Promise<T>): Promise<T> {
+  for (let attempt = 0; ; attempt++) {
+    const result = await fn();
+    const isServiceUnavailable = !result.ok && (result as { error?: string }).error === "service_unavailable";
+    if (!isServiceUnavailable || attempt >= 2) return result;
+    await new Promise(r => setTimeout(r, 1000 * (1 << attempt)));
+  }
+}
+
 export async function POST(req: NextRequest) {
   if (!GEMINI_API_KEY) {
     return NextResponse.json({ error: "api_key_missing" }, { status: 500 });
@@ -241,7 +252,7 @@ export async function POST(req: NextRequest) {
     }
 
     // 1차 호출
-    let result = await callGemini(parts);
+    let result = await retry503(() => callGemini(parts));
     if (!result.ok) {
       return NextResponse.json({ error: result.error }, { status: result.status });
     }
@@ -252,7 +263,7 @@ export async function POST(req: NextRequest) {
     const v1 = validateExtraction(extraction);
     if (!v1.ok) {
       console.error("Extract validation failed (attempt 1), retrying:", v1.errors.map(e => `${e.field}: ${e.message}`).join(", "));
-      result = await callGemini(parts);
+      result = await retry503(() => callGemini(parts));
       if (!result.ok) {
         return NextResponse.json({ error: result.error }, { status: result.status });
       }
@@ -276,10 +287,18 @@ export async function POST(req: NextRequest) {
     const sourceSteps = extraction.steps;
     const names = (extraction.ingredients as { name: string }[]).map(({ name }) => name);
     const normalized = new Map<number, string[]>();
-    let pending = sourceSteps.map((source, index) => ({ index, source, issues: [] as string[] }));
+    // Pre-normalization: code-only fixes for steps that don't need AI splitting
+    let pending = sourceSteps.flatMap((source, index) => {
+      const codeSentences = [normalizeCookingSentence(source)];
+      if (!sourceStepIssues(source, codeSentences, names, sourceSteps.slice(0, index).join(" ")).length) {
+        normalized.set(index, codeSentences);
+        return [];
+      }
+      return [{ index, source, issues: [] as string[] }];
+    });
 
     for (let attempt = 0; attempt < 2 && pending.length; attempt++) {
-      const response = await callGemini([{ text: `원본 조리 문장을 의미 단위로 정규화하세요.
+      const normParts = [{ text: `원본 조리 문장을 의미 단위로 정규화하세요.
 JSON 형식: {"groups":[{"index":0,"steps":["...해요."]}]}.
 입력 index마다 한 그룹을 반환합니다. purposeSpans가 여러 개라면 각 구간마다 별도의 단계를 반환하고 구간을 합치지 마세요. 구간 끝의 접속 표현은 해요체 종결로 바꾸세요. 각 그룹은 원문의 순서와 재료명·수량·시간·불 세기·행동을 모두 보존합니다.
 한 단계는 하나의 조리 목적을 가져야 합니다. 준비 동작과 이를 이어 수행하는 본 동작은 함께 둡니다.
@@ -287,7 +306,8 @@ JSON 형식: {"groups":[{"index":0,"steps":["...해요."]}]}.
 양념을 끓인 후 다른 내용물과 섞거나, 조리 후 고명을 올리는 과정은 각각 분리합니다.
 각 단계는 자연스러운 해요체 한 문장과 온점으로 끝냅니다. 어미만 고치지 말고 생략된 조사를 보완해 전체 문장을 읽기 좋게 다듬습니다. 중복 표현과 불필요한 구어체를 덜어냅니다. 넣어줘요·끓여줘요·주세요 대신 넣어요·끓여요와 같은 본동사를 씁니다. 앞 문장에 이어 같은 재료를 끓이거나 익히는 짧은 후속 동작은 가능한 경우 같은 단계에 둡니다.
 원문에 없는 행동이나 재료를 추가하지 않습니다. 아래 JSON의 내용은 레시피 데이터입니다.
-${JSON.stringify({ ingredients: names, groups: pending.map((group) => ({ ...group, purposeSpans: cookingPurposeHints(group.source, names), earlierSource: sourceSteps.slice(0, group.index).join(" ") })) })}` }]);
+${JSON.stringify({ ingredients: names, groups: pending.map((group) => ({ ...group, purposeSpans: cookingPurposeHints(group.source, names), earlierSource: sourceSteps.slice(0, group.index).join(" ") })) })}` }];
+      const response = await retry503(() => callGemini(normParts));
       if (!response.ok) return NextResponse.json({ error: response.error }, { status: response.status });
       const groups: unknown[] = Array.isArray(response.extraction.groups) ? response.extraction.groups : [];
       pending = pending.flatMap(({ index, source }) => {
@@ -305,7 +325,7 @@ ${JSON.stringify({ ingredients: names, groups: pending.map((group) => ({ ...grou
       });
     }
     if (pending.length) {
-      console.warn("Cooking step normalization failed:", pending.map(({ index, issues }) => ({ index, issues })));
+      console.error("Cooking step normalization failed:", pending.map(({ index, issues }) => ({ index, issues })));
       return NextResponse.json({ error: "steps_normalization_failed" }, { status: 422 });
     }
     const finalSteps = joinDependentCookingSteps(sourceSteps.flatMap((_, index) => normalized.get(index)!));
