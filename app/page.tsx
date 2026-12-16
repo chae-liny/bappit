@@ -98,7 +98,7 @@ export default function UploadPage() {
         </button>
 
         {/* Guide */}
-        <div className="mt-4 flex items-start gap-2 p-3.5 rounded-lg bg-bg-neutral-muted">
+        <div className="mt-3 flex items-start gap-2 p-3.5 rounded-lg bg-bg-neutral-muted">
           <Info className="w-4 h-4 text-fg-neutral-muted mt-0.5 shrink-0" />
           <p className="type-caption text-fg-neutral-muted">
             재료와 조리 순서가 모두 보이는 캡처를 올려주세요.<br />여러 요리가 섞인 캡처는 인식이 어려울 수 있어요.
@@ -108,7 +108,7 @@ export default function UploadPage() {
         {/* Text input – secondary CTA */}
         <button
           onClick={() => router.push("/text-input")}
-          className="mt-5 w-full flex items-center justify-center gap-1.5 py-3 type-label text-fg-neutral-muted hover:text-fg-neutral transition-colors"
+          className="mt-4 w-full flex items-center justify-center gap-1.5 py-3 type-label text-fg-neutral-muted hover:text-fg-neutral transition-colors"
         >
           <FileText className="w-4 h-4" />
           텍스트로 입력하기
