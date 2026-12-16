@@ -66,6 +66,12 @@ export function validateExtraction(raw: unknown): ValidationResult {
         if (!Array.isArray(si.replacements)) {
           errors.push({ field: `ingredients[${idx}].substitute_info.replacements`, message: "must be array" });
         }
+        if (si.judgement === "substitute" && typeof si.can_omit !== "boolean" && si.can_omit !== null) {
+          errors.push({ field: `ingredients[${idx}].substitute_info.can_omit`, message: "must be boolean or null" });
+        }
+        if (si.judgement === "optional" && si.can_omit !== true) {
+          errors.push({ field: `ingredients[${idx}].substitute_info.can_omit`, message: "optional judgement must be omittable" });
+        }
       }
     });
   }
@@ -112,10 +118,10 @@ export function detectImportanceContradictions(raw: unknown): ImportanceContradi
     const canOmit = si.can_omit === true;
 
     let corrected = "uncertain";
-    if (judgement === "optional" || canOmit) {
-      corrected = "optional";
-    } else if (judgement === "substitute" || judgement === "method_change") {
+    if (judgement === "substitute" || judgement === "method_change") {
       corrected = "substitutable";
+    } else if (judgement === "optional" || canOmit) {
+      corrected = "optional";
     }
 
     result.push({

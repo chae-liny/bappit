@@ -22,7 +22,7 @@ export const AtomicPalette: Story = {
       <h2 style={{ fontSize: 18, fontWeight: 700, marginBottom: 4 }}>Atomic Color Palette</h2>
       <p style={{ fontSize: 13, color: "#888", marginBottom: 24 }}>
         Primitive Token — <code>--palette-{"{family}-{step}"}</code>
-        {" "}· Gray (00–900), Stone / Red / Amber / Green / Blue (100–900)
+        {" "}· Gray (00–900), Red / Amber / Green / Blue (100–900), Red vivid (#FF4242)
       </p>
       <AtomicPaletteSection />
     </div>
@@ -88,10 +88,23 @@ export const Shadow: Story = {
     <div>
       <h2 style={{ fontSize: 18, fontWeight: 700, marginBottom: 4 }}>Shadow Foundation</h2>
       <p style={{ fontSize: 13, color: "#888", marginBottom: 24 }}>
-        3개 토큰: <code>shadow-bottom</code> · <code>shadow-floating</code> · <code>shadow-overlay</code>
+        4개 토큰: <code>shadow-bottom</code> · <code>shadow-recipe-card</code> · <code>shadow-floating</code> · <code>shadow-overlay</code>
         {" "}· 기반 색상: <code>palette-gray-900</code> (#000000)
       </p>
       <ShadowScale />
+    </div>
+  ),
+};
+
+export const RecipeCardDividers: Story = {
+  name: "Recipe Card / Dividers",
+  render: () => (
+    <div className="max-w-sm rounded-xl overflow-hidden bg-bg-layer-default shadow-recipe-card">
+      <div className="p-6 border-b border-stroke-neutral-muted type-label">레시피 헤더</div>
+      <div className="px-6 py-5 border-b border-stroke-neutral-muted type-label">재료</div>
+      <div className="px-6 py-5 border-b border-stroke-neutral-muted type-label">조리 방법</div>
+      <div className="px-6 py-5 border-b border-stroke-neutral-muted type-label">팁</div>
+      <div className="px-6 py-4 type-caption text-fg-neutral-muted">출처 · bappit</div>
     </div>
   ),
 };

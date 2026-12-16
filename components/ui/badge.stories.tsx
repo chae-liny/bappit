@@ -10,7 +10,7 @@ const meta: Meta<typeof Badge> = {
       control: "select",
       options: [
         "default", "secondary", "destructive", "outline", "ghost", "link",
-        "essential", "substitute", "optional", "uncertain", "method_change",
+        "essential", "replacement_needed", "substitute", "optional", "uncertain", "method_change",
       ],
     },
   },
@@ -42,6 +42,11 @@ export const Essential: Story = {
   args: { variant: "essential", children: "필수 재료" },
 };
 
+export const ReplacementNeeded: Story = {
+  name: "Verdict / Replacement Needed",
+  args: { variant: "replacement_needed", children: "대체재 필요" },
+};
+
 export const Substitute: Story = {
   name: "Verdict / Substitute",
   args: { variant: "substitute", children: "대체 가능" },
@@ -68,6 +73,7 @@ export const AllVerdicts: Story = {
   render: () => (
     <div className="flex flex-wrap gap-2 p-4">
       <Badge variant="essential">필수 재료</Badge>
+      <Badge variant="replacement_needed">대체재 필요</Badge>
       <Badge variant="substitute">대체 가능</Badge>
       <Badge variant="optional">없어도 무방</Badge>
       <Badge variant="uncertain">불확실</Badge>

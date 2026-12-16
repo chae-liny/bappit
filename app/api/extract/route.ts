@@ -43,7 +43,7 @@ const SYSTEM_PROMPT = `당신은 한국어 레시피 추출 전문가입니다. 
         "guidance": string,
         "taste_note": string | null,
         "tool": string | null,
-        "can_omit": boolean,
+      "can_omit": boolean | null,
         "omit_note": string | null,
         "method_change_fallback": string | null
       } | null
@@ -93,17 +93,17 @@ const SYSTEM_PROMPT = `당신은 한국어 레시피 추출 전문가입니다. 
   4순위: 🥣 (적절한 이모지가 없을 때)
   가공식품/복합 재료에 원재료 이모지 사용 금지: 케첩→🍅 불가, 두부→🧀 불가, 간장→🫘 불가, 고추장→🌶️ 불가
   is_key_ingredient가 false인 재료는 반드시 null
-- importance (판정 우선순위: optional → substitutable → essential 순으로 검토):
+- importance (각 재료의 이 레시피 안 역할과 대체·생략 가능성을 함께 보고 판정):
   "optional" = 생략해도 요리의 핵심 정체성·구조·조리 가능성이 유지됨
     · 단순 풍미·향·색상·고소함·장식 효과 감소만 발생하면 optional 우선 검토
-  "substitutable" = 역할은 있지만 현실적인 대체 재료 또는 조리법 변경이 가능함
+  "substitutable" = 이 레시피에서 맡은 역할을 다른 재료로 대체할 수 있음. 대체재가 없어도 생략 가능한지는 별도로 can_omit에서 판단
   "essential" = 아래 조건을 모두 충족할 때만 판정 (모든 대안을 검토한 후 최후 수단):
     · 제외 시 요리의 핵심 정체성·구조·조리 성공이 크게 훼손됨
     · 현실적인 대체 방법이 없음 · 생략·조리법 변경도 불가능함
     · essential 판정 금지: 단순 풍미·향·색상 강화만이 목적인 재료
     · essential 판정 금지: 일반적으로 이 재료 없이도 완성되는 요리
   "uncertain" = 판단 근거가 부족하여 확정 불가 (필수도 생략도 단정할 수 없음)
-- importance_reason: 이 재료의 역할과 판정 근거를 1문장으로 설명 (왜 필수/대체/생략 가능한지)
+- importance_reason: 이 레시피에서 이 재료가 맡는 구체적 역할을 설명. substitute이고 can_omit=false이면 생략할 수 없는 이유를 포함. can_omit=true일 때는 역할 설명만 작성하고, 생략 근거와 영향은 omit_note에 작성
 - substitute_info: importance가 "essential"이면 null. 나머지는 반드시 채움
   substitute_info.judgement 선택 기준:
     "substitute" = 레시피 내 다른 재료 또는 흔한 재료로 대체 가능
@@ -140,10 +140,12 @@ const SYSTEM_PROMPT = `당신은 한국어 레시피 추출 전문가입니다. 
   substitute_info.taste_note: null로 작성 (맛·변화 정보는 guidance에 통합)
   substitute_info.tool: method_change 시 필요한 도구 이름 (없으면 null)
   substitute_info.can_omit:
-    "substitute"일 때 필수: 대체재도 없을 경우 완전히 생략해도 요리가 완성되는지 여부 (true/false)
-    "optional"일 때 반드시 true, "method_change"·"uncertain"일 때 false
+    대체 가능 여부와 독립적으로 판단. "substitute"일 때 반드시 true 또는 false로 작성하고, 확신할 수 없으면 null
+    "optional"일 때 반드시 true
+    "method_change"일 때 false
+    "uncertain" 또는 생략 가능 여부 자체를 판단할 수 없을 때 null
   substitute_info.omit_note:
-    can_omit이 true일 때 생략 시 맛·식감·완성도 변화를 간단히 1문장으로 작성 (없으면 null)
+    can_omit이 true일 때 생략 가능한 이유와 생략 시 맛·식감·완성도 변화를 간단히 작성 (없으면 null). importance_reason와 같은 내용을 반복하지 않음
   substitute_info.method_change_fallback:
     "substitute"일 때 대체재가 없고 생략도 불가한 경우, 조리법 변경으로 해결 가능하면 그 방법을 1~2문장으로 작성 (없으면 null)
     "optional"·"method_change"·"uncertain"일 때 null

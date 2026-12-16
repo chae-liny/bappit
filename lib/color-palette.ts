@@ -1,18 +1,18 @@
 // HEX labels for the design system previews. Swatches use the CSS primitives.
 export const pastelPalette = {
   amber: [
-    { step: "100", hex: "#F9F7E9" },
-    { step: "200", hex: "#FFF8D6" },
-    { step: "300", hex: "#D3CA9A" },
-    { step: "400", hex: "#BAAF73" },
-    { step: "500", hex: "#A19553" },
-    { step: "600", hex: "#877B3B" },
-    { step: "700", hex: "#6D622A" },
-    { step: "800", hex: "#534B1E" },
+    { step: "100", hex: "#FFF8D6" },
+    { step: "200", hex: "#F4E9B6" },
+    { step: "300", hex: "#E8D990" },
+    { step: "400", hex: "#D6C66D" },
+    { step: "500", hex: "#C0AD52" },
+    { step: "600", hex: "#A38F40" },
+    { step: "700", hex: "#827032" },
+    { step: "800", hex: "#605224" },
     { step: "900", hex: "#3A3414" },
   ],
   green: [
-    { step: "100", hex: "#F2F9ED" },
+    { step: "100", hex: "#EAF5E5" },
     { step: "200", hex: "#D8EFCB" },
     { step: "300", hex: "#B9D3A7" },
     { step: "400", hex: "#9AB985" },
@@ -23,7 +23,7 @@ export const pastelPalette = {
     { step: "900", hex: "#2A3A1E" },
   ],
   red: [
-    { step: "100", hex: "#FFF2F0" },
+    { step: "100", hex: "#FCE8E5" },
     { step: "200", hex: "#FFD9D6" },
     { step: "300", hex: "#F1B9B4" },
     { step: "400", hex: "#DC9A94" },
@@ -32,9 +32,10 @@ export const pastelPalette = {
     { step: "700", hex: "#88504B" },
     { step: "800", hex: "#693C39" },
     { step: "900", hex: "#4B2A27" },
+    { step: "vivid", hex: "#FF4242" },
   ],
   blue: [
-    { step: "100", hex: "#EEF8FF" },
+    { step: "100", hex: "#E8F3FC" },
     { step: "200", hex: "#D6E8FA" },
     { step: "300", hex: "#AACDF3" },
     { step: "400", hex: "#88B2DF" },

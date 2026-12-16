@@ -19,6 +19,7 @@ const badgeVariants = cva(
         "hover:bg-bg-neutral-muted hover:text-fg-neutral-subtle dark:hover:bg-bg-neutral-muted/50",
         link: "text-fg-neutral underline-offset-4 hover:underline",
         essential: "bg-bg-critical-weak text-fg-critical-contrast",
+        replacement_needed: "bg-bg-critical-weak text-fg-critical-contrast",
         substitute: "bg-bg-warning-weak text-fg-warning-contrast",
         optional: "bg-bg-positive-weak text-fg-positive-contrast",
         uncertain: "bg-bg-neutral-muted text-fg-neutral",

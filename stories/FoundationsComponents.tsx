@@ -13,7 +13,7 @@ type PaletteStop = { step: string; hex: string; isNew?: boolean };
 
 const gray: PaletteStop[] = [
   { step: "00",  hex: "#FFFFFF" },
-  { step: "100", hex: "#F5F5F5", isNew: true },
+  { step: "100", hex: "#F2F2F2", isNew: true },
   { step: "200", hex: "#E9E9E9", isNew: true },
   { step: "300", hex: "#D4D4D4", isNew: true },
   { step: "400", hex: "#A3A3A3", isNew: true },
@@ -184,6 +184,13 @@ const shadows = [
     value: "var(--shadow-bottom)",
   },
   {
+    name: "shadow-recipe-card",
+    cssVar: "--shadow-recipe-card",
+    x: 0, y: 2, blur: 12, spread: 0, opacity: "10%",
+    usage: "흰색 화면 위 레시피 카드",
+    value: "var(--shadow-recipe-card)",
+  },
+  {
     name: "shadow-floating",
     cssVar: "--shadow-floating",
     x: 0, y: 4, blur: 16, spread: 0, opacity: "12%",
@@ -203,7 +210,7 @@ export function ShadowScale() {
   return (
     <div style={{ display: "flex", flexDirection: "column" as const, gap: 20, padding: "16px 0" }}>
       {shadows.map(({ name, cssVar, x, y, blur, spread, opacity, usage, value }) => (
-        <div key={name} style={{ display: "flex", alignItems: "center", gap: 24, padding: "16px", background: "#F5F5F5", borderRadius: 12 }}>
+        <div key={name} style={{ display: "flex", alignItems: "center", gap: 24, padding: "16px", background: "#F2F2F2", borderRadius: 12 }}>
           <div style={{ width: 72, height: 56, background: "#FFFFFF", borderRadius: 10, boxShadow: value, flexShrink: 0 }} />
           <div style={{ flex: 1 }}>
             <div style={{ fontSize: 13, fontWeight: 600, fontFamily: "monospace", color: "#171717", marginBottom: 2 }}>{name}</div>

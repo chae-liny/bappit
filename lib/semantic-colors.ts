@@ -8,14 +8,14 @@ export const colorNaming = [
 
 export const semanticColorRoles = [
   { role: "Layer", tokens: [
-    {"name": "bg-layer-default", "property": "Background", "ref": "palette-gray-00", "hex": "#FFFFFF", "utility": "bg-bg-layer-default", "usage": "앱 셸, 재료·레시피 카드, 텍스트 입력 화면"},
+    {"name": "bg-layer-default", "property": "Background", "ref": "palette-gray-00", "hex": "#FFFFFF", "utility": "bg-bg-layer-default", "usage": "앱 셸, 재료 카드, 레시피 카드 화면·헤더·하단 CTA, 텍스트 입력 화면"},
     {"name": "bg-layer-overlay", "property": "Background", "ref": "palette-gray-900", "hex": "#000000", "utility": "bg-bg-layer-overlay", "usage": "이미지 미리보기 및 다이얼로그 스크림"},
-    {"name": "bg-layer-basement", "property": "Background", "ref": "palette-gray-100", "hex": "#F5F5F5", "utility": "bg-bg-layer-basement", "usage": "재료 확인·레시피 카드 화면의 회색 기반"},
+    {"name": "bg-layer-basement", "property": "Background", "ref": "palette-gray-100", "hex": "#F2F2F2", "utility": "bg-bg-layer-basement", "usage": "재료 확인 화면의 선택 재료·판정 카드 그룹 배경"},
     {"name": "bg-layer-floating", "property": "Background", "ref": "palette-gray-00", "hex": "#FFFFFF", "utility": "bg-bg-layer-floating", "usage": "재료 선택 다이얼로그·서비스 토스트 표면"},
     {"name": "fg-on-layer-overlay", "property": "Foreground", "ref": "palette-gray-00", "hex": "#FFFFFF", "utility": "text-fg-on-layer-overlay", "usage": "이미지 뷰어의 닫기·페이지 이동·로딩 아이콘"},
   ] },
   { role: "Neutral", tokens: [
-    {"name": "bg-neutral-muted", "property": "Background", "ref": "palette-gray-100", "hex": "#F5F5F5", "utility": "bg-bg-neutral-muted", "usage": "홈 예시·안내, 재료 카드, 대체재 선택, 조리 순번, 판단 불가 배지"},
+    {"name": "bg-neutral-muted", "property": "Background", "ref": "palette-gray-100", "hex": "#F2F2F2", "utility": "bg-bg-neutral-muted", "usage": "홈 예시·안내, 재료 카드, 대체재 선택, 조리 순번, 판단 불가 배지"},
     {"name": "bg-neutral-weak", "property": "Background", "ref": "palette-gray-200", "hex": "#E9E9E9", "utility": "bg-bg-neutral-weak", "usage": "재료 칩, 선택 행, 레시피 탭 및 입력 배경"},
     {"name": "bg-neutral-solid", "property": "Background", "ref": "palette-gray-300", "hex": "#D4D4D4", "utility": "bg-bg-neutral-solid", "usage": "레시피 하단의 재료 선택 바꾸기, 다른 레시피 올리기, 기존 레시피대로 정리하기 버튼"},
     {"name": "fg-neutral", "property": "Foreground", "ref": "palette-gray-800", "hex": "#171717", "utility": "text-fg-neutral", "usage": "본문, 타이틀, 주요 아이콘"},
@@ -29,23 +29,24 @@ export const semanticColorRoles = [
     {"name": "fg-on-brand-solid", "property": "Foreground", "ref": "palette-gray-00", "hex": "#FFFFFF", "utility": "text-fg-on-brand-solid", "usage": "브랜드 CTA·로딩 아이콘, 선택 재료 칩 및 홈 업로드 아이콘"},
     {"name": "bg-brand-solid", "property": "Background", "ref": "palette-gray-800", "hex": "#171717", "utility": "bg-bg-brand-solid", "usage": "브랜드 CTA"},
     {"name": "bg-brand-solid-pressed", "property": "Background", "ref": "palette-gray-900", "hex": "#000000", "utility": "bg-bg-brand-solid-pressed", "usage": "브랜드 CTA 누름"},
-    {"name": "bg-brand-weak", "property": "Background", "ref": "palette-amber-200", "hex": "#FFF8D6", "utility": "bg-bg-brand-weak", "usage": "Butter 브랜드 포인트"},
-    {"name": "stroke-brand-solid", "property": "Stroke", "ref": "palette-gray-800", "hex": "#171717", "utility": "border-stroke-brand-solid", "usage": "선택 컨트롤 테두리"},
+    {"name": "bg-brand-weak", "property": "Background", "ref": "palette-amber-100", "hex": "#FFF8D6", "utility": "bg-bg-brand-weak", "usage": "Butter 브랜드 포인트"},
+    {"name": "stroke-brand-solid", "property": "Stroke", "ref": "palette-gray-800", "hex": "#171717", "utility": "border-stroke-brand-solid", "usage": "선택 컨트롤 및 Textarea 포커스 테두리"},
   ] },
   { role: "Positive", tokens: [
-    {"name": "bg-positive-weak", "property": "Background", "ref": "palette-green-200", "hex": "#D8EFCB", "utility": "bg-bg-positive-weak", "usage": "없어도 무방 배경"},
-    {"name": "fg-positive-contrast", "property": "Foreground", "ref": "palette-green-900", "hex": "#2A3A1E", "utility": "text-fg-positive-contrast", "usage": "없어도 무방 텍스트"},
+    {"name": "bg-positive-weak", "property": "Background", "ref": "palette-green-100", "hex": "#EAF5E5", "utility": "bg-bg-positive-weak", "usage": "없어도 무방 배경"},
+    {"name": "fg-positive-contrast", "property": "Foreground", "ref": "palette-green-800", "hex": "#3D522D", "utility": "text-fg-positive-contrast", "usage": "없어도 무방 텍스트"},
   ] },
   { role: "Warning", tokens: [
-    {"name": "bg-warning-weak", "property": "Background", "ref": "palette-amber-200", "hex": "#FFF8D6", "utility": "bg-bg-warning-weak", "usage": "대체 가능 배경"},
-    {"name": "fg-warning-contrast", "property": "Foreground", "ref": "palette-amber-900", "hex": "#3A3414", "utility": "text-fg-warning-contrast", "usage": "대체 가능 텍스트"},
+    {"name": "bg-warning-weak", "property": "Background", "ref": "palette-amber-100", "hex": "#FFF8D6", "utility": "bg-bg-warning-weak", "usage": "대체 가능 배경"},
+    {"name": "fg-warning-contrast", "property": "Foreground", "ref": "palette-amber-800", "hex": "#605224", "utility": "text-fg-warning-contrast", "usage": "대체 가능 텍스트"},
   ] },
   { role: "Critical", tokens: [
-    {"name": "bg-critical-weak", "property": "Background", "ref": "palette-red-200", "hex": "#FFD9D6", "utility": "bg-bg-critical-weak", "usage": "필수 재료 배지와 이미지 저장 오류 안내 배경"},
-    {"name": "fg-critical-contrast", "property": "Foreground", "ref": "palette-red-900", "hex": "#4B2A27", "utility": "text-fg-critical-contrast", "usage": "필수 재료 텍스트, 이미지 저장 오류 문구 및 실패 토스트 아이콘"},
+    {"name": "bg-critical-weak", "property": "Background", "ref": "palette-red-100", "hex": "#FCE8E5", "utility": "bg-bg-critical-weak", "usage": "필수 재료 배지와 이미지 저장 오류 안내 배경"},
+    {"name": "fg-critical-contrast", "property": "Foreground", "ref": "palette-red-800", "hex": "#693C39", "utility": "text-fg-critical-contrast", "usage": "필수 재료 텍스트, 이미지 저장 오류 문구 및 실패 토스트 아이콘"},
+    {"name": "stroke-critical", "property": "Stroke", "ref": "palette-red-vivid", "hex": "#FF4242", "utility": "border-stroke-critical", "usage": "Textarea 오류 상태 테두리"},
   ] },
   { role: "Informative", tokens: [
-    {"name": "bg-informative-weak", "property": "Background", "ref": "palette-blue-200", "hex": "#D6E8FA", "utility": "bg-bg-informative-weak", "usage": "조리법 변경 배경"},
-    {"name": "fg-informative-contrast", "property": "Foreground", "ref": "palette-blue-900", "hex": "#20364D", "utility": "text-fg-informative-contrast", "usage": "조리법 변경 텍스트"},
+    {"name": "bg-informative-weak", "property": "Background", "ref": "palette-blue-100", "hex": "#E8F3FC", "utility": "bg-bg-informative-weak", "usage": "조리법 변경 배경"},
+    {"name": "fg-informative-contrast", "property": "Foreground", "ref": "palette-blue-800", "hex": "#2F4D6C", "utility": "text-fg-informative-contrast", "usage": "조리법 변경 텍스트"},
   ] },
 ];

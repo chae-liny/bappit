@@ -1,0 +1,125 @@
+"use client";
+
+import { useCallback, useEffect, useRef, useState } from "react";
+import type { RefObject } from "react";
+import { ArrowUp, ThumbsDown, ThumbsUp } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Textarea } from "@/components/ui/textarea";
+import { cn } from "@/lib/utils";
+
+export type RecipeFeedbackRating = "positive" | "negative";
+
+type RecipeFeedbackProps = {
+  ctaRef?: RefObject<HTMLDivElement | null>;
+  initialRating?: RecipeFeedbackRating | null;
+  initialOpinion?: string;
+  initialSubmitted?: boolean;
+  onSubmit?: (rating: RecipeFeedbackRating, opinion: string) => boolean | Promise<boolean>;
+};
+
+export function RecipeFeedback({
+  ctaRef,
+  initialRating = null,
+  initialOpinion = "",
+  initialSubmitted = false,
+  onSubmit,
+}: RecipeFeedbackProps) {
+  const [rating, setRating] = useState<RecipeFeedbackRating | null>(initialRating);
+  const [opinion, setOpinion] = useState(initialOpinion);
+  const [submitted, setSubmitted] = useState(initialSubmitted);
+  const [submitting, setSubmitting] = useState(false);
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const canSend = rating !== null && opinion.trim().length > 0 && !submitting;
+
+  const keepInputVisible = useCallback(() => {
+    window.requestAnimationFrame(() => {
+      const input = textareaRef.current;
+      if (!input || document.activeElement !== input) return;
+      const viewport = window.visualViewport;
+      const viewportBottom = viewport ? viewport.offsetTop + viewport.height : window.innerHeight;
+      const ctaTop = ctaRef?.current?.getBoundingClientRect().top ?? viewportBottom;
+      const availableBottom = Math.min(viewportBottom, ctaTop) - 24;
+      const overlap = input.getBoundingClientRect().bottom - availableBottom;
+      if (overlap > 0) window.scrollBy({ top: overlap, behavior: "smooth" });
+    });
+  }, [ctaRef]);
+
+  useEffect(() => {
+    window.visualViewport?.addEventListener("resize", keepInputVisible);
+    window.addEventListener("resize", keepInputVisible);
+    return () => {
+      window.visualViewport?.removeEventListener("resize", keepInputVisible);
+      window.removeEventListener("resize", keepInputVisible);
+    };
+  }, [keepInputVisible]);
+
+  async function submitOpinion() {
+    const trimmed = opinion.trim();
+    if (!rating || !trimmed || !onSubmit || submitting) return;
+    setSubmitting(true);
+    try {
+      if (await onSubmit(rating, trimmed)) setSubmitted(true);
+    } catch {
+      // 전송 실패 시 초안을 유지하고 완료 문구를 표시하지 않는다.
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  return (
+    <section className="mt-6 bg-bg-layer-default p-6" aria-label="레시피 피드백">
+      <p className="type-label text-fg-neutral mb-4">이 레시피가 도움이 됐나요?</p>
+      <div className="flex gap-2">
+        {([
+          { value: "positive", label: "도움 됐어요", Icon: ThumbsUp },
+          { value: "negative", label: "아쉬워요", Icon: ThumbsDown },
+        ] as const).map(({ value, label, Icon }) => (
+          <Button
+            key={value}
+            type="button"
+            variant="secondary"
+            aria-pressed={rating === value}
+            disabled={submitted}
+            onClick={() => { setRating(value); setSubmitted(false); }}
+            className={cn(
+              "min-w-0 flex-1 h-11 border-0 focus-visible:border-0 gap-2",
+              rating === value
+                ? "bg-bg-layer-default text-fg-neutral hover:bg-bg-layer-default active:bg-bg-layer-default shadow-[inset_0_0_0_2px_var(--stroke-brand-solid)]"
+                : "bg-bg-neutral-muted text-fg-neutral-muted"
+            )}
+          >
+            <Icon className="size-4" aria-hidden="true" />
+            {label}
+          </Button>
+        ))}
+      </div>
+      {rating && (submitted ? (
+        <p className="mt-3 type-body-2 text-fg-neutral-muted" role="status">의견을 남겨주셔서 감사해요.</p>
+      ) : (
+        <div className="relative mt-3">
+          <Textarea
+            ref={textareaRef}
+            value={opinion}
+            onChange={(event) => setOpinion(event.target.value)}
+            onFocus={keepInputVisible}
+            onInput={keepInputVisible}
+            placeholder={rating === "positive" ? "어떤 점이 좋았나요?" : "어떤 점이 아쉬웠나요?"}
+            aria-label="레시피 의견"
+            className="min-w-0 bg-bg-layer-default pr-16 focus:pr-[63px] type-body-2"
+          />
+          <Button
+            type="button"
+            variant={canSend ? "brand" : "secondary"}
+            size="icon"
+            aria-label="의견 보내기"
+            disabled={!canSend}
+            onClick={() => void submitOpinion()}
+            className={cn("absolute right-2 bottom-2.5", !canSend && "text-fg-neutral-muted")}
+          >
+            <ArrowUp className="size-4" aria-hidden="true" />
+          </Button>
+        </div>
+      ))}
+    </section>
+  );
+}

@@ -1,20 +1,22 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { Spinner } from "@/components/ui/spinner";
 import { useRouter } from "next/navigation";
 import {
   ChevronLeft, X,
   ArrowLeftRight, CornerDownRight,
 } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { RecipeIngredientCtaButtons } from "@/components/RecipeIngredientCtaButtons";
+import { Badge } from "@/components/ui/badge";
 import { IngredientChip } from "@/components/ui/ingredient-chip";
-import { SelectionButtonGroup, type SelectionValue } from "@/components/ui/selection-button-group";
+import { SelectionButtonGroup } from "@/components/ui/selection-button-group";
 import { loadRecipe, saveRecipe } from "@/lib/recipe-store";
 import { Ingredient, SubstituteCandidate, ReplacementStatus, RecipeState, VerdictResult } from "@/lib/types";
 import { selectKeyIngredientIds, patchVerdictWithCanonical } from "@/lib/recipe-utils";
+import { isReplacementAvailable, resolveIngredientCta, resolveSubstituteStatus } from "@/lib/ingredient-resolution";
 import { trackEvent } from "@/lib/analytics";
-import { cn, formatAmount } from "@/lib/utils";
+import { cn, formatChipAmount } from "@/lib/utils";
 import { getInlineVerdict, getInlineVerdictFromIngredient, InlineVerdict } from "@/lib/dummy-data";
 import { toast } from "sonner";
 
@@ -52,14 +54,11 @@ function getActiveCandidateIdx(
   const candidates = getCandidates(ing);
   if (candidates.length === 0) return -1;
 
-  const excludedNames = allIngredients
-    .filter((i) => excludedIds.includes(i.id) && i.id !== ing.id)
-    .map((i) => i.name);
+  const excludedIngredients = allIngredients.filter((i) => excludedIds.includes(i.id));
 
   for (let i = 0; i < candidates.length; i++) {
     const c = candidates[i];
-    if (c.replacements.length === 0) continue;
-    if (c.replacements.every((r) => !excludedNames.some((en) => isSameIngredient(en, r.name)))) {
+    if (isReplacementAvailable(c.replacements, excludedIngredients, ing.id)) {
       return i;
     }
   }
@@ -120,13 +119,10 @@ function getFilteredVerdict(
   const candidates = getCandidates(ing);
   if (candidates.length === 0) return { ...baseVerdict, replacements: [] };
 
-  const excludedNames = allIngredients
-    .filter((i) => excludedIds.includes(i.id) && i.id !== ing.id)
-    .map((i) => i.name);
+  const excludedIngredients = allIngredients.filter((i) => excludedIds.includes(i.id));
 
   for (const c of candidates) {
-    if (c.replacements.length === 0) continue;
-    if (c.replacements.every((r) => !excludedNames.some((en) => isSameIngredient(en, r.name)))) {
+    if (isReplacementAvailable(c.replacements, excludedIngredients, ing.id)) {
       return {
         ...baseVerdict,
         replacements: c.replacements.map((r) => ({ ...r, emoji: null })),
@@ -155,16 +151,20 @@ type IngredientDisplayState =
   | "uncertain"
   | "substitute_unconfirmed"
   | "substitute_have"
-  | "substitute_dont_have"
+  | "substitute_omitted"
+  | "substitute_required"
+  | "substitute_uncertain"
   | "optional_fallback"
   | "method_change_fallback"
   | "failed";
 
-function getFallbackState(ing: Ingredient): IngredientDisplayState {
-  const si = ing.substitute_info;
-  if (si?.can_omit) return "optional_fallback";
-  if (si?.method_change_fallback) return "method_change_fallback";
-  return "failed";
+function getSubstituteDisplayState(ing: Ingredient, status: ReplacementStatus | undefined): IngredientDisplayState {
+  const resolution = resolveSubstituteStatus(status, ing.substitute_info?.can_omit);
+  if (resolution === "substitute") return "substitute_have";
+  if (resolution === "omit") return "substitute_omitted";
+  if (resolution === "unresolvable") return "substitute_required";
+  if (resolution === "uncertain") return "substitute_uncertain";
+  return "substitute_unconfirmed";
 }
 
 function getDisplayState(
@@ -183,16 +183,18 @@ function getDisplayState(
   if (fv.judgement === "method_change") return "method_change";
 
   if (fv.judgement === "uncertain") {
-    if (ing.substitute_info?.judgement === "substitute") return getFallbackState(ing);
+    if (ing.substitute_info?.judgement === "substitute" && replStatus[ing.id] === "dont_have") {
+      return getSubstituteDisplayState(ing, replStatus[ing.id]);
+    }
     return "uncertain";
   }
 
   if (fv.judgement === "substitute") {
-    if (fv.replacements.length === 0) return getFallbackState(ing);
     const status = replStatus[ing.id];
-    if (!status || status === "unconfirmed") return "substitute_unconfirmed";
-    if (status === "have") return "substitute_have";
-    if (status === "dont_have") return "substitute_dont_have";
+    if (fv.replacements.length === 0) {
+      return status === "dont_have" ? getSubstituteDisplayState(ing, status) : "uncertain";
+    }
+    return getSubstituteDisplayState(ing, status);
   }
 
   return "uncertain";
@@ -226,6 +228,7 @@ function iGa(name: string): string {
 function isBaseStrikethrough(ds: IngredientDisplayState): boolean {
   return (
     ds === "substitute_have" ||
+    ds === "substitute_omitted" ||
     ds === "optional" ||
     ds === "optional_fallback" ||
     ds === "method_change" ||
@@ -241,29 +244,29 @@ function unresolvedMessage(ingName: string): string {
 // ── 상태 뱃지 ────────────────────────────────────────────────────────────────
 
 function StatusBadge({ ds, isEssential }: { ds: IngredientDisplayState; isEssential: boolean }) {
-  if (isEssential) {
-    return <span className="type-caption-strong text-fg-critical-contrast bg-bg-critical-weak px-2 py-0.5 rounded-full whitespace-nowrap">필수 재료</span>;
+  if (isEssential || ds === "essential_missing") {
+    return <Badge variant="essential" className="type-caption-strong rounded-full whitespace-nowrap">필수 재료</Badge>;
   }
-  if (ds === "substitute_unconfirmed") {
-    return <span className="type-caption-strong text-fg-warning-contrast bg-bg-warning-weak px-2 py-0.5 rounded-full whitespace-nowrap">대체 가능</span>;
+  if (ds === "substitute_unconfirmed" || ds === "substitute_have") {
+    return <Badge variant="substitute" className="type-caption-strong rounded-full whitespace-nowrap">대체 가능</Badge>;
   }
-  if (ds === "substitute_have") {
-    return <span className="type-caption-strong text-fg-warning-contrast bg-bg-warning-weak px-2 py-0.5 rounded-full whitespace-nowrap">대체 가능</span>;
+  if (ds === "substitute_omitted") {
+    return <Badge variant="optional" className="type-caption-strong rounded-full whitespace-nowrap">없어도 무방</Badge>;
   }
-  if (ds === "substitute_dont_have") {
-    return <span className="type-caption-strong text-fg-warning-contrast bg-bg-warning-weak px-2 py-0.5 rounded-full whitespace-nowrap">대체 가능</span>;
+  if (ds === "substitute_required" || ds === "failed") {
+    return <Badge variant="replacement_needed" className="type-caption-strong rounded-full whitespace-nowrap">대체재 필요</Badge>;
+  }
+  if (ds === "substitute_uncertain") {
+    return <Badge variant="uncertain" className="type-caption-strong rounded-full whitespace-nowrap">판단 불가</Badge>;
   }
   if (ds === "optional" || ds === "optional_fallback") {
-    return <span className="type-caption-strong text-fg-positive-contrast bg-bg-positive-weak px-2 py-0.5 rounded-full whitespace-nowrap">없어도 무방</span>;
+    return <Badge variant="optional" className="type-caption-strong rounded-full whitespace-nowrap">없어도 무방</Badge>;
   }
   if (ds === "method_change" || ds === "method_change_fallback") {
-    return <span className="type-caption-strong text-fg-informative-contrast bg-bg-informative-weak px-2 py-0.5 rounded-full whitespace-nowrap">조리법 변경</span>;
-  }
-  if (ds === "failed") {
-    return <span className="type-caption-strong text-fg-critical-contrast bg-bg-critical-weak px-2 py-0.5 rounded-full whitespace-nowrap">대체재 부족</span>;
+    return <Badge variant="method_change" className="type-caption-strong rounded-full whitespace-nowrap">조리법 변경</Badge>;
   }
   if (ds === "uncertain") {
-    return <span className="type-caption-strong text-fg-neutral bg-bg-neutral-muted px-2 py-0.5 rounded-full whitespace-nowrap">판단 불가</span>;
+    return <Badge variant="uncertain" className="type-caption-strong rounded-full whitespace-nowrap">판단 불가</Badge>;
   }
   return null;
 }
@@ -279,6 +282,10 @@ export default function RecipeIngredientPage({ recipeId }: { recipeId: string })
   const [showOriginal, setShowOriginal] = useState(false);
   const [replacementStatus, setReplacementStatus] = useState<Record<string, ReplacementStatus>>({});
   const [isPersonalizing, setIsPersonalizing] = useState(false);
+  const [bottomCtaHeight, setBottomCtaHeight] = useState(160);
+  const headerRef = useRef<HTMLDivElement>(null);
+  const ctaAreaRef = useRef<HTMLDivElement>(null);
+  const pendingAutoScrollId = useRef<string | null>(null);
 
   // ── Load ──
 
@@ -322,10 +329,100 @@ export default function RecipeIngredientPage({ recipeId }: { recipeId: string })
     });
   }, []);
 
+  useEffect(() => {
+    const cta = ctaAreaRef.current;
+    if (!cta) return;
+
+    const updateCtaHeight = () => {
+      setBottomCtaHeight(Math.ceil(cta.getBoundingClientRect().height));
+    };
+    updateCtaHeight();
+
+    const observer = new ResizeObserver(updateCtaHeight);
+    observer.observe(cta);
+    return () => observer.disconnect();
+  }, []);
+
+  useEffect(() => {
+    const targetId = pendingAutoScrollId.current;
+    if (!targetId) return;
+    pendingAutoScrollId.current = null;
+
+    let cancelled = false;
+    let frame = 0;
+    frame = window.requestAnimationFrame(() => {
+      const card = document.getElementById(`detail-${targetId}`);
+      if (!card) return;
+
+      const settleAndScroll = async () => {
+        const animations = card.getAnimations();
+        await Promise.all(animations.map((animation) => animation.finished.catch(() => undefined)));
+        if (cancelled) return;
+
+        frame = window.requestAnimationFrame(() => {
+          if (cancelled || !card.isConnected) return;
+
+          let scrollContainer: HTMLElement | null = card.parentElement;
+          while (scrollContainer && scrollContainer !== document.body && scrollContainer !== document.documentElement) {
+            const overflowY = window.getComputedStyle(scrollContainer).overflowY;
+            if (/(auto|scroll|overlay)/.test(overflowY) && scrollContainer.scrollHeight > scrollContainer.clientHeight) break;
+            scrollContainer = scrollContainer.parentElement;
+          }
+
+          const usesDocumentScroll = !scrollContainer ||
+            scrollContainer === document.body ||
+            scrollContainer === document.documentElement;
+          const scrollBounds = !scrollContainer ||
+            scrollContainer === document.body ||
+            scrollContainer === document.documentElement
+            ? { top: 0, bottom: window.innerHeight }
+            : scrollContainer.getBoundingClientRect();
+          const cardRect = card.getBoundingClientRect();
+          const headerBottom = headerRef.current?.getBoundingClientRect().bottom ?? scrollBounds.top;
+          const ctaTop = ctaAreaRef.current?.getBoundingClientRect().top ?? scrollBounds.bottom;
+          const safeTop = Math.max(scrollBounds.top, headerBottom) + 24;
+          const safeBottom = Math.min(scrollBounds.bottom, ctaTop) - 24;
+          const availableHeight = safeBottom - safeTop;
+
+          let scrollDelta = 0;
+          if (cardRect.height > availableHeight) {
+            scrollDelta = cardRect.top - safeTop;
+          } else if (cardRect.bottom > safeBottom) {
+            scrollDelta = cardRect.bottom - safeBottom;
+          } else if (cardRect.top < safeTop) {
+            scrollDelta = cardRect.top - safeTop;
+          }
+
+          if (Math.abs(scrollDelta) <= 1) return;
+
+          if (usesDocumentScroll) {
+            const root = document.scrollingElement;
+            if (!root) return;
+            const maxScrollTop = root.scrollHeight - root.clientHeight;
+            const targetScrollTop = Math.max(0, Math.min(maxScrollTop, root.scrollTop + scrollDelta));
+            window.scrollTo({ top: targetScrollTop, behavior: "smooth" });
+          } else if (scrollContainer) {
+            const maxScrollTop = scrollContainer.scrollHeight - scrollContainer.clientHeight;
+            const targetScrollTop = Math.max(0, Math.min(maxScrollTop, scrollContainer.scrollTop + scrollDelta));
+            scrollContainer.scrollTo({ top: targetScrollTop, behavior: "smooth" });
+          }
+        });
+      };
+
+      void settleAndScroll();
+    });
+
+    return () => {
+      cancelled = true;
+      window.cancelAnimationFrame(frame);
+    };
+  }, [excluded]);
+
   // ── 토글 ──
 
   function toggleExcluded(id: string) {
     if (excluded.includes(id)) {
+      pendingAutoScrollId.current = null;
       // 제외 해제: 해당 재료 삭제 + 다른 카드 후보 변경 감지
       const newExcluded = excluded.filter((e) => e !== id);
       setReplacementStatus((prev) => {
@@ -342,6 +439,7 @@ export default function RecipeIngredientPage({ recipeId }: { recipeId: string })
       });
       setExcluded(newExcluded);
     } else {
+      pendingAutoScrollId.current = excluded.length > 0 ? id : null;
       // 제외 추가: 다른 카드 후보 변경 감지
       const newExcluded = [...excluded, id];
       setReplacementStatus((prev) => {
@@ -364,6 +462,7 @@ export default function RecipeIngredientPage({ recipeId }: { recipeId: string })
   }
 
   function resetAll() {
+    pendingAutoScrollId.current = null;
     setExcluded([]);
     setReplacementStatus({});
   }
@@ -376,36 +475,21 @@ export default function RecipeIngredientPage({ recipeId }: { recipeId: string })
   let unconfirmedCount = 0;
 
   if (excluded.length > 0) {
-    let hasUnresolvable = false;
-    let hasUnconfirmed = false;
-    let hasUncertain = false;
+    const displayStates = ingredients
+      .filter((i) => excluded.includes(i.id))
+      .map((ing) => getDisplayState(ing, excluded, ingredients, replacementStatus));
+    const ctaResolution = resolveIngredientCta(displayStates);
+    unconfirmedCount = displayStates.filter((state) => state === "substitute_unconfirmed").length;
 
-    for (const ing of ingredients.filter((i) => excluded.includes(i.id))) {
-      const ds = getDisplayState(ing, excluded, ingredients, replacementStatus);
-      if (ds === "essential_missing" || ds === "failed") {
-        hasUnresolvable = true;
-      } else if (ds === "substitute_unconfirmed") {
-        hasUnconfirmed = true;
-        unconfirmedCount++;
-      } else if (ds === "substitute_dont_have") {
-        const si = ing.substitute_info;
-        if (!si?.can_omit && !si?.method_change_fallback) hasUnresolvable = true;
-      } else if (ds === "uncertain") {
-        hasUncertain = true;
-      }
-    }
-
-    if (hasUnresolvable) {
-      showPersonalized = false;
+    if (ctaResolution === "unresolvable") {
       ctaHint = "지금 재료로는 만들기 어려워요.\n레시피를 먼저 정리해 두고, 재료를 준비한 뒤 만들어 보세요.";
-    } else if (hasUnconfirmed) {
+    } else if (ctaResolution === "uncertain") {
+      ctaHint = "재료 판정을 확인할 수 없어 맞춤 레시피를 만들 수 없어요.\n원본 레시피를 먼저 확인해 주세요.";
+    } else if (ctaResolution === "unconfirmed") {
       showPersonalized = true;
       personalizedDisabled = true;
       ctaHint = unconfirmedCount > 0 ? `확인할 대체 재료가 ${unconfirmedCount}개 남았어요.` : null;
-    } else if (hasUncertain) {
-      showPersonalized = true;
-      personalizedDisabled = true;
-    } else {
+    } else if (ctaResolution === "ready") {
       showPersonalized = true;
       const substituteItems: { ingName: string; repNames: string[] }[] = [];
       const omitItems: string[] = [];
@@ -419,10 +503,8 @@ export default function RecipeIngredientPage({ recipeId }: { recipeId: string })
           omitItems.push(ing.name);
         } else if (ds === "method_change" || ds === "method_change_fallback") {
           methodItems.push(ing.name);
-        } else if (ds === "substitute_dont_have") {
-          const si = ing.substitute_info;
-          if (si?.can_omit) omitItems.push(ing.name);
-          else if (si?.method_change_fallback) methodItems.push(ing.name);
+        } else if (ds === "substitute_omitted") {
+          omitItems.push(ing.name);
         }
       }
       const totalChanges = substituteItems.length + omitItems.length + methodItems.length;
@@ -525,6 +607,8 @@ export default function RecipeIngredientPage({ recipeId }: { recipeId: string })
         let errorMsg = "레시피를 정리하지 못했어요. 다시 시도해 주세요.";
         if (errorCode === "steps_require_reanalysis") {
           errorMsg = "원본 조리 순서를 확인할 수 없어요. 레시피를 다시 입력해 주세요.";
+        } else if (errorCode === "ingredient_resolution_failed") {
+          errorMsg = "대체 재료 보유 여부와 생략 가능 여부를 다시 확인해 주세요.";
         } else if (errorCode === "quota_exceeded") {
           errorMsg = "무료 사용 한도를 초과했어요. 잠시 후 다시 시도해 주세요.";
         }
@@ -592,7 +676,7 @@ export default function RecipeIngredientPage({ recipeId }: { recipeId: string })
       )}
 
       {/* Header */}
-      <div className="sticky top-0 z-20 bg-bg-layer-basement px-6 py-4 flex items-center gap-3">
+      <div ref={headerRef} className="sticky top-0 z-20 bg-bg-layer-floating px-6 py-4 flex items-center gap-3">
         <button
           onClick={() => router.back()}
           className="text-fg-neutral hover:text-fg-neutral transition-colors"
@@ -603,11 +687,14 @@ export default function RecipeIngredientPage({ recipeId }: { recipeId: string })
         <h1 className="type-heading-3 truncate flex-1">재료 확인</h1>
       </div>
 
-      <div className="flex-1 max-w-content-max mx-auto w-full pb-40 bg-bg-layer-basement">
-        <div className="px-6 pt-6 space-y-5">
+      <div className={cn(
+        "flex-1 max-w-content-max mx-auto w-full flex flex-col bg-bg-layer-floating",
+        excluded.length === 0 && "pb-40"
+      )}>
+        <div className="flex-1 flex flex-col px-6 pt-0 space-y-10">
 
           {/* 불러온 레시피 */}
-          <div className="flex items-center justify-between gap-3 px-4 py-3 rounded-lg bg-bg-neutral-weak mb-12">
+          <div className="flex items-center justify-between gap-3 px-4 py-3 rounded-lg bg-bg-neutral-muted mb-12">
             <div className="min-w-0">
               <p className="type-caption text-fg-neutral-muted">레시피</p>
               <p className="type-label truncate">{state.extraction.title ?? "레시피"}</p>
@@ -637,7 +724,7 @@ export default function RecipeIngredientPage({ recipeId }: { recipeId: string })
                 <IngredientChip
                   key={ing.id}
                   name={ing.name}
-                  amount={formatAmount(ing.amount) ?? undefined}
+                  amount={ing.amount}
                   isSelected={excluded.includes(ing.id)}
                   onToggle={() => toggleExcluded(ing.id)}
                 />
@@ -647,10 +734,13 @@ export default function RecipeIngredientPage({ recipeId }: { recipeId: string })
 
           {/* 선택한 재료 상세 안내 */}
           {excluded.length > 0 && (
-            <div className="!mt-4">
-              <div className="mb-10" />
+            <div
+              className="!bg-bg-layer-basement -mx-6 flex-1 p-6 rounded-t-xl"
+              style={{ paddingBottom: bottomCtaHeight + 24 }}
+            >
 
-              <div className="flex items-center justify-between mb-3">
+
+              <div className="flex items-center justify-between mb-4">
                 <span className="type-label text-fg-neutral">없는 재료 {excluded.length}개</span>
                 <button
                   onClick={resetAll}
@@ -684,12 +774,12 @@ export default function RecipeIngredientPage({ recipeId }: { recipeId: string })
                           )}>
                             {ing.name}
                           </span>
-                          {formatAmount(ing.amount) && (
+                          {formatChipAmount(ing.amount) && (
                             <span className={cn(
                               "type-caption text-fg-neutral-subtle",
                               isBaseStrikethrough(ds) && "line-through"
                             )}>
-                              {formatAmount(ing.amount)}
+                              {formatChipAmount(ing.amount)}
                             </span>
                           )}
                         </div>
@@ -724,7 +814,7 @@ export default function RecipeIngredientPage({ recipeId }: { recipeId: string })
       </div>
 
       {/* Sticky CTA */}
-      <div className="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-content-max bg-bg-layer-basement shadow-bottom p-6">
+      <div ref={ctaAreaRef} className="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-content-max bg-bg-layer-default shadow-bottom p-6">
         <div className="space-y-2">
           {ctaHint && (
             unconfirmedCount > 0 ? (
@@ -748,31 +838,13 @@ export default function RecipeIngredientPage({ recipeId }: { recipeId: string })
               <p className="type-caption text-fg-neutral-muted text-center whitespace-pre-line">{ctaHint}</p>
             )
           )}
-          {showPersonalized && (
-            <Button
-              variant="brand"
-              size="lg"
-              className="w-full font-semibold"
-              disabled={personalizedDisabled}
-              loading={isPersonalizing}
-              loadingText="정리 중…"
-              onClick={goPersonalized}
-            >
-              내 재료에 맞춰 정리하기
-            </Button>
-          )}
-          <Button
-            variant={showPersonalized ? "outline" : "brand"}
-            size="lg"
-            className={cn(
-              "w-full bg-bg-neutral-weak border-transparent",
-              !showPersonalized &&
-              "font-semibold text-fg-neutral hover:bg-bg-neutral-solid/85 active:bg-bg-neutral-solid/70"
-            )}
-            onClick={goBasicRecipe}
-          >
-            기존 레시피대로 정리하기
-          </Button>
+          <RecipeIngredientCtaButtons
+            showPersonalized={showPersonalized}
+            personalizedDisabled={personalizedDisabled}
+            isPersonalizing={isPersonalizing}
+            onPersonalize={goPersonalized}
+            onUseOriginal={goBasicRecipe}
+          />
         </div>
       </div>
     </div>
@@ -860,25 +932,29 @@ function InlineVerdictSection({
 
   if (displayState === "uncertain") {
     return (
-      <p className="type-body-2 text-fg-neutral whitespace-pre-line">
-        {toLines(filteredVerdict?.reason ?? "대체 방법이 불분명해요.")}
-      </p>
+      <div className="space-y-2">
+        {conflictReason && <p className="type-caption text-fg-neutral-muted">{conflictReason}</p>}
+        <p className="type-body-2 text-fg-neutral whitespace-pre-line">
+          {toLines(filteredVerdict?.reason ?? "대체 및 생략 가능 여부를 판단할 수 없어요.")}
+        </p>
+      </div>
     );
   }
 
   if (
     displayState === "substitute_unconfirmed" ||
     displayState === "substitute_have" ||
-    displayState === "substitute_dont_have"
+    displayState === "substitute_omitted" ||
+    displayState === "substitute_required" ||
+    displayState === "substitute_uncertain"
   ) {
     if (!filteredVerdict || filteredVerdict.replacements.length === 0) return null;
     const reps = filteredVerdict.replacements;
     const status = replStatus[ing.id];
     const description = [filteredVerdict.reason, filteredVerdict.taste_note].filter(Boolean).join(" ");
-    const isCombination = reps.length > 1;
-    const questionText = isCombination
-      ? "위 재료가 모두 있나요?"
-      : `${reps[0].name}${iGa(reps[0].name)} 있나요?`;
+    const questionText = "위 재료가 모두 있나요?";
+    const isSubstituteUnavailable = displayState === "substitute_omitted" ||
+      displayState === "substitute_required" || displayState === "substitute_uncertain";
 
     return (
       <div>
@@ -896,12 +972,12 @@ function InlineVerdictSection({
                 {i > 0 && <span className="type-body-3 text-fg-neutral-subtle mr-1">+</span>}
                 <span className={cn(
                   "type-heading-2",
-                  displayState === "substitute_dont_have" && "text-fg-neutral-subtle"
+                  isSubstituteUnavailable && "text-fg-neutral-subtle"
                 )}>
                   {r.name}
                 </span>
-                {formatAmount(r.amount) && (
-                  <span className="type-body-2 text-fg-neutral-subtle ml-1">{formatAmount(r.amount)}</span>
+                {formatChipAmount(r.amount) && (
+                  <span className="type-body-2 text-fg-neutral-subtle ml-1">{formatChipAmount(r.amount)}</span>
                 )}
               </span>
             ))}
@@ -909,9 +985,27 @@ function InlineVerdictSection({
         </div>
 
         {/* 대체 설명 */}
-        {description && (
+        {!isSubstituteUnavailable && description && (
           <p className="mt-4 type-body-2 whitespace-pre-line">
             {toLines(description)}
+          </p>
+        )}
+
+        {displayState === "substitute_omitted" && (
+          <p className="mt-4 type-body-2 text-fg-neutral whitespace-pre-line">
+            {toLines(ing.substitute_info?.omit_note ?? "대체 재료 없이 생략해도 만들 수 있어요.")}
+          </p>
+        )}
+
+        {displayState === "substitute_required" && (
+          <p className="mt-4 type-body-2 text-fg-neutral whitespace-pre-line">
+            {toLines(ing.importance_reason ?? "대체 재료 없이 생략하면 요리의 완성도가 크게 떨어져요.")}
+          </p>
+        )}
+
+        {displayState === "substitute_uncertain" && (
+          <p className="mt-4 type-body-2 text-fg-neutral-muted whitespace-pre-line">
+            생략 가능 여부를 판단할 수 없어 원래 재료가 필요해요.
           </p>
         )}
 

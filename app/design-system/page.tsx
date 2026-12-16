@@ -15,6 +15,8 @@ import {
   CardFooter,
 } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { SelectionButtonGroup, type SelectionValue } from "@/components/ui/selection-button-group";
 import {
   Dialog,
   DialogTrigger,
@@ -55,6 +57,7 @@ function Row({ label, children }: { label?: string; children: React.ReactNode })
 export default function DesignSystemPage() {
   const [inputValue, setInputValue] = useState("");
   const [dialogOpen, setDialogOpen] = useState(false);
+  const [ingredientChoice, setIngredientChoice] = useState<SelectionValue | null>(null);
 
   return (
     <div className="min-h-screen bg-bg-layer-default">
@@ -74,7 +77,6 @@ export default function DesignSystemPage() {
           <Row label="Variants">
             <Button variant="default">Default</Button>
             <Button variant="secondary">Secondary</Button>
-            <Button variant="outline">Outline</Button>
             <Button variant="ghost">Ghost</Button>
             <Button variant="destructive">Destructive</Button>
             <Button variant="link">Link</Button>
@@ -89,10 +91,10 @@ export default function DesignSystemPage() {
           </Row>
 
           <Row label="Icon sizes">
-            <Button variant="outline" size="icon-xs"><Plus /></Button>
-            <Button variant="outline" size="icon-sm"><Plus /></Button>
-            <Button variant="outline" size="icon"><Plus /></Button>
-            <Button variant="outline" size="icon-lg"><Plus /></Button>
+            <Button variant="secondary" size="icon-xs"><Plus /></Button>
+            <Button variant="secondary" size="icon-sm"><Plus /></Button>
+            <Button variant="secondary" size="icon"><Plus /></Button>
+            <Button variant="secondary" size="icon-lg"><Plus /></Button>
           </Row>
 
           <Row label="With icons">
@@ -100,7 +102,7 @@ export default function DesignSystemPage() {
               <Download />
               이미지 저장하기
             </Button>
-            <Button variant="outline" size="default">
+            <Button variant="secondary" size="default">
               <Settings2 />
               내 재료에 맞게 바꾸기
             </Button>
@@ -125,9 +127,17 @@ export default function DesignSystemPage() {
               <Button variant="brand" size="lg" className="w-full font-semibold">
                 레시피 불러오기
               </Button>
-              <Button variant="outline" size="lg" className="w-full">
+              <Button variant="secondary" size="lg" className="w-full">
                 원본 레시피 저장하기
               </Button>
+            </div>
+          </Row>
+        </Section>
+
+        <Section title="Ingredient Choice">
+          <Row label="Secondary · 선택 시 Inside 2px Stroke · Focus Ring 유지">
+            <div className="w-full max-w-sm">
+              <SelectionButtonGroup value={ingredientChoice} onChange={setIngredientChoice} />
             </div>
           </Row>
         </Section>
@@ -209,6 +219,12 @@ export default function DesignSystemPage() {
           </Row>
         </Section>
 
+        <Section title="Textarea">
+          <Row label="Error · stroke-critical">
+            <Textarea aria-invalid="true" defaultValue="잘못된 내용" className="max-w-xs" />
+          </Row>
+        </Section>
+
         {/* ── Card ── */}
         <Section title="Card">
           <Row label="Default size">
@@ -224,7 +240,7 @@ export default function DesignSystemPage() {
               </CardContent>
               <CardFooter className="border-t gap-2">
                 <Button variant="brand" size="sm">저장하기</Button>
-                <Button variant="outline" size="sm">취소</Button>
+                <Button variant="secondary" size="sm">취소</Button>
               </CardFooter>
             </Card>
           </Row>
@@ -266,7 +282,7 @@ export default function DesignSystemPage() {
           <Row label="Basic dialog">
             <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
               <DialogTrigger asChild>
-                <Button variant="outline">다이얼로그 열기</Button>
+                <Button variant="secondary">다이얼로그 열기</Button>
               </DialogTrigger>
               <DialogContent>
                 <DialogHeader>
@@ -359,8 +375,8 @@ export default function DesignSystemPage() {
             <p className="text-xs text-fg-neutral-muted">Component mapping</p>
             <div className="flex flex-wrap gap-2">
               <Button variant="brand" size="lg">Brand (lg · 16px)</Button>
-              <Button variant="outline" size="sm">Secondary sm (md · 12px)</Button>
-              <Button variant="outline" size="icon"><Plus /></Button>
+              <Button variant="secondary" size="sm">Secondary sm (md · 12px)</Button>
+              <Button variant="secondary" size="icon"><Plus /></Button>
             </div>
             <div className="flex flex-wrap gap-2 items-center">
               <Badge variant="default">badge (sm · 8px)</Badge>
@@ -376,7 +392,7 @@ export default function DesignSystemPage() {
             <div className="w-full space-y-1">
               {[
                 { step: "00",  hex: "#FFFFFF" },
-                { step: "100", hex: "#F5F5F5" },
+                { step: "100", hex: "#F2F2F2" },
                 { step: "200", hex: "#E9E9E9" },
                 { step: "300", hex: "#D4D4D4" },
                 { step: "400", hex: "#A3A3A3" },
@@ -395,7 +411,7 @@ export default function DesignSystemPage() {
             </div>
           </Row>
           {Object.entries(pastelPalette).map(([family, stops]) => (
-            <Row key={family} label={`${family} (100–900)`}>
+            <Row key={family} label={`${family} (100–900${family === "red" ? " + vivid" : ""})`}>
               <div className="w-full space-y-1">
                 {stops.map(({ step, hex }) => (
                   <div key={step} className="flex items-center gap-3">
@@ -447,6 +463,13 @@ export default function DesignSystemPage() {
                 x: 0, y: -4, blur: 16, spread: 0, opacity: "8%",
                 usage: "하단 고정 CTA 영역",
                 shadow: "0 -4px 16px 0 rgba(0,0,0,0.08)",
+              },
+              {
+                token: "shadow-recipe-card",
+                cssVar: "--shadow-recipe-card",
+                x: 0, y: 2, blur: 12, spread: 0, opacity: "10%",
+                usage: "흰색 화면 위 레시피 카드",
+                shadow: "var(--shadow-recipe-card)",
               },
               {
                 token: "shadow-floating",

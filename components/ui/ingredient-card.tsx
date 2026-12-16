@@ -1,4 +1,4 @@
-import { cn, formatAmount } from "@/lib/utils";
+import { cn, formatChipAmount } from "@/lib/utils";
 import { getIngredientEmoji } from "@/lib/emoji-map";
 import type { FinalIngredient } from "@/lib/types";
 
@@ -32,8 +32,8 @@ export function IngredientCard({ ing, horizontal = false }: IngredientCardProps)
         <p className={cn("type-label font-semibold text-fg-neutral break-words", !horizontal && "text-center")}>
           {ing.name}
         </p>
-        {formatAmount(ing.amount) && (
-          <span className="type-label font-normal text-fg-neutral-subtle">{formatAmount(ing.amount)}</span>
+        {formatChipAmount(ing.amount) && (
+          <span className="type-label font-normal text-fg-neutral-subtle">{formatChipAmount(ing.amount)}</span>
         )}
       </div>
     </div>

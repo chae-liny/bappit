@@ -37,6 +37,7 @@
   --color-fg-warning-contrast: var(--fg-warning-contrast);
   --color-bg-critical-weak: var(--bg-critical-weak);
   --color-fg-critical-contrast: var(--fg-critical-contrast);
+  --color-stroke-critical: var(--stroke-critical);
   --color-bg-informative-weak: var(--bg-informative-weak);
   --color-fg-informative-contrast: var(--fg-informative-contrast);
   --color-bg-layer-basement: var(--bg-layer-basement);
@@ -71,6 +72,7 @@
   --color-palette-red-700: var(--palette-red-700);
   --color-palette-red-800: var(--palette-red-800);
   --color-palette-red-900: var(--palette-red-900);
+  --color-palette-red-vivid: var(--palette-red-vivid);
   --color-palette-blue-100: var(--palette-blue-100);
   --color-palette-blue-200: var(--palette-blue-200);
   --color-palette-blue-300: var(--palette-blue-300);
@@ -92,6 +94,7 @@
 
   /* ── Shadow (DESIGN.md) ── */
   --shadow-bottom:   0 -4px 16px 0 color-mix(in srgb, var(--palette-gray-900) 8%, transparent);
+  --shadow-recipe-card: 0 2px 12px 0 color-mix(in srgb, var(--palette-gray-900) 10%, transparent);
   --shadow-floating: 0 4px 16px 0 color-mix(in srgb, var(--palette-gray-900) 12%, transparent);
   --shadow-overlay:  0 8px 32px 0 color-mix(in srgb, var(--palette-gray-900) 16%, transparent);
 
@@ -179,7 +182,7 @@
 
     /* Gray — neutral 10단계(00–900) */
     --palette-gray-00:  #FFFFFF;
-    --palette-gray-100: #F5F5F5;
+    --palette-gray-100: #F2F2F2;
     --palette-gray-200: #E9E9E9;
     --palette-gray-300: #D4D4D4;
     --palette-gray-400: #A3A3A3;
@@ -190,7 +193,7 @@
     --palette-gray-900: #000000;    /* brand-pressed */
 
     /* Red — 9단계(100–900) */
-    --palette-red-100: #FFF2F0;
+    --palette-red-100: #FCE8E5;
     --palette-red-200: #FFD9D6;
     --palette-red-300: #F1B9B4;
     --palette-red-400: #DC9A94;
@@ -199,20 +202,21 @@
     --palette-red-700: #88504B;
     --palette-red-800: #693C39;
     --palette-red-900: #4B2A27;
+    --palette-red-vivid: #FF4242;
 
     /* Amber — 9단계(100–900) */
-    --palette-amber-100: #F9F7E9;
-    --palette-amber-200: #FFF8D6;
-    --palette-amber-300: #D3CA9A;
-    --palette-amber-400: #BAAF73;
-    --palette-amber-500: #A19553;
-    --palette-amber-600: #877B3B;
-    --palette-amber-700: #6D622A;
-    --palette-amber-800: #534B1E;
+    --palette-amber-100: #FFF8D6;
+    --palette-amber-200: #F4E9B6;
+    --palette-amber-300: #E8D990;
+    --palette-amber-400: #D6C66D;
+    --palette-amber-500: #C0AD52;
+    --palette-amber-600: #A38F40;
+    --palette-amber-700: #827032;
+    --palette-amber-800: #605224;
     --palette-amber-900: #3A3414;
 
     /* Green — 9단계(100–900) */
-    --palette-green-100: #F2F9ED;
+    --palette-green-100: #EAF5E5;
     --palette-green-200: #D8EFCB;
     --palette-green-300: #B9D3A7;
     --palette-green-400: #9AB985;
@@ -223,7 +227,7 @@
     --palette-green-900: #2A3A1E;
 
     /* Blue — 9단계(100–900) */
-    --palette-blue-100: #EEF8FF;
+    --palette-blue-100: #E8F3FC;
     --palette-blue-200: #D6E8FA;
     --palette-blue-300: #AACDF3;
     --palette-blue-400: #88B2DF;
@@ -247,16 +251,17 @@
     --stroke-focus-ring: var(--palette-gray-500);
     --bg-brand-solid: var(--palette-gray-800);
     --bg-brand-solid-pressed: var(--palette-gray-900);
-    --bg-brand-weak: var(--palette-amber-200);
+    --bg-brand-weak: var(--palette-amber-100);
     --stroke-brand-solid: var(--palette-gray-800);
-    --bg-positive-weak: var(--palette-green-200);
-    --fg-positive-contrast: var(--palette-green-900);
-    --bg-warning-weak: var(--palette-amber-200);
-    --fg-warning-contrast: var(--palette-amber-900);
-    --bg-critical-weak: var(--palette-red-200);
-    --fg-critical-contrast: var(--palette-red-900);
-    --bg-informative-weak: var(--palette-blue-200);
-    --fg-informative-contrast: var(--palette-blue-900);
+    --bg-positive-weak: var(--palette-green-100);
+    --fg-positive-contrast: var(--palette-green-800);
+    --bg-warning-weak: var(--palette-amber-100);
+    --fg-warning-contrast: var(--palette-amber-800);
+    --bg-critical-weak: var(--palette-red-100);
+    --fg-critical-contrast: var(--palette-red-800);
+    --stroke-critical: var(--palette-red-vivid);
+    --bg-informative-weak: var(--palette-blue-100);
+    --fg-informative-contrast: var(--palette-blue-800);
     --bg-layer-basement: var(--palette-gray-100);
     --bg-layer-floating: var(--palette-gray-00);
     --fg-on-layer-overlay: var(--palette-gray-00);

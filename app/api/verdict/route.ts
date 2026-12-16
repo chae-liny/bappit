@@ -4,6 +4,7 @@ import { getIngredientEmoji } from "@/lib/emoji-map";
 import { Ingredient, FinalIngredient, ReplacementStatus } from "@/lib/types";
 import { AI_MODEL, GEMINI_BASE_URL, GENERATION_CONFIG } from "@/lib/ai-config";
 import { validateVerdictDelta } from "@/lib/extract-validator";
+import { isReplacementAvailable, resolveSubstituteStatus } from "@/lib/ingredient-resolution";
 
 const GEMINI_API_KEY = process.env.GEMINI_API_KEY;
 const GEMINI_URL = `${GEMINI_BASE_URL}/${AI_MODEL}:generateContent`;
@@ -168,27 +169,22 @@ export async function POST(req: NextRequest) {
     for (const ing of excludedIngredients) {
       const si = ing.substitute_info;
       if (!si) {
-        confirmedActions.set(ing.id, { type: "undecided" });
+        confirmedActions.set(ing.id, ing.importance === "optional"
+          ? { type: "omit" }
+          : { type: "undecided" });
         continue;
       }
 
       if (si.judgement === "substitute") {
         const userStatus = replacementStatus[ing.id];
         const candidates = si.candidates?.length ? si.candidates : [{ replacements: si.replacements }];
-        const normalize = (name: string) => name.replace(/\s+/g, "").toLowerCase();
-        const active = candidates.find(({ replacements }) => replacements.length > 0 &&
-          replacements.every((replacement) => excludedIngredients.every((other) => {
-            if (other.id === ing.id) return true;
-            const name = normalize(replacement.name);
-            const excluded = normalize(other.name);
-            return !name.includes(excluded) && !excluded.includes(name);
-          })));
-        if (userStatus === "have" && active) {
+        const active = candidates.find(({ replacements }) =>
+          isReplacementAvailable(replacements, excludedIngredients, ing.id));
+        const resolution = resolveSubstituteStatus(userStatus, si.can_omit);
+        if (resolution === "substitute" && active) {
           confirmedActions.set(ing.id, { type: "substitute", replacements: active.replacements });
-        } else if (si.can_omit) {
+        } else if (resolution === "omit") {
           confirmedActions.set(ing.id, { type: "omit" });
-        } else if (si.method_change_fallback) {
-          confirmedActions.set(ing.id, { type: "method_change" });
         } else {
           confirmedActions.set(ing.id, { type: "undecided" });
         }
@@ -199,6 +195,10 @@ export async function POST(req: NextRequest) {
       } else {
         confirmedActions.set(ing.id, { type: "undecided" });
       }
+    }
+
+    if ([...confirmedActions.values()].some((action) => action.type === "undecided")) {
+      return NextResponse.json({ error: "ingredient_resolution_failed" }, { status: 422 });
     }
 
     const excludedContext = excludedIngredients.map((i) => {

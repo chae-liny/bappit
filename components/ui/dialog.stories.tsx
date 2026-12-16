@@ -28,7 +28,7 @@ export const Default: Story = {
   render: () => (
     <Dialog>
       <DialogTrigger asChild>
-        <Button variant="outline">다이얼로그 열기</Button>
+        <Button variant="secondary">다이얼로그 열기</Button>
       </DialogTrigger>
       <DialogContent>
         <DialogHeader>
@@ -64,7 +64,7 @@ export const WithForm: Story = {
           </div>
         </div>
         <DialogFooter>
-          <Button variant="outline">취소</Button>
+          <Button variant="secondary">취소</Button>
           <Button variant="brand">추가하기</Button>
         </DialogFooter>
       </DialogContent>

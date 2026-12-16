@@ -25,11 +25,26 @@ const meta: Meta<typeof Textarea> = {
 export default meta;
 type Story = StoryObj<typeof Textarea>;
 
-export const Default: Story = {};
+export const Default: Story = {
+  parameters: {
+    docs: {
+      description: {
+        story: "기본 상태의 1px 테두리는 `stroke-neutral-muted`를 사용합니다.",
+      },
+    },
+  },
+};
 
-export const WithValue: Story = {
-  name: "State / Filled",
-  args: { defaultValue: "간장 2큰술, 참기름 1작은술, 다진 마늘 1작은술을 섞어 양념장을 만든다." },
+export const Focused: Story = {
+  name: "State / Focused",
+  args: { autoFocus: true },
+  parameters: {
+    docs: {
+      description: {
+        story: "포커스 상태의 테두리는 `stroke-brand-solid` 2px을 사용하며 별도 링은 표시하지 않습니다.",
+      },
+    },
+  },
 };
 
 export const Disabled: Story = {
@@ -40,6 +55,13 @@ export const Disabled: Story = {
 export const Error: Story = {
   name: "State / Error",
   args: { "aria-invalid": true, defaultValue: "잘못된 내용" },
+  parameters: {
+    docs: {
+      description: {
+        story: "오류 상태의 테두리는 `stroke-critical` → `palette-red-vivid` (#FF4242)를 사용합니다.",
+      },
+    },
+  },
 };
 
 export const WithLabel: Story = {

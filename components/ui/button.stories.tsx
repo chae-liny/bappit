@@ -9,7 +9,7 @@ const meta: Meta<typeof Button> = {
   argTypes: {
     variant: {
       control: "select",
-      options: ["default", "brand", "outline", "secondary", "ghost", "destructive", "link"],
+      options: ["default", "brand", "secondary", "ghost", "destructive", "link"],
     },
     size: {
       control: "select",
@@ -35,12 +35,8 @@ export const Brand: Story = {
   args: { variant: "brand", children: "레시피 분석하기" },
 };
 
-export const Outline: Story = {
-  args: { variant: "outline", children: "다른 레시피 보기" },
-};
-
 export const Secondary: Story = {
-  args: { variant: "secondary", children: "저장하기" },
+  args: { variant: "secondary", children: "기존 레시피대로 정리하기" },
 };
 
 export const Ghost: Story = {
@@ -102,7 +98,7 @@ export const AllVariants: Story = {
   name: "All Variants",
   render: () => (
     <div className="flex flex-wrap gap-3 p-4">
-      {(["default", "brand", "outline", "secondary", "ghost", "destructive", "link"] as const).map(
+      {(["default", "brand", "secondary", "ghost", "destructive", "link"] as const).map(
         (variant) => (
           <Button key={variant} variant={variant}>
             {variant}
@@ -132,7 +128,7 @@ export const AllSizes: Story = {
       </div>
       <div className="flex items-end gap-3">
         {(["xs", "sm", "default", "lg"] as const).map((size) => (
-          <Button key={size} variant="outline" size={size}>
+          <Button key={size} variant="secondary" size={size}>
             {size === "default" ? "default" : size}
           </Button>
         ))}

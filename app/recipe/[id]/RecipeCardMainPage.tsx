@@ -7,11 +7,12 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { ChevronLeft, Clock, Download, User } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { IngredientCard } from "@/components/ui/ingredient-card";
+import { RecipeFeedback } from "@/components/RecipeFeedback";
 import { loadRecipe } from "@/lib/recipe-store";
 import { FinalIngredient, Ingredient, RecipeState } from "@/lib/types";
 import { selectKeyIngredientIds } from "@/lib/recipe-utils";
 import { trackEvent } from "@/lib/analytics";
-import { cn, formatAmount } from "@/lib/utils";
+import { cn, formatChipAmount } from "@/lib/utils";
 
 // ─── Key ingredient selection (canonical-based) ──────────────────────────────
 
@@ -105,39 +106,8 @@ function ChangeSummaryCard({ state }: { state: RecipeState }) {
     }))
     .filter((m) => m.name);
 
-  // Each visible replacement amount can account for one matching final row.
-  // A retained ingredient may share the name but still have a separate quantity change.
-  const displayedReplacementAmounts = new Map<string, number>();
-  const amountKey = (name: string, amount: string) =>
-    JSON.stringify([name, amount.replace(/\s+/g, "")]);
-
-  for (const { to } of substitutes) {
-    for (const replacement of to) {
-      const amount = formatAmount(replacement.amount);
-      if (!amount) continue;
-      const key = amountKey(replacement.name, amount);
-      displayedReplacementAmounts.set(key, (displayedReplacementAmounts.get(key) ?? 0) + 1);
-    }
-  }
-
-  const amountChanges = (verdict.final_ingredients ?? []).flatMap((fi) => {
-    const fiAmt = formatAmount(fi.amount);
-    if (!fiAmt) return [];
-
-    const key = amountKey(fi.name, fiAmt);
-    const displayed = displayedReplacementAmounts.get(key) ?? 0;
-    if (displayed > 0) {
-      displayedReplacementAmounts.set(key, displayed - 1);
-      return [];
-    }
-
-    const baseAmt = formatAmount(baseIngredients.find((bi) => bi.name === fi.name)?.amount);
-    if (!baseAmt || amountKey(fi.name, baseAmt) === key) return [];
-    return [{ name: fi.name, from: baseAmt, to: fiAmt }];
-  });
-
   const hasAnyChange =
-    substitutes.length > 0 || omitted.length > 0 || methodChanges.length > 0 || amountChanges.length > 0;
+    substitutes.length > 0 || omitted.length > 0 || methodChanges.length > 0;
   if (!hasAnyChange) return null;
 
   // 조리 과정 변경 설명: optional → 과정 제외 안내, method_change → AI reason
@@ -162,12 +132,11 @@ function ChangeSummaryCard({ state }: { state: RecipeState }) {
           <div key={i} className="flex items-start gap-0">
 
             <span className="type-label text-fg-neutral">
-              {s.from} →{" "}
+              {s.from} <span className="text-fg-neutral-subtle">→</span>{" "}
               {s.to.map((r, j) => (
                 <span key={j}>
-                  {j > 0 && <span className="text-fg-neutral-muted"> + </span>}
+                  {j > 0 && <span className="text-fg-neutral-subtle"> + </span>}
                   {r.name}
-                  {formatAmount(r.amount) && <span className="text-fg-neutral-muted"> {formatAmount(r.amount)}</span>}
                 </span>
               ))}
             </span>
@@ -190,14 +159,6 @@ function ChangeSummaryCard({ state }: { state: RecipeState }) {
           </div>
         ))}
 
-        {amountChanges.map((a, i) => (
-          <div key={i} className="flex items-start gap-3">
-            <span className="type-label text-fg-neutral-muted shrink-0 min-w-[3rem]">수량</span>
-            <span className="type-body-2 text-fg-neutral">
-              {a.name} {a.from} → <strong>{a.to}</strong>
-            </span>
-          </div>
-        ))}
       </div>
 
       {stepParts.length > 0 && (
@@ -321,8 +282,8 @@ function RecipeCardDisplay({
                       {ing.emoji && <span className="text-sm shrink-0">{ing.emoji}</span>}
                       <span className="type-label text-fg-neutral">{ing.name}</span>
                     </div>
-                    {formatAmount(ing.amount) && (
-                      <span className="type-label font-normal shrink-0 tabular-nums text-fg-neutral-subtle">{formatAmount(ing.amount)}</span>
+                    {formatChipAmount(ing.amount) && (
+                      <span className="type-label font-normal shrink-0 tabular-nums text-fg-neutral-subtle">{formatChipAmount(ing.amount)}</span>
                     )}
                   </div>
                 ))}
@@ -337,8 +298,8 @@ function RecipeCardDisplay({
                   {ing.emoji && <span className="text-sm shrink-0">{ing.emoji}</span>}
                   <span className="type-label text-fg-neutral">{ing.name}</span>
                 </div>
-                {formatAmount(ing.amount) && (
-                  <span className="type-label font-normal shrink-0 tabular-nums text-fg-neutral-muted">{formatAmount(ing.amount)}</span>
+                {formatChipAmount(ing.amount) && (
+                  <span className="type-label font-normal shrink-0 tabular-nums text-fg-neutral-muted">{formatChipAmount(ing.amount)}</span>
                 )}
               </div>
             ))}
@@ -415,7 +376,9 @@ export default function RecipeCardMainPage({ recipeId }: { recipeId: string }) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const cardRef = useRef<HTMLDivElement>(null);
+  const ctaRef = useRef<HTMLDivElement>(null);
   const [state, setState] = useState<RecipeState | null>(null);
+  const [bottomClearance, setBottomClearance] = useState(160);
   const [isExporting, setIsExporting] = useState(false);
   const [exportError, setExportError] = useState<string | null>(null);
 
@@ -441,6 +404,26 @@ export default function RecipeCardMainPage({ recipeId }: { recipeId: string }) {
       recipe_type: loaded.verdict ? "personalized" : "original",
     });
   }, [recipeId, router]);
+
+  useEffect(() => {
+    const cta = ctaRef.current;
+    if (!cta) return;
+    const updateClearance = () => {
+      const viewport = window.visualViewport;
+      const keyboardInset = viewport
+        ? Math.max(0, window.innerHeight - viewport.offsetTop - viewport.height)
+        : 0;
+      setBottomClearance(Math.max(160, Math.ceil(cta.getBoundingClientRect().height) + 24 + keyboardInset));
+    };
+    const observer = new ResizeObserver(updateClearance);
+    observer.observe(cta);
+    window.visualViewport?.addEventListener("resize", updateClearance);
+    updateClearance();
+    return () => {
+      observer.disconnect();
+      window.visualViewport?.removeEventListener("resize", updateClearance);
+    };
+  }, []);
 
   function handleTabChange(tab: "original" | "personalized") {
     setActiveTab(tab);
@@ -565,9 +548,9 @@ export default function RecipeCardMainPage({ recipeId }: { recipeId: string }) {
   }
 
   return (
-    <div className="min-h-screen flex flex-col bg-bg-layer-basement">
+    <div className="min-h-screen flex flex-col bg-bg-layer-default">
       {/* Header */}
-      <div className="sticky top-0 z-20 px-6 py-4 flex items-center gap-3 bg-bg-layer-basement">
+      <div className="sticky top-0 z-20 px-6 py-4 flex items-center gap-3 bg-bg-layer-default">
         <button
           onClick={() => router.back()}
           className="text-fg-neutral-muted hover:text-fg-neutral transition-colors"
@@ -579,7 +562,7 @@ export default function RecipeCardMainPage({ recipeId }: { recipeId: string }) {
         </h1>
       </div>
 
-      <div className="flex-1 max-w-md mx-auto w-full px-6 py-5 pb-40">
+      <div className="flex-1 max-w-md mx-auto w-full px-6 py-5" style={{ paddingBottom: bottomClearance }}>
         {exportError && (
           <div className="mb-4 p-3.5 rounded-lg bg-bg-critical-weak border border-transparent">
             <p className="type-caption text-fg-critical-contrast">{exportError}</p>
@@ -627,16 +610,20 @@ export default function RecipeCardMainPage({ recipeId }: { recipeId: string }) {
           </div>
         )}
 
-        <RecipeCardDisplay
-          state={state}
-          exportRef={cardRef as React.RefObject<HTMLDivElement>}
-          mode={mode}
-        />
+        <div className="rounded-xl shadow-recipe-card">
+          <RecipeCardDisplay
+            state={state}
+            exportRef={cardRef as React.RefObject<HTMLDivElement>}
+            mode={mode}
+          />
+        </div>
+
+        <RecipeFeedback key={recipeId} ctaRef={ctaRef} />
 
       </div>
 
       {/* Sticky CTAs */}
-      <div className="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-content-max bg-bg-layer-basement shadow-bottom p-6">
+      <div ref={ctaRef} className="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-content-max bg-bg-layer-default shadow-bottom p-6">
         <div className="space-y-2">
           <Button
             variant="brand"
@@ -653,7 +640,8 @@ export default function RecipeCardMainPage({ recipeId }: { recipeId: string }) {
           <div className="flex gap-2">
             <Button
               variant="secondary"
-              className="flex-1 h-14 justify-center bg-bg-neutral-weak"
+              size="lg"
+              className="flex-1 justify-center"
               onClick={() => router.back()}
             >
 
@@ -661,7 +649,8 @@ export default function RecipeCardMainPage({ recipeId }: { recipeId: string }) {
             </Button>
             <Button
               variant="secondary"
-              className="flex-1 h-14 justify-center bg-bg-neutral-weak"
+              size="lg"
+              className="flex-1 justify-center"
               onClick={() => router.replace("/")}
             >
               <span className="type-heading-3">다른 레시피 올리기</span>

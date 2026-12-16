@@ -10,8 +10,6 @@ const buttonVariants = cva(
     variants: {
       variant: {
         default: "bg-bg-brand-solid text-fg-on-brand-solid hover:bg-bg-brand-solid/80",
-        outline:
-        "border-stroke-neutral-weak bg-bg-neutral-weak/30 hover:bg-bg-neutral-weak/50 hover:text-fg-neutral aria-expanded:bg-bg-neutral-muted aria-expanded:text-fg-neutral",
         secondary:
         "bg-bg-neutral-muted text-fg-neutral hover:bg-[color-mix(in_oklch,var(--bg-neutral-muted),var(--fg-neutral)_5%)] aria-expanded:bg-bg-neutral-muted aria-expanded:text-fg-neutral",
         ghost:
@@ -19,7 +17,7 @@ const buttonVariants = cva(
         destructive:
         "bg-bg-critical-weak text-fg-critical-contrast hover:bg-bg-critical-weak/80",
         link: "text-fg-neutral underline-offset-4 hover:underline",
-        brand: "bg-bg-brand-solid text-fg-on-brand-solid hover:bg-bg-brand-solid/85 active:bg-bg-brand-solid-pressed",
+        brand: "bg-bg-brand-solid text-fg-on-brand-solid hover:bg-bg-brand-solid-pressed active:bg-bg-brand-solid-pressed",
       },
       size: {
         default:

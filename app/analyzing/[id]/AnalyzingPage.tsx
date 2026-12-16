@@ -188,6 +188,9 @@ export default function AnalyzingPage({ recipeId }: { recipeId: string }) {
 
       toast.error(errorMsg, {
         id: TOAST_ID,
+        classNames: errorCode === "steps_normalization_failed"
+          ? { icon: "!text-fg-neutral-muted" }
+          : undefined,
         duration: Infinity,
         action: errorCode !== "api_key_missing" && errorCode !== "api_key_invalid" && errorCode !== "model_not_found"
           ? {

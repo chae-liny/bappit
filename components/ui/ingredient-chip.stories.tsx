@@ -40,6 +40,16 @@ export const LongName: Story = {
   args: { name: "닭 가슴살 (냉동)", amount: "200g" },
 };
 
+export const DetailedAmount: Story = {
+  name: "보충 설명이 있는 수량",
+  args: { name: "양배추", amount: "1/6통 (170g, 채썬것 세주먹정도)" },
+};
+
+export const AmountOnlyInParentheses: Story = {
+  name: "괄호 안에만 수량이 있는 경우",
+  args: { name: "양배추", amount: "채 썬 것 (170g, 세 주먹 정도)" },
+};
+
 export const Disabled: Story = {
   args: { disabled: true },
 };

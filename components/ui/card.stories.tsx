@@ -59,7 +59,7 @@ export const WithFooter: Story = {
         <p className="text-fg-neutral-subtle text-sm">두부, 애호박, 된장, 멸치육수를 넣고 10분간 끓입니다.</p>
       </CardContent>
       <CardFooter className="border-t gap-2">
-        <Button variant="outline" size="sm" className="flex-1">취소</Button>
+        <Button variant="secondary" size="sm" className="flex-1">취소</Button>
         <Button variant="brand" size="sm" className="flex-1">분석하기</Button>
       </CardFooter>
     </Card>

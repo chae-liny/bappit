@@ -2,6 +2,7 @@
 
 import { Check, X } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { Button } from "@/components/ui/button";
 
 export type SelectionValue = "have" | "dont_have";
 
@@ -18,40 +19,40 @@ export function SelectionButtonGroup({ value, onChange, className }: SelectionBu
 
   return (
     <div role="radiogroup" className={cn("flex gap-2", className)}>
-      <button
+      <Button
+        variant="secondary"
+        size="sm"
         type="button"
         role="radio"
         aria-checked={value === "have"}
         onClick={(e) => { e.stopPropagation(); toggle("have"); }}
         className={cn(
-          "flex-1 h-10 rounded-md flex items-center justify-center gap-2",
-          "type-label transition-colors select-none",
-          "bg-bg-neutral-muted border-2 active:bg-bg-neutral-muted/70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-stroke-focus-ring",
+          "flex-1 h-10 type-label transition-colors select-none border-0 focus-visible:border-0",
           value === "have"
-            ? "border-stroke-brand-solid text-fg-neutral"
-            : "border-transparent text-fg-neutral-muted"
+            ? "bg-bg-layer-default hover:bg-bg-layer-default active:bg-bg-layer-default shadow-[inset_0_0_0_2px_var(--stroke-brand-solid)] text-fg-neutral"
+            : "text-fg-neutral-muted active:bg-bg-neutral-muted/70"
         )}
       >
         <Check className="w-5 h-5 shrink-0" strokeWidth={2} />
         있어요
-      </button>
-      <button
+      </Button>
+      <Button
+        variant="secondary"
+        size="sm"
         type="button"
         role="radio"
         aria-checked={value === "dont_have"}
         onClick={(e) => { e.stopPropagation(); toggle("dont_have"); }}
         className={cn(
-          "flex-1 h-10 rounded-md flex items-center justify-center gap-2",
-          "type-label transition-colors select-none",
-          "bg-bg-neutral-muted border-2 active:bg-bg-neutral-muted/70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-stroke-focus-ring",
+          "flex-1 h-10 type-label transition-colors select-none border-0 focus-visible:border-0",
           value === "dont_have"
-            ? "border-stroke-brand-solid text-fg-neutral"
-            : "border-transparent text-fg-neutral-muted"
+            ? "bg-bg-layer-default hover:bg-bg-layer-default active:bg-bg-layer-default shadow-[inset_0_0_0_2px_var(--stroke-brand-solid)] text-fg-neutral"
+            : "text-fg-neutral-muted active:bg-bg-neutral-muted/70"
         )}
       >
         <X className="w-5 h-5 shrink-0" strokeWidth={2} />
         없어요
-      </button>
+      </Button>
     </div>
   );
 }

@@ -21,7 +21,7 @@ export interface SubstituteInfo {
   guidance: string;        // 1~2문장 실질적 행동 안내
   taste_note?: string | null;
   tool?: string | null;    // method_change 시 필요한 도구
-  can_omit?: boolean;              // substitute → 없어요 시 생략 가능 여부
+  can_omit?: boolean | null;       // substitute → 없어요 시 생략 가능 여부. null이면 판단 불가
   omit_note?: string | null;       // 생략 시 맛/식감 변화 안내
   method_change_fallback?: string | null; // 없어요+생략불가 시 조리법 변경 대안
 }

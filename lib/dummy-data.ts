@@ -255,7 +255,7 @@ export type InlineVerdict = {
   reason: string;
   taste_note: string | null;
   tool?: { name: string } | null;
-  can_omit?: boolean;
+  can_omit?: boolean | null;
   omit_note?: string | null;
   method_change_fallback?: string | null;
 };

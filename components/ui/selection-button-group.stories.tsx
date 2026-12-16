@@ -1,6 +1,9 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { useState } from "react";
 import { SelectionButtonGroup, type SelectionValue } from "./selection-button-group";
+import { Badge } from "./badge";
+import { resolveSubstituteStatus } from "@/lib/ingredient-resolution";
+import { RecipeIngredientCtaButtons } from "@/components/RecipeIngredientCtaButtons";
 
 const meta: Meta<typeof SelectionButtonGroup> = {
   title: "Components/SelectionButtonGroup",
@@ -8,6 +11,11 @@ const meta: Meta<typeof SelectionButtonGroup> = {
   parameters: {
     layout: "padded",
     backgrounds: { default: "white" },
+    docs: {
+      description: {
+        component: "Secondary 버튼 Variant를 사용합니다. 미선택 배경은 bg-neutral-muted, 선택 배경은 흰색 bg-layer-default입니다. 선택 표시는 크기와 내부 콘텐츠 위치를 유지하는 Inside 2px Stroke이며, 키보드 Focus Ring은 기존 Button Focus Ring을 사용합니다.",
+      },
+    },
   },
   argTypes: {
     value: {
@@ -66,48 +74,95 @@ export const InteractiveToggle: Story = {
   ),
 };
 
-function InVerdictCardDemo() {
-  const [haveStatus, setHaveStatus] = useState<SelectionValue | null>(null);
-
-  const isStrike = haveStatus === "have";
-  const repDim = haveStatus === "dont_have";
+function InVerdictCardDemo({
+  initial = null,
+  canOmit = true,
+}: {
+  initial?: SelectionValue | null;
+  canOmit?: boolean | null;
+}) {
+  const [haveStatus, setHaveStatus] = useState<SelectionValue | null>(initial);
+  const resolution = resolveSubstituteStatus(haveStatus ?? undefined, canOmit);
+  const isStrike = resolution === "substitute" || resolution === "omit";
+  const repDim = resolution === "omit" || resolution === "unresolvable" || resolution === "uncertain";
+  const badge = resolution === "omit"
+    ? <Badge variant="optional">없어도 무방</Badge>
+    : resolution === "unresolvable"
+      ? <Badge variant="replacement_needed">대체재 필요</Badge>
+      : resolution === "uncertain"
+        ? <Badge variant="uncertain">판단 불가</Badge>
+        : <Badge variant="substitute">대체 가능</Badge>;
 
   return (
-    <div className="max-w-sm bg-bg-layer-default rounded-xl p-6 space-y-4">
-      {/* 카드 헤더 — 기존 재료 */}
-      <div>
-        <span className="type-caption-strong text-fg-warning-contrast bg-bg-warning-weak px-2 py-0.5 rounded-full">대체 가능</span>
-        <div className="mt-3 flex flex-wrap items-baseline gap-x-1.5 gap-y-0.5">
-          <span className={isStrike ? "type-heading-3 line-through text-fg-neutral-subtle" : "type-heading-3"}>
-            올리브유
-          </span>
+    <div className="max-w-sm bg-bg-layer-basement rounded-xl p-4">
+      <div className="bg-bg-layer-default rounded-xl p-6 space-y-4">
+        {/* 카드 헤더 — 기존 재료 */}
+        <div>
+          {badge}
+          <div className="mt-3 flex flex-wrap items-baseline gap-x-1.5 gap-y-0.5">
+            <span className={isStrike ? "type-heading-3 line-through text-fg-neutral-subtle" : "type-heading-3"}>
+              올리브유
+            </span>
+          </div>
         </div>
-      </div>
 
-      {/* 대체 재료 */}
-      <div className="flex items-start gap-2">
-        <span className="text-fg-neutral-subtle mt-1">↳</span>
-        <div className="flex flex-wrap items-baseline gap-x-1.5">
-          <span className={repDim ? "type-heading-3 text-fg-neutral-subtle" : "type-heading-3"}>
-            식용유
-          </span>
+        {/* 대체 재료 */}
+        <div className="flex items-start gap-2">
+          <span className="text-fg-neutral-subtle mt-1">↳</span>
+          <div className="flex flex-wrap items-baseline gap-x-1.5">
+            <span className={repDim ? "type-heading-3 text-fg-neutral-subtle" : "type-heading-3"}>
+              식용유
+            </span>
+          </div>
         </div>
-      </div>
 
-      {/* 보유 여부 질문 */}
-      <div>
-        <p className="type-caption-strong text-fg-neutral mb-2">식용유가 있나요?</p>
-        <SelectionButtonGroup value={haveStatus} onChange={setHaveStatus} />
-      </div>
+        {/* 보유 여부 질문 */}
+        <div>
+          <p className="type-caption-strong text-fg-neutral mb-2">위 재료가 모두 있나요?</p>
+          <SelectionButtonGroup value={haveStatus} onChange={setHaveStatus} />
+        </div>
 
-      <p className="type-caption text-fg-neutral-subtle">
-        상태: {haveStatus === "have" ? "있어요 → border-stroke-brand-solid + text-fg-neutral" : haveStatus === "dont_have" ? "없어요 → border-stroke-brand-solid + text-fg-neutral" : "미선택 → border-transparent + text-fg-neutral-muted"}
-      </p>
+        {resolution === "omit" && (
+          <p className="type-body-2 text-fg-neutral">대체 재료가 없어도 생략할 수 있어요. 감칠맛은 조금 줄어들 수 있어요.</p>
+        )}
+        {resolution === "unresolvable" && (
+          <p className="type-body-2 text-fg-neutral">대체 재료 없이 생략하면 요리의 완성도가 크게 떨어져요.</p>
+        )}
+        {resolution === "uncertain" && (
+          <p className="type-body-2 text-fg-neutral-muted">생략 가능 여부를 판단할 수 없어 원래 재료가 필요해요.</p>
+        )}
+
+        <RecipeIngredientCtaButtons
+          showPersonalized={resolution === "substitute" || resolution === "omit" || resolution === "unconfirmed"}
+          personalizedDisabled={resolution === "unconfirmed"}
+          onPersonalize={() => {}}
+          onUseOriginal={() => {}}
+        />
+
+        <p className="type-caption text-fg-neutral-subtle">
+          상태: {resolution}
+        </p>
+      </div>
     </div>
   );
 }
 
 export const InVerdictCard: Story = {
-  name: "대체 재료 카드 — 취소선 + 상태 연동",
+  name: "대체 가능 — 보유 여부 응답",
   render: () => <InVerdictCardDemo />,
+};
+
+export const MissingButOmittable: Story = {
+  name: "없어요 + 생략 가능",
+  render: () => <InVerdictCardDemo initial="dont_have" canOmit />,
+};
+
+export const MissingAndRequired: Story = {
+  name: "없어요 + 대체재 필요",
+  render: () => <InVerdictCardDemo initial="dont_have" canOmit={false} />,
+};
+
+export const OmissionUnknown: Story = {
+  name: "없어요 + 생략 여부 판단 불가",
+  render: () => <InVerdictCardDemo initial="dont_have" canOmit={null} />,
 };

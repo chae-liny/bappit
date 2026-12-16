@@ -1,5 +1,5 @@
 import { cn } from "cn";
-import { formatAmount } from "@/lib/utils";
+import { formatChipAmount } from "@/lib/utils";
 
 export interface IngredientChipProps {
   name: string;
@@ -18,6 +18,7 @@ export function IngredientChip({
   disabled = false,
   className,
 }: IngredientChipProps) {
+  const displayAmount = formatChipAmount(amount);
   return (
     <button
       type="button"
@@ -31,17 +32,17 @@ export function IngredientChip({
         "disabled:opacity-50 disabled:pointer-events-none",
         isSelected
           ? "bg-bg-brand-solid border border-transparent text-fg-on-brand-solid active:bg-bg-brand-solid-pressed"
-          : "bg-bg-neutral-weak border border-transparent text-fg-neutral hover:bg-bg-neutral-weak active:bg-bg-neutral-weak/70",
+          : "bg-bg-neutral-muted border border-transparent text-fg-neutral hover:bg-bg-neutral-muted active:bg-bg-neutral-muted/70",
         className
       )}
     >
       <span className="whitespace-nowrap">{name}</span>
-      {formatAmount(amount) && (
+      {displayAmount && (
         <span className={cn(
           "ml-1 type-body-2 whitespace-nowrap",
           isSelected ? "text-fg-on-brand-solid/70" : "text-fg-neutral-muted"
         )}>
-          {formatAmount(amount)}
+          {displayAmount}
         </span>
       )}
     </button>
