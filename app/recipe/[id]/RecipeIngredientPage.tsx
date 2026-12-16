@@ -12,6 +12,7 @@ import { Badge } from "@/components/ui/badge";
 import { IngredientChip } from "@/components/ui/ingredient-chip";
 import { SelectionButtonGroup } from "@/components/ui/selection-button-group";
 import { loadRecipe, saveRecipe } from "@/lib/recipe-store";
+import { buildVerdictCacheKey, getCachedVerdict, setCachedVerdict } from "@/lib/verdict-cache";
 import { Ingredient, SubstituteCandidate, ReplacementStatus, RecipeState, VerdictResult } from "@/lib/types";
 import { selectKeyIngredientIds, patchVerdictWithCanonical } from "@/lib/recipe-utils";
 import { isReplacementAvailable, resolveIngredientCta, resolveSubstituteStatus } from "@/lib/ingredient-resolution";
@@ -618,6 +619,32 @@ export default function RecipeIngredientPage({ recipeId }: { recipeId: string })
     setIsPersonalizing(true);
 
     try {
+      // ingredients(정렬 후) = 서버 전송 순서 = correctedIngredients에 저장될 순서
+      // = 원본 카드 otherIngredients 기준 → 맞춤 카드도 동일 순서로 맞춤
+      const baseIngs = ingredients;
+      const canonicalIds = state?.canonicalKeyIngredientIds ?? selectKeyIngredientIds(baseIngs);
+
+      // 캐시 확인 — inputHash가 있을 때만 (없으면 캐시 미사용)
+      const inputHash = state?.inputHash;
+      const verdictKey = inputHash
+        ? buildVerdictCacheKey(inputHash, excluded, replacementStatus)
+        : null;
+
+      if (verdictKey) {
+        const cached = getCachedVerdict(verdictKey);
+        if (cached) {
+          const verdict = patchVerdictWithCanonical(cached.verdict, canonicalIds, baseIngs, excluded);
+          persist({ excluded, verdict, verdictId: cached.verdictId, replacementStatus, correctedIngredients: ingredients, verdictSource: "personalized" });
+          trackEvent("Recipe Personalized", {
+            excluded_count: excluded.length,
+            recipe_id: recipeId,
+            from_cache: true,
+          });
+          router.push(`/recipe/${recipeId}/card?tab=personalized`);
+          return;
+        }
+      }
+
       const res = await fetch("/api/verdict", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -652,10 +679,12 @@ export default function RecipeIngredientPage({ recipeId }: { recipeId: string })
       const verdictId = crypto.randomUUID();
 
       // canonical 기반 보정: is_key_ingredient 재결정 + final_ingredients 순서 고정
-      const baseIngs = state?.correctedIngredients ?? state?.extraction.ingredients ?? ingredients;
-      const canonicalIds =
-        state?.canonicalKeyIngredientIds ?? selectKeyIngredientIds(baseIngs);
       const verdict = patchVerdictWithCanonical(rawVerdict, canonicalIds, baseIngs, excluded);
+
+      // 성공한 결과를 캐시에 저장
+      if (verdictKey) {
+        try { setCachedVerdict(verdictKey, rawVerdict, verdictId); } catch { /* ignore */ }
+      }
 
       persist({ excluded, verdict, verdictId, replacementStatus, correctedIngredients: ingredients, verdictSource: "personalized" });
 
@@ -668,6 +697,7 @@ export default function RecipeIngredientPage({ recipeId }: { recipeId: string })
         omitted_count: omitted,
         method_changed_count: methodChanged,
         recipe_id: recipeId,
+        from_cache: false,
       });
       router.push(`/recipe/${recipeId}/card?tab=personalized`);
     } catch {

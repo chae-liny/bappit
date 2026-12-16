@@ -25,14 +25,79 @@ export function selectKeyIngredientIds(ingredients: Ingredient[]): string[] {
 }
 
 /**
+ * baseIngredients 순서 기반으로 final_ingredients를 재구성.
+ * AI 반환 순서에 의존하지 않고 아래 규칙을 적용:
+ * - 보유 재료: 원본 위치에 그대로 (AI 수량 반영)
+ * - 대체 재료: 원본 재료 위치에 대체 재료들을 순서대로 삽입
+ * - 생략 재료: 건너뜀
+ * - 대체 재료가 이미 추가된 경우 중복 생략
+ * - AI가 새로 추가한 재료: 맨 뒤에 추가
+ */
+function buildOrderedFinalIngredients(
+  baseIngredients: Ingredient[],
+  verdict: VerdictResult,
+  excludedIds: string[],
+): FinalIngredient[] {
+  const excludedSet = new Set(excludedIds);
+  const aiFinalByName = new Map(verdict.final_ingredients.map((fi) => [fi.name, fi]));
+  const changeById = new Map(verdict.changes.map((c) => [c.ingredient_id, c]));
+
+  const result: FinalIngredient[] = [];
+  const addedNames = new Set<string>();
+
+  for (const ing of baseIngredients) {
+    const change = changeById.get(ing.id);
+
+    if (excludedSet.has(ing.id)) {
+      if (change?.judgement === "substitute" && change.replacements.length > 0) {
+        // 대체: 원본 위치에 대체 재료들을 순서대로 삽입
+        for (const rep of change.replacements) {
+          if (addedNames.has(rep.name)) continue;
+          const aiFi = aiFinalByName.get(rep.name);
+          result.push(aiFi ?? { name: rep.name, amount: rep.amount, category: ing.category, emoji: null });
+          addedNames.add(rep.name);
+        }
+      } else if (change?.judgement === "optional") {
+        // 생략: 건너뜀
+      } else {
+        // essential·uncertain·method_change 등: AI final에 있으면 원본 위치에 유지
+        if (!addedNames.has(ing.name) && aiFinalByName.has(ing.name)) {
+          result.push(aiFinalByName.get(ing.name)!);
+          addedNames.add(ing.name);
+        }
+      }
+    } else {
+      // 보유 재료: 원본 위치 유지 (AI 수량·카테고리 반영)
+      if (addedNames.has(ing.name)) continue;
+      const aiFi = aiFinalByName.get(ing.name);
+      result.push(aiFi ?? { name: ing.name, amount: ing.amount, category: ing.category, emoji: ing.emoji ?? null });
+      addedNames.add(ing.name);
+    }
+  }
+
+  // AI가 새로 추가한 재료 (baseIngredients에 없는 것) — 맨 뒤에 추가
+  for (const fi of verdict.final_ingredients) {
+    if (!addedNames.has(fi.name)) {
+      result.push(fi);
+      addedNames.add(fi.name);
+    }
+  }
+
+  return result;
+}
+
+/**
  * verdict.final_ingredients의 is_key_ingredient와 표시 순서를 canonical 기준으로 보정.
  *
  * 보정 내용:
- * 1. is_key_ingredient: AI 판단을 무시하고 canonicalKeyIngredientIds 기반으로 재결정
+ * 1. 순서: baseIngredients 순서 기반으로 재구성 (AI 반환 순서 불사용)
+ *    - 보유 재료: 원본 위치 유지
+ *    - 대체 재료: 원본 재료 위치에 삽입 (복수 대체 시 순서대로)
+ *    - 생략 재료: 제거
+ * 2. is_key_ingredient: AI 판단을 무시하고 canonicalKeyIngredientIds 기반으로 재결정
  *    - 원본 canonical 재료 보유 → true
  *    - canonical 재료의 대체재 → true (역할 계승)
  *    - 그 외 모든 재료 → false
- * 2. 순서: 주재료는 canonical 순서, 일반 재료는 원본 등장 순서 (대체재는 원본 위치에 삽입)
  * 3. 변경 안 된 보유 재료의 emoji: 원본 데이터로 복원
  */
 export function patchVerdictWithCanonical(
@@ -44,15 +109,10 @@ export function patchVerdictWithCanonical(
   const canonicalSet = new Set(canonicalIds);
   const excludedSet = new Set(excludedIds);
 
-  // 원본 재료 name → Ingredient (빠른 조회)
   const baseByName = new Map<string, Ingredient>();
   baseIngredients.forEach((ing) => baseByName.set(ing.name, ing));
 
-  // 원본 재료 ID → 등장 인덱스 (일반 재료 정렬 기준)
-  const baseIdxById = new Map<string, number>();
-  baseIngredients.forEach((ing, idx) => baseIdxById.set(ing.id, idx));
-
-  // canonical 재료 중 대체된 것: 대체재 name → canonicalIds 배열 인덱스
+  // canonical 재료 중 대체된 것: 대체재 name → canonical index
   const substitutedCanonicalByRepName = new Map<string, number>();
   for (let ci = 0; ci < canonicalIds.length; ci++) {
     const cid = canonicalIds[ci];
@@ -65,8 +125,11 @@ export function patchVerdictWithCanonical(
     }
   }
 
-  // 1. is_key_ingredient 재보정 + 보유 재료 emoji 복원
-  const patched: FinalIngredient[] = verdict.final_ingredients.map((fi) => {
+  // 1. 순서 재구성 (baseIngredients 기반, AI 순서 불사용)
+  const ordered = buildOrderedFinalIngredients(baseIngredients, verdict, excludedIds);
+
+  // 2. is_key_ingredient 재보정 + emoji 복원
+  const patched: FinalIngredient[] = ordered.map((fi) => {
     const baseIng = baseByName.get(fi.name);
 
     if (baseIng && canonicalSet.has(baseIng.id) && !excludedSet.has(baseIng.id)) {
@@ -80,43 +143,13 @@ export function patchVerdictWithCanonical(
       return {
         ...fi,
         is_key_ingredient: false,
-        emoji: baseIng ? baseIng.emoji ?? null : null,
+        emoji: baseIng ? baseIng.emoji ?? null : fi.emoji ?? null,
       };
     }
   });
 
-  // 2. 주재료·일반 재료 분리
-  const keyItems = patched.filter((fi) => fi.is_key_ingredient === true);
-  const otherItems = patched.filter((fi) => !fi.is_key_ingredient);
-
-  // 3. 주재료 순서: canonicalIds 인덱스 기준
-  const getKeyOrder = (fi: FinalIngredient): number => {
-    const baseIng = baseByName.get(fi.name);
-    if (baseIng && canonicalSet.has(baseIng.id)) {
-      return canonicalIds.indexOf(baseIng.id);
-    }
-    // 대체재: 계승한 canonical 위치
-    return substitutedCanonicalByRepName.get(fi.name) ?? 999;
-  };
-  keyItems.sort((a, b) => getKeyOrder(a) - getKeyOrder(b));
-
-  // 4. 일반 재료 순서: 원본 등장 인덱스 기준 (대체재는 원본 재료 위치에 삽입)
-  const getOtherOrder = (fi: FinalIngredient): number => {
-    const baseIng = baseByName.get(fi.name);
-    if (baseIng) return baseIdxById.get(baseIng.id) ?? 999;
-    // 대체재: changes에서 원본 재료의 위치 추적
-    for (const change of verdict.changes) {
-      if (change.replacements.some((r) => r.name === fi.name)) {
-        const origIng = baseIngredients.find((bi) => bi.id === change.ingredient_id);
-        if (origIng) return baseIdxById.get(origIng.id) ?? 999;
-      }
-    }
-    return 999;
-  };
-  otherItems.sort((a, b) => getOtherOrder(a) - getOtherOrder(b));
-
   return {
     ...verdict,
-    final_ingredients: [...keyItems, ...otherItems],
+    final_ingredients: patched,
   };
 }

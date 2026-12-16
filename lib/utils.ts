@@ -12,14 +12,22 @@ export function formatAmount(v: string | null | undefined): string | null {
 const CHIP_QUANTITY = /(?:약\s*)?(?:\d+\s*\/\s*\d+|\d+(?:[.,]\d+)?|[¼½¾]|한|두|세|네)(?:\s*[~〜-]\s*(?:\d+\s*\/\s*\d+|\d+(?:[.,]\d+)?|[¼½¾]|한|두|세|네))?\s*(?:큰술|작은술|티스푼|큰스푼|작은스푼|숟가락|스푼|봉지|줄기|조각|꼬집|공기|리터|kg|mg|g|㎏|㎎|ml|mL|ℓ|L|컵|개|통|모|장|봉|대|쪽|줌|팩|캔|병|알|수저|T|t)(?![가-힣A-Za-z])/i;
 const CHIP_APPROXIMATE = /(?:^|[\s,])(약간|조금|소량|적당량|취향껏)(?=$|[\s,])/;
 
+function normalizeUnitDisplay(s: string): string {
+  return s
+    .replace(/큰술|큰스푼/g, "T")
+    .replace(/작은술|티스푼|작은스푼/g, "t");
+}
+
 function findChipQuantity(segment: string): string | null {
   const quantity = segment.match(CHIP_QUANTITY);
-  if (quantity) return quantity[0].trim().replace(/\s+/g, " ");
+  if (quantity) return normalizeUnitDisplay(quantity[0].trim().replace(/\s+/g, " "));
   const approximate = segment.match(CHIP_APPROXIMATE);
   if (approximate) return approximate[1];
   const bareNumber = segment.trim();
   return /^\d+(?:[.,]\d+)?$/.test(bareNumber) ? bareNumber : null;
 }
+
+export { normalizeUnitDisplay };
 
 export function formatChipAmount(value: string | null | undefined): string | null {
   const amount = formatAmount(value);

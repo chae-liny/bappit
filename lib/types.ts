@@ -98,6 +98,7 @@ export type ReplacementStatus = "unconfirmed" | "have" | "dont_have";
 export interface RecipeState {
   recipeId: string;
   imageDataUrl?: string;
+  inputHash?: string; // 입력(이미지/텍스트) 해시 — verdict 캐시 키에 사용
   extraction: ExtractionResult;
   excluded: string[];
   correctedIngredients?: Ingredient[]; // 사용자가 편집·확정한 재료 목록 (기본 레시피의 기준)

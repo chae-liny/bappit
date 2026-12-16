@@ -19,3 +19,7 @@ export const POLICY_VERSION = "4"; // 의존 단계 병합 및 원문 팁 중복
 
 // 캐시 키에 포함되는 버전 조합
 export const EXTRACT_CACHE_VERSION = `ep${EXTRACT_PROMPT_VERSION}_s${SCHEMA_VERSION}_p${POLICY_VERSION}`;
+
+// verdict 캐시 버전 — verdict 프롬프트·스키마 변경 시 올려서 무효화
+export const VERDICT_PROMPT_VERSION = "1";
+export const VERDICT_CACHE_VERSION = `vp${VERDICT_PROMPT_VERSION}`;

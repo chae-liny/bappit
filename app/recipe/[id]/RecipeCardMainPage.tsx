@@ -12,7 +12,7 @@ import { loadRecipe } from "@/lib/recipe-store";
 import { FinalIngredient, Ingredient, RecipeState } from "@/lib/types";
 import { selectKeyIngredientIds } from "@/lib/recipe-utils";
 import { trackEvent } from "@/lib/analytics";
-import { cn, formatChipAmount } from "@/lib/utils";
+import { cn, formatChipAmount, normalizeUnitDisplay } from "@/lib/utils";
 
 // ─── Key ingredient selection (canonical-based) ──────────────────────────────
 
@@ -269,7 +269,7 @@ function RecipeCardDisplay({
                 {i + 1}
               </span>
               <span className="text-fg-neutral">
-                {step.endsWith(".") ? step : `${step}.`}
+                {(() => { const s = normalizeUnitDisplay(step); return s.endsWith(".") ? s : `${s}.`; })()}
               </span>
             </li>
           ))}

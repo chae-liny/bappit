@@ -1,28 +1,85 @@
 import { COOKING_STEPS_VERSION, isStepArray, stepStyleIssues } from "./cooking-steps";
 import { RecipeState } from "./types";
 
-const KEY = (id: string) => `recipe_${id}`;
+// sessionStorage: 현재 세션 (imageDataUrl 포함)
+// localStorage:  영구 보존 (imageDataUrl 제외, 30일, 최대 20개)
+
+const LS_PREFIX = "bappit_recipe_";
+const SS_KEY = (id: string) => `recipe_${id}`;
+const LS_KEY = (id: string) => `${LS_PREFIX}${id}`;
+const MAX_ENTRIES = 20;
+const MAX_AGE_MS = 30 * 24 * 60 * 60 * 1000;
+const LS_VERSION = "1"; // RecipeState 구조 변경 시 올려서 무효화
+
+interface LSEntry {
+  state: Omit<RecipeState, "imageDataUrl">;
+  ts: number;
+  version: string;
+}
+
+function validate(state: RecipeState | Omit<RecipeState, "imageDataUrl">): boolean {
+  const s = state as RecipeState;
+  if (s.extraction?.cooking_steps_version !== COOKING_STEPS_VERSION) return false;
+  if (!isStepArray(s.extraction.steps) || stepStyleIssues(s.extraction.steps).length) return false;
+  if (s.verdict) {
+    if (!isStepArray(s.verdict.final_steps) || stepStyleIssues(s.verdict.final_steps).length) return false;
+  }
+  return true;
+}
 
 export function saveRecipe(state: RecipeState): void {
   if (typeof window === "undefined") return;
+
+  // sessionStorage — 현재 탭 세션 유지 (imageDataUrl 포함)
   try {
-    sessionStorage.setItem(KEY(state.recipeId), JSON.stringify(state));
-  } catch {
-    // sessionStorage full — ignore for M1
-  }
+    sessionStorage.setItem(SS_KEY(state.recipeId), JSON.stringify(state));
+  } catch { /* ignore */ }
+
+  // localStorage — 영구 보존 (imageDataUrl 제외)
+  try {
+    const allKeys = Object.keys(localStorage).filter((k) => k.startsWith(LS_PREFIX));
+    if (allKeys.length >= MAX_ENTRIES) {
+      let oldestKey = allKeys[0];
+      let oldestTs = Infinity;
+      for (const k of allKeys) {
+        try {
+          const e: LSEntry = JSON.parse(localStorage.getItem(k) ?? "{}");
+          if ((e.ts ?? Infinity) < oldestTs) { oldestTs = e.ts; oldestKey = k; }
+        } catch { /* skip */ }
+      }
+      localStorage.removeItem(oldestKey);
+    }
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    const { imageDataUrl: _img, ...persistable } = state;
+    const entry: LSEntry = { state: persistable, ts: Date.now(), version: LS_VERSION };
+    localStorage.setItem(LS_KEY(state.recipeId), JSON.stringify(entry));
+  } catch { /* ignore */ }
 }
 
 export function loadRecipe(recipeId: string): RecipeState | null {
   if (typeof window === "undefined") return null;
-  const raw = sessionStorage.getItem(KEY(recipeId));
-  if (!raw) return null;
+
+  // 1. sessionStorage 우선 — 현재 세션 데이터 (imageDataUrl 있음)
+  const ssRaw = sessionStorage.getItem(SS_KEY(recipeId));
+  if (ssRaw) {
+    try {
+      const state = JSON.parse(ssRaw) as RecipeState;
+      if (validate(state)) return state;
+    } catch { /* fall through */ }
+  }
+
+  // 2. localStorage fallback — 이전 세션 데이터 (imageDataUrl 없음)
+  const lsRaw = localStorage.getItem(LS_KEY(recipeId));
+  if (!lsRaw) return null;
   try {
-    const state = JSON.parse(raw) as RecipeState;
-    if (state.extraction?.cooking_steps_version !== COOKING_STEPS_VERSION ||
-        !isStepArray(state.extraction.steps) || stepStyleIssues(state.extraction.steps).length) return null;
-    if (state.verdict && (!isStepArray(state.verdict.final_steps) ||
-        stepStyleIssues(state.verdict.final_steps).length)) return null;
-    return state;
+    const entry: LSEntry = JSON.parse(lsRaw);
+    if (entry.version !== LS_VERSION) return null;
+    if (Date.now() - entry.ts > MAX_AGE_MS) {
+      localStorage.removeItem(LS_KEY(recipeId));
+      return null;
+    }
+    if (!validate(entry.state as RecipeState)) return null;
+    return entry.state as RecipeState;
   } catch {
     return null;
   }

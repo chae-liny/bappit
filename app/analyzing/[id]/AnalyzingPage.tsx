@@ -123,7 +123,7 @@ export default function AnalyzingPage({ recipeId }: { recipeId: string }) {
             recipe_id: recipeId,
             from_cache: true,
           });
-          saveRecipe({ recipeId, imageDataUrl, extraction: cached, excluded: [], replacementStatus: {} });
+          saveRecipe({ recipeId, imageDataUrl, inputHash, extraction: cached, excluded: [], replacementStatus: {} });
           clearPendingUpload();
           router.replace(`/recipe/${recipeId}`);
           return;
@@ -170,7 +170,7 @@ export default function AnalyzingPage({ recipeId }: { recipeId: string }) {
         from_cache: false,
       });
 
-      saveRecipe({ recipeId, imageDataUrl, extraction, excluded: [], replacementStatus: {} });
+      saveRecipe({ recipeId, imageDataUrl, inputHash: inputHash ?? undefined, extraction, excluded: [], replacementStatus: {} });
       clearPendingUpload();
       router.replace(`/recipe/${recipeId}`);
     } catch (err) {
