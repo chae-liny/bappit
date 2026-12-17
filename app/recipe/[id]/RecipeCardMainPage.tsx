@@ -528,7 +528,7 @@ export default function RecipeCardMainPage({ recipeId }: { recipeId: string }) {
         </h1>
       </div>
 
-      <div className="flex-1 max-w-md mx-auto w-full px-page-x py-5" style={{ paddingBottom: bottomClearance }}>
+      <div className="flex-1 max-w-md mx-auto w-full px-page-x pt-0 pb-5" style={{ paddingBottom: bottomClearance }}>
         {exportError && (
           <div className="mb-4 p-3.5 rounded-lg bg-bg-critical-weak border border-transparent">
             <p className="type-caption text-fg-critical-contrast">{exportError}</p>
