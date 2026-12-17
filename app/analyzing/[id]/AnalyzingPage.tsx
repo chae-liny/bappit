@@ -14,6 +14,7 @@ import { COOKING_STEPS_VERSION, isCriticalStepIssue, isStepArray, stepStyleIssue
 import { cn } from "@/lib/utils";
 
 const TOAST_ID = "analyzing";
+const AUTO_RETRY_AFTER_MS = 4000; // service_unavailable 자동 재시도 대기 시간
 const LOADING_TEXTS = [
   "레시피를 읽고 있어요.",
   "재료와 조리 방법을 정리하고 있어요.",
@@ -50,6 +51,7 @@ export default function AnalyzingPage({ recipeId }: { recipeId: string }) {
   const touchStartX = useRef(0);
   const retryCount = useRef(0);
   const lastErrorCode = useRef("extraction_failed");
+  const autoRetryTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const previewUrls = pending?.previewUrls ?? [];
   const files = pending?.files ?? [];
@@ -176,10 +178,24 @@ export default function AnalyzingPage({ recipeId }: { recipeId: string }) {
     } catch (err) {
       if ((err as Error)?.name === "AbortError") return;
       analysisStarted.current = false;
-      setHasError(true);
 
       const errorCode = (err as Error)?.message ?? "extraction_failed";
       lastErrorCode.current = errorCode;
+
+      // service_unavailable: 첫 번째 실패에 한해 4초 후 자동 재시도
+      // (서버 3회 재시도로도 해소되지 않은 과부하 대응)
+      if (errorCode === "service_unavailable" && retryCount.current === 0) {
+        toast.loading("AI 서비스가 혼잡해요. 잠시 후 자동으로 다시 시도할게요.", { id: TOAST_ID });
+        trackEvent("Recipe Extracted", { success: false, recipe_id: recipeId, fail_reason: errorCode });
+        autoRetryTimerRef.current = setTimeout(() => {
+          retryCount.current += 1;
+          trackEvent("Analysis Retried", { fail_reason: errorCode, attempt: retryCount.current, recipe_id: recipeId, auto: true });
+          runAnalysis();
+        }, AUTO_RETRY_AFTER_MS);
+        return;
+      }
+
+      setHasError(true);
       let errorMsg = "레시피를 불러오지 못했어요. 다시 시도해 주세요.";
       if (errorCode === "quota_exceeded") {
         errorMsg = "무료 사용 한도를 초과했어요. 잠시 후 다시 시도해 주세요.";
@@ -237,6 +253,7 @@ export default function AnalyzingPage({ recipeId }: { recipeId: string }) {
     return () => {
       abortRef.current?.abort();
       analysisStarted.current = false;
+      if (autoRetryTimerRef.current) clearTimeout(autoRetryTimerRef.current);
     };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
