@@ -215,7 +215,7 @@ function RecipeCardDisplay({
           재료
         </p>
         {keyIngredients.length > 0 ? (
-          <div className="space-y-4">
+          <div className="space-y-3">
             <div className="space-y-2">
               {getKeyIngredientRows(keyIngredients).map((row, rowIdx) => (
                 <div
@@ -270,7 +270,7 @@ function RecipeCardDisplay({
         <p className="type-caption-strong mb-2 text-fg-neutral-subtle">
           조리 방법
         </p>
-        <ol className="space-y-2">
+        <ol className="space-y-1.5">
           {steps.map((step, i) => (
             <li key={i} className="flex gap-2 type-body-2">
               <span className="shrink-0 w-4 h-4 rounded-full bg-bg-neutral-muted text-fg-neutral-subtle type-caption-strong flex items-center justify-center my-0.5">
@@ -291,7 +291,7 @@ function RecipeCardDisplay({
           <p className="type-caption-strong mb-2 text-fg-neutral-subtle">
             팁
           </p>
-          <div className="space-y-1">
+          <div className="space-y-1.5">
             {tips.map((tip, i) => (
               <p key={i} className="type-body-2 text-fg-neutral">
                 - {tip}
@@ -399,7 +399,6 @@ export default function RecipeCardMainPage({ recipeId }: { recipeId: string }) {
     setExportError(null);
 
     const TARGET_W = 1080;
-    const TARGET_H = 2340;
 
     try {
       const { toPng } = await import("html-to-image");
@@ -422,48 +421,23 @@ export default function RecipeCardMainPage({ recipeId }: { recipeId: string }) {
         el.classList.remove("exporting");
       }
 
-      // 전체 이미지 로드 후 2340px 단위 페이지 분리
       const img = new Image();
       img.src = fullDataUrl;
       await new Promise<void>((resolve) => { img.onload = () => resolve(); });
 
-      const totalHeight = img.height;
-      const pages: string[] = [];
-
       // iOS Photos에서 상태바+내비게이션바(≈103pt)가 이미지 상단을 오버레이하여
-      // 제목이 가려지는 문제를 방지하기 위해 첫 페이지 상단에 여백 추가
+      // 제목이 가려지는 문제를 방지하기 위해 상단에 여백 추가
       const TOP_PADDING = 200;
 
-      if (totalHeight <= TARGET_H) {
-        // 단일 페이지: 카드가 잘리지 않는 범위에서 상단 여백 적용
-        const drawY = Math.min(TOP_PADDING, TARGET_H - totalHeight);
-        const canvas = document.createElement("canvas");
-        canvas.width = TARGET_W;
-        canvas.height = TARGET_H;
-        const ctx = canvas.getContext("2d")!;
-        ctx.fillStyle = "#FFFFFF";
-        ctx.fillRect(0, 0, TARGET_W, TARGET_H);
-        ctx.drawImage(img, 0, drawY);
-        pages.push(canvas.toDataURL("image/png"));
-      } else {
-        // 다중 페이지: 첫 페이지에만 상단 여백 적용, 이후 페이지는 기존 방식
-        let offset = 0;
-        let isFirst = true;
-        while (offset < totalHeight) {
-          const topPad = isFirst ? TOP_PADDING : 0;
-          const sliceH = Math.min(TARGET_H - topPad, totalHeight - offset);
-          const canvas = document.createElement("canvas");
-          canvas.width = TARGET_W;
-          canvas.height = TARGET_H;
-          const ctx = canvas.getContext("2d")!;
-          ctx.fillStyle = "#FFFFFF";
-          ctx.fillRect(0, 0, TARGET_W, TARGET_H);
-          ctx.drawImage(img, 0, offset, TARGET_W, sliceH, 0, topPad, TARGET_W, sliceH);
-          pages.push(canvas.toDataURL("image/png"));
-          offset += sliceH;
-          isFirst = false;
-        }
-      }
+      // 콘텐츠 전체 높이 + 상단 여백을 그대로 단일 이미지로 저장 (페이지 분할 없음)
+      const canvas = document.createElement("canvas");
+      canvas.width = TARGET_W;
+      canvas.height = img.height + TOP_PADDING;
+      const ctx = canvas.getContext("2d")!;
+      ctx.fillStyle = "#FFFFFF";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.drawImage(img, 0, TOP_PADDING);
+      const pages = [canvas.toDataURL("image/png")];
 
       const baseTitle = state?.extraction.title ?? "recipe";
       const safeName = baseTitle.replace(/\s+/g, "_");

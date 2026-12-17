@@ -351,7 +351,7 @@ export default function DesignSystemPage() {
 
         {/* ── Radius ── */}
         <Section title="Radius">
-          <div className="space-y-4">
+          <div className="space-y-2">
             {[
               { token: "radius-none", value: "0px", cls: "rounded-none", usage: "모서리 없는 영역" },
               { token: "radius-xs", value: "4px", cls: "rounded-xs", usage: "체크박스, 작은 인디케이터" },
@@ -371,7 +371,8 @@ export default function DesignSystemPage() {
             ))}
           </div>
 
-          <div className="mt-4 space-y-2">
+          <div className="mt-4
+           space-y-2">
             <p className="text-xs text-fg-neutral-muted">Component mapping</p>
             <div className="flex flex-wrap gap-2">
               <Button variant="brand" size="lg">Brand (lg · 16px)</Button>
