@@ -13,7 +13,7 @@ export const GENERATION_CONFIG = {
 };
 
 // 버전 상수 — 프롬프트·스키마·정책 변경 시 올려서 캐시 무효화
-export const EXTRACT_PROMPT_VERSION = "8"; // source_tips 추출 범위 복원 — 별도 팁 섹션 없어도 조리·보관 팁 추출 허용
+export const EXTRACT_PROMPT_VERSION = "9"; // source_tips 어미 제약 명시 — (으)세요·주세요 형태 금지하여 filterCookingTips 통과 보장
 export const SCHEMA_VERSION = "2"; // substitute_info.candidates[] 추가
 export const POLICY_VERSION = "4"; // 의존 단계 병합 및 원문 팁 중복 제거
 
