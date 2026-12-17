@@ -620,7 +620,7 @@ export default function RecipeCardMainPage({ recipeId }: { recipeId: string }) {
                 router.back();
               }}
             >
-              <span className="type-heading-3">재료 선택 바꾸기</span>
+              <span className="type-label">재료 선택 바꾸기</span>
             </Button>
             <Button
               variant="secondary"
@@ -631,7 +631,7 @@ export default function RecipeCardMainPage({ recipeId }: { recipeId: string }) {
                 router.replace("/");
               }}
             >
-              <span className="type-heading-3">다른 레시피 올리기</span>
+              <span className="type-label">다른 레시피 올리기</span>
             </Button>
           </div>
         </div>
