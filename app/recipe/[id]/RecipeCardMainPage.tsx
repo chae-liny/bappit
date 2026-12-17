@@ -101,7 +101,7 @@ function ChangeSummaryCard({ state }: { state: RecipeState }) {
   return (
     <div className="rounded-xl p-4 bg-bg-brand-weak">
       <span className="type-caption text-fg-neutral-muted">바꾼 재료</span>
-      <div className="mt-2 flex flex-wrap gap-1">
+      <div className="mt-1.5 flex flex-wrap gap-1">
         {allItems.map((item, i) => (
           <span
             key={i}
@@ -182,7 +182,7 @@ function RecipeCardDisplay({
         <div className="flex items-center gap-4">
           <span className="text-4xl leading-none shrink-0">{dishEmoji}</span>
           <div className="min-w-0">
-            <h2 className="type-title-1 text-fg-neutral">{title}</h2>
+            <h2 className="type-heading-1 text-fg-neutral">{title}</h2>
             {(cookTime || serving) && (
               <div className="flex flex-wrap gap-3 mt-1">
                 {cookTime && (
