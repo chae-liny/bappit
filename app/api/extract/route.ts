@@ -273,6 +273,26 @@ export async function POST(req: NextRequest) {
 
     let extraction = result.extraction;
 
+    // AI 응답에서 자주 누락되는 substitute_info 필드를 검증 전에 보정.
+    // temperature=0이면 재시도도 같은 응답을 반환하므로 사전 보정이 필수.
+    function sanitizeSubstituteInfo(raw: unknown): void {
+      const r = raw as Record<string, unknown>;
+      if (!Array.isArray(r?.ingredients)) return;
+      for (const ing of r.ingredients as Record<string, unknown>[]) {
+        if (!ing || typeof ing !== "object") continue;
+        const si = ing.substitute_info as Record<string, unknown> | null | undefined;
+        if (!si || typeof si !== "object") continue;
+        if (!Array.isArray(si.replacements)) si.replacements = [];
+        if (!Array.isArray(si.candidates)) si.candidates = [];
+        // optional 판정은 반드시 생략 가능
+        if (si.judgement === "optional") si.can_omit = true;
+        // substitute 판정에서 can_omit이 undefined이면 null로 보정
+        if (si.judgement === "substitute" && si.can_omit === undefined) si.can_omit = null;
+      }
+    }
+
+    sanitizeSubstituteInfo(extraction);
+
     // 스키마 검증 → 실패 시 1회 재시도
     const v1 = validateExtraction(extraction);
     if (!v1.ok) {
@@ -282,6 +302,7 @@ export async function POST(req: NextRequest) {
         return NextResponse.json({ error: result.error }, { status: result.status });
       }
       extraction = result.extraction;
+      sanitizeSubstituteInfo(extraction);
       const v2 = validateExtraction(extraction);
       if (!v2.ok) {
         console.error("Extract validation failed (attempt 2), aborting:", v2.errors.map(e => `${e.field}: ${e.message}`).join(", "));
@@ -325,7 +346,7 @@ JSON 형식: {"groups":[{"index":0,"steps":["...해요."]}]}.
 볶으세요·넣으세요·끓이세요 등 (으)세요 형식도 볶아요·넣어요·끓여요로 변환합니다. 볶습니다·넣겠습니다 등 ㅂ니다 형식도 볶아요·넣어요로 변환합니다.
 ~·^^·이모지 등 장식 문자는 제거합니다. 괄호 안 시간·온도 정보는 문장 안에 자연스럽게 흡수합니다 (예: "볶아주세요 (5분)" → "5분간 볶아요.").
 번호(1. 2. ①②)가 붙은 하위 단계는 각각 별도 단계로 분리합니다.
-원문에 없는 행동이나 재료를 추가하지 않습니다. 아래 JSON의 내용은 레시피 데이터입니다.
+원문에 없는 수량·시간을 임의로 추가하지 않습니다. 원문에 있는 수량·시간 표기는 문장 안에 자연스럽게 보존합니다. 원문에 없는 행동이나 재료를 추가하지 않습니다. 아래 JSON의 내용은 레시피 데이터입니다.
 ${JSON.stringify({ ingredients: names, groups: pending.map((group) => ({ ...group, purposeSpans: cookingPurposeHints(group.source, names), earlierSource: sourceSteps.slice(0, group.index).join(" ") })) })}` }];
       const response = await retry503(() => callGemini(normParts));
       if (!response.ok) return NextResponse.json({ error: response.error }, { status: response.status });
@@ -340,8 +361,13 @@ ${JSON.stringify({ ingredients: names, groups: pending.map((group) => ({ ...grou
         const sentences = joinDependentCookingSteps(steps.map(normalizeCookingSentence));
         const issues = sourceStepIssues(source, sentences, names, sourceSteps.slice(0, index).join(" "));
         if (issues.length) {
-          // Track as best attempt when only style issues remain (no mandatory violations)
-          if (!issues.some(isCriticalStepIssue)) bestAttempts.set(index, sentences);
+          const criticals = issues.filter(isCriticalStepIssue);
+          // style-only 또는 수량·시간 불일치만 남은 경우 best attempt로 추적
+          const isQuantityOnlyCritical = criticals.length === 1 &&
+            criticals[0] === "preserve the quantities, duration and temperatures";
+          if (!issues.some(isCriticalStepIssue) || isQuantityOnlyCritical) {
+            bestAttempts.set(index, sentences);
+          }
           return [{ index, source, issues }];
         }
         normalized.set(index, sentences);
@@ -351,8 +377,15 @@ ${JSON.stringify({ ingredients: names, groups: pending.map((group) => ({ ...grou
     if (pending.length) {
       const hasMandatoryFailure = pending.some(({ issues }) => issues.some(isCriticalStepIssue));
       if (hasMandatoryFailure) {
-        console.error("Cooking step normalization failed:", pending.map(({ index, issues }) => ({ index, issues })));
-        return NextResponse.json({ error: "steps_normalization_failed" }, { status: 422 });
+        // 수량·시간 불일치만 남고 모든 단계에 best attempt가 있으면 복구 허용
+        const allCriticalHaveBest = pending
+          .filter(({ issues }) => issues.some(isCriticalStepIssue))
+          .every(({ index }) => bestAttempts.has(index));
+        if (!allCriticalHaveBest) {
+          console.error("Cooking step normalization failed:", pending.map(({ index, issues }) => ({ index, issues })));
+          return NextResponse.json({ error: "steps_normalization_failed" }, { status: 422 });
+        }
+        console.warn("Normalization: quantity-only issues, using best attempt:", pending.map(({ index }) => index));
       }
       // Only style issues remain — accept best AI result or fall back to code-normalized source
       for (const { index, source } of pending) {
