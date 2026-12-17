@@ -424,30 +424,38 @@ export default function RecipeCardMainPage({ recipeId }: { recipeId: string }) {
       const totalHeight = img.height;
       const pages: string[] = [];
 
+      // iOS Photos에서 상태바+내비게이션바(≈103pt)가 이미지 상단을 오버레이하여
+      // 제목이 가려지는 문제를 방지하기 위해 첫 페이지 상단에 여백 추가
+      const TOP_PADDING = 200;
+
       if (totalHeight <= TARGET_H) {
-        // 단일 페이지: 하단 여백을 흰색으로 패딩해 규격 통일
+        // 단일 페이지: 카드가 잘리지 않는 범위에서 상단 여백 적용
+        const drawY = Math.min(TOP_PADDING, TARGET_H - totalHeight);
         const canvas = document.createElement("canvas");
         canvas.width = TARGET_W;
         canvas.height = TARGET_H;
         const ctx = canvas.getContext("2d")!;
         ctx.fillStyle = "#FFFFFF";
         ctx.fillRect(0, 0, TARGET_W, TARGET_H);
-        ctx.drawImage(img, 0, 0);
+        ctx.drawImage(img, 0, drawY);
         pages.push(canvas.toDataURL("image/png"));
       } else {
-        // 다중 페이지: TARGET_H 단위로 슬라이스
+        // 다중 페이지: 첫 페이지에만 상단 여백 적용, 이후 페이지는 기존 방식
         let offset = 0;
+        let isFirst = true;
         while (offset < totalHeight) {
-          const sliceH = Math.min(TARGET_H, totalHeight - offset);
+          const topPad = isFirst ? TOP_PADDING : 0;
+          const sliceH = Math.min(TARGET_H - topPad, totalHeight - offset);
           const canvas = document.createElement("canvas");
           canvas.width = TARGET_W;
           canvas.height = TARGET_H;
           const ctx = canvas.getContext("2d")!;
           ctx.fillStyle = "#FFFFFF";
           ctx.fillRect(0, 0, TARGET_W, TARGET_H);
-          ctx.drawImage(img, 0, offset, TARGET_W, sliceH, 0, 0, TARGET_W, sliceH);
+          ctx.drawImage(img, 0, offset, TARGET_W, sliceH, 0, topPad, TARGET_W, sliceH);
           pages.push(canvas.toDataURL("image/png"));
-          offset += TARGET_H;
+          offset += sliceH;
+          isFirst = false;
         }
       }
 
