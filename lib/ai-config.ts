@@ -13,7 +13,7 @@ export const GENERATION_CONFIG = {
 };
 
 // 버전 상수 — 프롬프트·스키마·정책 변경 시 올려서 캐시 무효화
-export const EXTRACT_PROMPT_VERSION = "7"; // is_key_ingredient 정체성 소스 규칙 + 양파/대파 제외 기준 명시
+export const EXTRACT_PROMPT_VERSION = "8"; // source_tips 추출 범위 복원 — 별도 팁 섹션 없어도 조리·보관 팁 추출 허용
 export const SCHEMA_VERSION = "2"; // substitute_info.candidates[] 추가
 export const POLICY_VERSION = "4"; // 의존 단계 병합 및 원문 팁 중복 제거
 
