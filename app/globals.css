@@ -99,7 +99,7 @@
   --shadow-overlay:  0 8px 32px 0 color-mix(in srgb, var(--palette-gray-900) 16%, transparent);
 
   /* ── Spacing extras (DESIGN.md) ── */
-  --spacing-page-x:      24px;  /* px-page-x, mx-page-x … */
+  --spacing-page-x:      20px;  /* px-page-x, mx-page-x … */
   --spacing-bottom-bar:  72px;  /* h-bottom-bar, pb-bottom-bar … */
   --spacing-content-max: 448px; /* max-w-content-max */
 

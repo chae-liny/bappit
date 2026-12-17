@@ -508,7 +508,7 @@ export default function RecipeCardMainPage({ recipeId }: { recipeId: string }) {
   return (
     <div className="min-h-screen flex flex-col bg-bg-layer-default">
       {/* Header */}
-      <div className="sticky top-0 z-20 px-6 py-4 flex items-center gap-3 bg-bg-layer-default">
+      <div className="sticky top-0 z-20 px-page-x py-4 flex items-center gap-3 bg-bg-layer-default">
         <button
           onClick={() => router.back()}
           className="text-fg-neutral-muted hover:text-fg-neutral transition-colors"
@@ -520,7 +520,7 @@ export default function RecipeCardMainPage({ recipeId }: { recipeId: string }) {
         </h1>
       </div>
 
-      <div className="flex-1 max-w-md mx-auto w-full px-5 py-5" style={{ paddingBottom: bottomClearance }}>
+      <div className="flex-1 max-w-md mx-auto w-full px-page-x py-5" style={{ paddingBottom: bottomClearance }}>
         {exportError && (
           <div className="mb-4 p-3.5 rounded-lg bg-bg-critical-weak border border-transparent">
             <p className="type-caption text-fg-critical-contrast">{exportError}</p>
@@ -588,7 +588,7 @@ export default function RecipeCardMainPage({ recipeId }: { recipeId: string }) {
       </div>
 
       {/* Sticky CTAs */}
-      <div ref={ctaRef} className="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-content-max bg-bg-layer-default shadow-bottom px-5 pt-3.5 pb-5">
+      <div ref={ctaRef} className="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-content-max bg-bg-layer-default shadow-bottom px-page-x pt-3.5 pb-5">
         <div className="space-y-1.5">
           <Button
             variant="brand"

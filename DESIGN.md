@@ -103,7 +103,7 @@ spacing:
   md: 16px
   lg: 24px
   xl: 32px
-  page-x: 24px
+  page-x: 20px
   content-max: 448px
   bottom-bar: 72px
 components:

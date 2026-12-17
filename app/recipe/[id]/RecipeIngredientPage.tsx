@@ -739,7 +739,7 @@ export default function RecipeIngredientPage({ recipeId }: { recipeId: string })
       )}
 
       {/* Header */}
-      <div ref={headerRef} className="sticky top-0 z-20 bg-bg-layer-floating px-6 py-4 flex items-center gap-3">
+      <div ref={headerRef} className="sticky top-0 z-20 bg-bg-layer-floating px-page-x py-4 flex items-center gap-3">
         <button
           onClick={() => router.back()}
           className="text-fg-neutral hover:text-fg-neutral transition-colors"
@@ -754,7 +754,7 @@ export default function RecipeIngredientPage({ recipeId }: { recipeId: string })
         "flex-1 max-w-content-max mx-auto w-full flex flex-col bg-bg-layer-floating",
         excluded.length === 0 && "pb-40"
       )}>
-        <div className="flex-1 flex flex-col px-6 pt-0 space-y-10">
+        <div className="flex-1 flex flex-col px-page-x pt-0 space-y-10">
 
           {/* 불러온 레시피 */}
           <div className="flex items-center justify-between gap-3 px-4 py-3 rounded-lg bg-bg-neutral-muted mb-12">
@@ -877,7 +877,7 @@ export default function RecipeIngredientPage({ recipeId }: { recipeId: string })
       </div>
 
       {/* Sticky CTA */}
-      <div ref={ctaAreaRef} className="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-content-max bg-bg-layer-default shadow-bottom p-6">
+      <div ref={ctaAreaRef} className="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-content-max bg-bg-layer-default shadow-bottom px-page-x py-6">
         <div className="space-y-2">
           {ctaHint && (
             unconfirmedCount > 0 ? (
