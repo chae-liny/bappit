@@ -178,7 +178,7 @@ function RecipeCardDisplay({
       }}
     >
       {/* 01. 요리 소개 */}
-      <div className="p-6 border-b border-stroke-neutral-muted">
+      <div className="px-6 py-5 border-b border-stroke-neutral-muted">
         <div className="flex items-center gap-4">
           <span className="text-4xl leading-none shrink-0">{dishEmoji}</span>
           <div className="min-w-0">
