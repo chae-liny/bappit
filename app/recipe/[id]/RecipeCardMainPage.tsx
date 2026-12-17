@@ -520,7 +520,7 @@ export default function RecipeCardMainPage({ recipeId }: { recipeId: string }) {
         </h1>
       </div>
 
-      <div className="flex-1 max-w-md mx-auto w-full px-6 py-5" style={{ paddingBottom: bottomClearance }}>
+      <div className="flex-1 max-w-md mx-auto w-full px-5 py-5" style={{ paddingBottom: bottomClearance }}>
         {exportError && (
           <div className="mb-4 p-3.5 rounded-lg bg-bg-critical-weak border border-transparent">
             <p className="type-caption text-fg-critical-contrast">{exportError}</p>
@@ -588,8 +588,8 @@ export default function RecipeCardMainPage({ recipeId }: { recipeId: string }) {
       </div>
 
       {/* Sticky CTAs */}
-      <div ref={ctaRef} className="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-content-max bg-bg-layer-default shadow-bottom p-6">
-        <div className="space-y-2">
+      <div ref={ctaRef} className="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-content-max bg-bg-layer-default shadow-bottom px-5 pt-3.5 pb-5">
+        <div className="space-y-1.5">
           <Button
             variant="brand"
             size="lg"
@@ -605,7 +605,7 @@ export default function RecipeCardMainPage({ recipeId }: { recipeId: string }) {
           <div className="flex gap-2">
             <Button
               variant="secondary"
-              size="lg"
+              size="default"
               className="flex-1 justify-center"
               onClick={() => {
                 trackEvent("Recipe Edit Clicked", { recipe_type: mode, recipe_id: recipeId });
@@ -616,7 +616,7 @@ export default function RecipeCardMainPage({ recipeId }: { recipeId: string }) {
             </Button>
             <Button
               variant="secondary"
-              size="lg"
+              size="default"
               className="flex-1 justify-center"
               onClick={() => {
                 trackEvent("Recipe Restarted", { recipe_type: mode, exported: hasExported, recipe_id: recipeId });
