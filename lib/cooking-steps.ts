@@ -348,3 +348,48 @@ export function missingUsageNotes(steps: string[], names: string[]): string[] {
   const missing = [...new Set(names.filter((name) => name.trim() && !mentioned.has(canonical(name))))];
   return missing.length ? [`${missing.join(", ")}: 조리 순서에 사용 시점이 명시되어 있지 않아요.`] : [];
 }
+
+function hasBatchim(char: string): boolean {
+  const code = char.charCodeAt(0);
+  if (code < 0xAC00 || code > 0xD7A3) return false;
+  return (code - 0xAC00) % 28 !== 0;
+}
+
+function adjustParticle(ingName: string, particle: string): string {
+  const last = ingName.at(-1) ?? "";
+  const batchim = hasBatchim(last);
+  if (particle === "을" || particle === "를") return batchim ? "을" : "를";
+  if (particle === "이" || particle === "가") return batchim ? "이" : "가";
+  if (particle === "은" || particle === "는") return batchim ? "은" : "는";
+  if (particle === "과" || particle === "와") return batchim ? "과" : "와";
+  return particle;
+}
+
+// Remove amounts already shown in the ingredient list from cooking step text.
+// Keeps time/temperature amounts (분·초·시간·도) and skips ingredients
+// appearing more than once in a step (divided-use pattern).
+export function removeIngredientAmounts(
+  steps: string[],
+  ingredients: { name: string; amount: string | null }[],
+): string[] {
+  const toStrip = ingredients.filter(
+    ({ amount }) => amount && !/^\d[\d./~\s]*\s*(?:분|초|시간|도)/.test(amount),
+  );
+  if (toStrip.length === 0) return steps;
+  const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  return steps.map((step) => {
+    let result = step;
+    for (const { name, amount } of toStrip) {
+      if (!amount) continue;
+      if ((result.match(new RegExp(esc(name), "g"))?.length ?? 0) > 1) continue;
+      const pattern = new RegExp(
+        `(${esc(name)})\\s+${esc(amount)}(을|를|이|가|은|는|과|와)?`,
+        "g",
+      );
+      result = result.replace(pattern, (_, n, p) =>
+        p ? n + adjustParticle(n, p) : n,
+      );
+    }
+    return result;
+  });
+}

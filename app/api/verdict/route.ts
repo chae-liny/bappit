@@ -1,4 +1,4 @@
-import { COOKING_STEPS_VERSION, filterCookingTips, isCriticalStepIssue, isStepArray, joinDependentCookingSteps, missingUsageNotes, stepStyleIssues, validateStepPatches, type StepPatch } from "@/lib/cooking-steps";
+import { COOKING_STEPS_VERSION, filterCookingTips, isCriticalStepIssue, isStepArray, joinDependentCookingSteps, missingUsageNotes, removeIngredientAmounts, stepStyleIssues, validateStepPatches, type StepPatch } from "@/lib/cooking-steps";
 import { NextRequest, NextResponse } from "next/server";
 import { getIngredientEmoji } from "@/lib/emoji-map";
 import { Ingredient, FinalIngredient, ReplacementStatus } from "@/lib/types";
@@ -385,7 +385,8 @@ affected_steps에는 아래 요청 인덱스의 수정만 반환하세요. 변�
       return NextResponse.json({ error: "steps_personalization_failed" }, { status: 422 });
     }
     const finalIngredients = buildFinalIngredients(ingredients, excludedIds, confirmedActions, mergedBaseIds);
-    const finalSteps = joinDependentCookingSteps(checked.steps);
+    const rawFinalSteps = joinDependentCookingSteps(checked.steps);
+    const finalSteps = removeIngredientAmounts(rawFinalSteps, finalIngredients);
     const finalNames = finalIngredients.map(({ name }) => name);
 
     // Reconstruct changes list to match VerdictResult shape (merge AI changes with confirmed actions)

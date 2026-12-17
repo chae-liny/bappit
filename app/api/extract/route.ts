@@ -1,4 +1,4 @@
-import { COOKING_STEPS_VERSION, cookingPurposeHints, filterCookingTips, isCriticalStepIssue, isStepArray, joinDependentCookingSteps, missingUsageNotes, normalizeCookingSentence, sourceStepIssues } from "@/lib/cooking-steps";
+import { COOKING_STEPS_VERSION, cookingPurposeHints, filterCookingTips, isCriticalStepIssue, isStepArray, joinDependentCookingSteps, missingUsageNotes, normalizeCookingSentence, removeIngredientAmounts, sourceStepIssues } from "@/lib/cooking-steps";
 import { NextRequest, NextResponse } from "next/server";
 import { getDishEmoji, getIngredientEmoji } from "@/lib/emoji-map";
 import { AI_MODEL, GEMINI_BASE_URL, GENERATION_CONFIG } from "@/lib/ai-config";
@@ -402,7 +402,8 @@ ${JSON.stringify({ ingredients: names, groups: pending.map((group) => ({ ...grou
       }
       console.warn("Style-only normalization issues accepted:", pending.map(({ index }) => index));
     }
-    const finalSteps = joinDependentCookingSteps(sourceSteps.flatMap((_, index) => normalized.get(index)!));
+    const rawSteps = joinDependentCookingSteps(sourceSteps.flatMap((_, index) => normalized.get(index)!));
+    const finalSteps = removeIngredientAmounts(rawSteps, extraction.ingredients as { name: string; amount: string | null }[]);
     extraction.steps = finalSteps;
     extraction.cooking_steps_version = COOKING_STEPS_VERSION;
 
