@@ -31,7 +31,7 @@ const { red, amber, green, blue } = pastelPalette;
 
 const typography = [
   { name: "title-1",        cls: "type-title-1",        weight: 700, size: "24px", sample: "저장한 레시피, 내게 딱 맞게." },
-  { name: "heading-1",      cls: "type-heading-1",      weight: 600, size: "20px", sample: "레시피 분석 결과" },
+  { name: "heading-1",      cls: "type-heading-1",      weight: 700, size: "20px", sample: "레시피 분석 결과" },
   { name: "heading-2",      cls: "type-heading-2",      weight: 600, size: "18px", sample: "재료 선택" },
   { name: "heading-3",      cls: "type-heading-3",      weight: 600, size: "16px", sample: "재료 목록" },
   { name: "body-1",         cls: "type-body-1",         weight: 400, size: "16px", sample: "두부 100g, 애호박 1/2개를 준비합니다." },

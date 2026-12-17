@@ -40,7 +40,7 @@ typography:
   heading-1:
     fontFamily: Pretendard Variable
     fontSize: 20px
-    fontWeight: 600
+    fontWeight: 700
     lineHeight: 28px
     letterSpacing: -0.01em
   heading-2:
@@ -312,7 +312,7 @@ Semantic Token은 29개에서 26개로 줄었다. 앱과 Storybook은 각 Role �
 |---|---|---|---|
 | Brand | (유틸리티 없음) `text-xl font-black` | 900 / 20px | 앱 이름 "밥핏" 전용. 한 화면에 한 번만. |
 | Title 1 | `type-title-1` | 700 / 24px | 페이지 주제 타이틀, 메인 슬로건 |
-| Heading 1 | `type-heading-1` | 600 / 20px | 섹션 제목, 레시피 카드 타이틀 |
+| Heading 1 | `type-heading-1` | 700 / 20px | 섹션 제목, 레시피 카드 타이틀 |
 | Heading 2 | `type-heading-2` | 600 / 18px | 카드 서브타이틀, 모달 제목, 중간 계층 헤딩 |
 | Heading 3 | `type-heading-3` | 600 / 16px | 서브 섹션, 재료 그룹명 |
 | Body 1 | `type-body-1` | 400 / 16px | 긴 설명, 안내 문구 |
