@@ -1,4 +1,4 @@
-import { COOKING_STEPS_VERSION, cookingPurposeHints, filterCookingTips, isCriticalStepIssue, isStepArray, joinDependentCookingSteps, missingUsageNotes, normalizeCookingSentence, removeIngredientAmounts, sourceStepIssues } from "@/lib/cooking-steps";
+import { COOKING_STEPS_VERSION, cookingPurposeHints, filterCookingTips, isCriticalStepIssue, isStepArray, joinDependentCookingSteps, missingUsageNotes, normalizeCookingSentence, sourceStepIssues } from "@/lib/cooking-steps";
 import { NextRequest, NextResponse } from "next/server";
 import { getDishEmoji, getIngredientEmoji } from "@/lib/emoji-map";
 import { AI_MODEL, GEMINI_BASE_URL, GENERATION_CONFIG } from "@/lib/ai-config";
@@ -404,9 +404,7 @@ ${JSON.stringify({ ingredients: names, groups: pending.map((group) => ({ ...grou
       }
       console.warn("Style-only normalization issues accepted:", pending.map(({ index }) => index));
     }
-    const rawSteps = joinDependentCookingSteps(sourceSteps.flatMap((_, index) => normalized.get(index)!));
-    const finalSteps = removeIngredientAmounts(rawSteps, extraction.ingredients as { name: string; amount: string | null }[]);
-    extraction.steps = finalSteps;
+    extraction.steps = joinDependentCookingSteps(sourceSteps.flatMap((_, index) => normalized.get(index)!));
     extraction.cooking_steps_version = COOKING_STEPS_VERSION;
 
     // 모순 검증: essential이면서 substitute_info가 non-null인 경우 → importance 하향 보정
@@ -475,7 +473,7 @@ ${JSON.stringify({ ingredients: names, groups: pending.map((group) => ({ ...grou
       (extraction.emoji as string | null) ?? null,
     );
 
-    extraction.source_tips = filterCookingTips(extraction.source_tips, finalSteps, names);
+    extraction.source_tips = filterCookingTips(extraction.source_tips, extraction.steps as string[], names);
     extraction.warnings = missingUsageNotes(sourceSteps, names);
 
     return NextResponse.json(extraction);

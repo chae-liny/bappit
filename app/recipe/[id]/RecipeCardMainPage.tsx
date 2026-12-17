@@ -14,6 +14,7 @@ import { selectKeyIngredientIds } from "@/lib/recipe-utils";
 import { getDishEmoji } from "@/lib/emoji-map";
 import { trackEvent } from "@/lib/analytics";
 import { cn, formatChipAmount, normalizeUnitDisplay } from "@/lib/utils";
+import { removeIngredientAmounts } from "@/lib/cooking-steps";
 
 // ─── Key ingredient selection (canonical-based) ──────────────────────────────
 
@@ -175,7 +176,10 @@ function RecipeCardDisplay({
   const keyNames = new Set(keyIngredients.map((i) => i.name));
   const otherIngredients = rawIngredients.filter((i) => !keyNames.has(i.name));
 
-  const steps = showPersonalized ? verdict!.final_steps : extraction.steps;
+  const steps = removeIngredientAmounts(
+    showPersonalized ? verdict!.final_steps : extraction.steps,
+    rawIngredients,
+  );
   const tips = showPersonalized ? verdict!.tips : extraction.source_tips;
   const notes = showPersonalized ? verdict!.warnings : extraction.warnings;
 
@@ -543,7 +547,7 @@ export default function RecipeCardMainPage({ recipeId }: { recipeId: string }) {
         </h1>
       </div>
 
-      <div className="flex-1 max-w-md mx-auto w-full px-page-x pt-0 pb-5" style={{ paddingBottom: bottomClearance }}>
+      <div className="flex-1 max-w-md mx-auto w-full px-page-x pt-2 pb-5" style={{ paddingBottom: bottomClearance }}>
         {exportError && (
           <div className="mb-4 p-3.5 rounded-lg bg-bg-critical-weak border border-transparent">
             <p className="type-caption text-fg-critical-contrast">{exportError}</p>

@@ -15,7 +15,7 @@ export const GENERATION_CONFIG = {
 // 버전 상수 — 프롬프트·스키마·정책 변경 시 올려서 캐시 무효화
 export const EXTRACT_PROMPT_VERSION = "9"; // source_tips 어미 제약 명시 — (으)세요·주세요 형태 금지하여 filterCookingTips 통과 보장
 export const SCHEMA_VERSION = "3"; // suggested_amount 필드 추가
-export const POLICY_VERSION = "5"; // 조리 단계 재료 수량 후처리 제거 적용
+export const POLICY_VERSION = "6"; // 조리 단계 수량 제거를 표시 단계로 이동 (데이터 보존)
 
 // 캐시 키에 포함되는 버전 조합
 export const EXTRACT_CACHE_VERSION = `ep${EXTRACT_PROMPT_VERSION}_s${SCHEMA_VERSION}_p${POLICY_VERSION}`;
