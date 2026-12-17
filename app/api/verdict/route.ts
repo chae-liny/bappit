@@ -347,10 +347,14 @@ ${sourceTips.length > 0 ? sourceTips.map((t, i) => `${i + 1}. ${t}`).join("\n") 
       const matches = picked.filter((ingredient) => ingredient.name === name);
       if (!base || base.name !== name || !matches.length || mergedNames.has(name)) return true;
       const proposed = parseMergeAmount(merge.new_amount);
+      if (!proposed) return true;
       const amounts = [base, ...matches].map(({ amount }) => parseMergeAmount(amount));
-      if (!proposed || amounts.some((amount) => amount?.unit !== proposed.unit)) return true;
-      const sum = amounts.reduce((total, amount) => total + (amount?.value ?? 0), 0);
-      if (Math.abs(proposed.value - sum) > 1e-9) return true;
+      // 단위 없는 수량(예: "2")은 파싱 불가 → 수치 검증 생략하고 AI 제안 수용
+      const verifiable = amounts.every((a) => a !== null && a.unit === proposed.unit);
+      if (verifiable) {
+        const sum = amounts.reduce((total, a) => total + a!.value, 0);
+        if (Math.abs(proposed.value - sum) > 1e-9) return true;
+      }
       mergedNames.add(name);
       return false;
     })) {
