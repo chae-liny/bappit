@@ -146,6 +146,10 @@ components:
   badge-method-change:
     backgroundColor: "{colors.bg-informative-weak}"
     textColor: "{colors.fg-informative-contrast}"
+  ingredient-detail-card:
+    backgroundColor: "{colors.bg-layer-default}"
+    rounded: "{rounded.xl}"
+    padding: 20px
 ---
 
 # 밥핏 Design System

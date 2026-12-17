@@ -754,7 +754,7 @@ export default function RecipeIngredientPage({ recipeId }: { recipeId: string })
         "flex-1 max-w-content-max mx-auto w-full flex flex-col bg-bg-layer-floating",
         excluded.length === 0 && "pb-40"
       )}>
-        <div className="flex-1 flex flex-col px-page-x pt-0 space-y-10">
+        <div className="flex-1 flex flex-col px-page-x pt-0 space-y-8">
 
           {/* 불러온 레시피 */}
           <div className="flex items-center justify-between gap-3 px-4 py-3 rounded-lg bg-bg-neutral-muted mb-12">
@@ -798,7 +798,7 @@ export default function RecipeIngredientPage({ recipeId }: { recipeId: string })
           {/* 선택한 재료 상세 안내 */}
           {excluded.length > 0 && (
             <div
-              className="!bg-bg-layer-basement -mx-6 flex-1 p-6 rounded-t-xl"
+              className="!bg-bg-layer-basement -mx-page-x flex-1 p-5 rounded-t-xl"
               style={{ paddingBottom: bottomCtaHeight + 24 }}
             >
 
@@ -828,7 +828,7 @@ export default function RecipeIngredientPage({ recipeId }: { recipeId: string })
                       className="rounded-xl bg-bg-layer-default overflow-hidden animate-in fade-in-0 slide-in-from-bottom-2 duration-200"
                     >
                       {/* 카드 헤더 */}
-                      <div className="px-6 pt-6 pb-0 flex flex-col items-start gap-3">
+                      <div className="px-5 pt-5 pb-0 flex flex-col items-start gap-3">
                         <StatusBadge ds={ds} isEssential={isEssential} />
                         <div className="flex flex-wrap items-baseline gap-x-1.5 gap-y-0.5">
                           <span className={cn(
@@ -850,12 +850,12 @@ export default function RecipeIngredientPage({ recipeId }: { recipeId: string })
 
                       {/* 카드 본문 */}
                       {isEssential && ing.importance_reason && (
-                        <p className="px-6 pb-6 type-body-2 pt-1">
+                        <p className="px-5 pb-5 type-body-2 pt-1">
                           {toLines(ing.importance_reason)}
                         </p>
                       )}
                       {!isEssential && (
-                        <div className="px-6 pb-6 pt-1">
+                        <div className="px-5 pb-5 pt-1">
                           <InlineVerdictSection
                             ing={ing}
                             displayState={ds}

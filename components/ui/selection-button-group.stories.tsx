@@ -95,7 +95,7 @@ function InVerdictCardDemo({
 
   return (
     <div className="max-w-sm bg-bg-layer-basement rounded-xl p-4">
-      <div className="bg-bg-layer-default rounded-xl p-6 space-y-4">
+      <div className="bg-bg-layer-default rounded-xl p-5 space-y-4">
         {/* 카드 헤더 — 기존 재료 */}
         <div>
           {badge}
