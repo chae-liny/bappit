@@ -3,7 +3,7 @@
 import { useRef } from "react";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
-import { Plus, FileText, Info, ArrowRight } from "lucide-react";
+import { Plus, FileText, Info, ChevronRight } from "lucide-react";
 import { setPendingUpload } from "@/lib/pending-upload";
 import { trackEvent } from "@/lib/analytics";
 import { cn } from "@/lib/utils";
@@ -62,7 +62,7 @@ export default function UploadPage() {
       <div className="sm:max-w-content-max mx-auto w-full px-page-x pt-[calc(1.25rem+env(safe-area-inset-top))] pb-[calc(1.25rem+env(safe-area-inset-bottom))]">
         {/* Hero */}
         <div className="mb-7">
-          <Image src="/bappit.svg" alt="bappit" width={88} height={24} className="mb-4" priority />
+          <Image src="/bappit.svg" alt="bappit" width={73} height={20} className="mb-4" priority />
           <h1 className="type-title-1 text-fg-neutral">
             저장한 레시피, 내게 딱 맞게.
           </h1>
@@ -74,9 +74,9 @@ export default function UploadPage() {
 
 
         {/* Before / After */}
-        <div className="mb-4 flex items-start gap-1">
+        <div className="mb-3 flex items-start gap-0.5">
           <div className="flex-1 min-w-0">
-            <p className="type-caption text-fg-neutral-subtle text-center mb-1.5">캡처한 레시피</p>
+            <p className="type-caption text-fg-neutral-subtle text-center mb-1">캡처한 레시피</p>
             <div className="relative h-36 rounded-lg overflow-hidden bg-bg-neutral-muted">
               <Image src="/image/before.jpg" alt="Before 레시피" fill className="object-contain" />
             </div>
@@ -84,11 +84,11 @@ export default function UploadPage() {
           <div className="shrink-0 flex flex-col">
             <div aria-hidden className="h-[1.125rem] mb-1.5" />
             <div className="h-36 flex items-center">
-              <ArrowRight className="w-3 h-3 text-fg-neutral-subtle" />
+              <ChevronRight className="w-3 h-3 text-fg-neutral-subtle" />
             </div>
           </div>
           <div className="flex-1 min-w-0">
-            <p className="type-caption text-fg-neutral-subtle text-center mb-1.5">내 재료로 정리</p>
+            <p className="type-caption text-fg-neutral-subtle text-center mb-1">내 재료로 정리</p>
             <div className="relative h-36 rounded-lg overflow-hidden bg-bg-neutral-muted">
               <Image src="/image/after.jpg" alt="After 레시피" fill className="object-contain" />
             </div>
@@ -98,7 +98,7 @@ export default function UploadPage() {
         {/* Substitution example */}
         <div className="mb-8 rounded-lg p-3 bg-bg-layer-basement">
           <p className="type-caption text-fg-neutral-muted mb-0.5">없는 재료는 이렇게 바꿔요</p>
-          <p className="type-label text-fg-neutral">
+          <p className="type-caption-strong text-fg-neutral">
             굴소스 <span className="text-fg-neutral-subtle font-normal">→</span> 진간장 + 멸치액젓 + 설탕
           </p>
         </div>
@@ -111,7 +111,7 @@ export default function UploadPage() {
             "bg-bg-brand-weak/50 border-stroke-brand-solid/40 hover:bg-bg-brand-weak hover:border-fg-neutral/25 active:bg-bg-brand-weak"
           )}
         >
-          <div className="w-12 h-12 rounded-lg bg-bg-brand-solid flex items-center justify-center">
+          <div className="w-11 h-11 rounded-lg bg-bg-brand-solid flex items-center justify-center">
             <Plus className="w-6 h-6 text-fg-on-brand-solid" />
           </div>
           <div className="text-center">
@@ -133,7 +133,7 @@ export default function UploadPage() {
         {/* Text input – secondary CTA */}
         <button
           onClick={() => router.push("/text-input")}
-          className="mt-4 w-full flex items-center justify-center gap-1.5 py-3 type-label text-fg-neutral-muted hover:text-fg-neutral transition-colors"
+          className="mt-4 w-full flex items-center justify-center gap-1.5 py-2 type-label text-fg-neutral-muted hover:text-fg-neutral transition-colors"
         >
           <FileText className="w-4 h-4" />
           텍스트로 입력하기

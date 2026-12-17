@@ -512,7 +512,7 @@ export default function RecipeIngredientPage({ recipeId }: { recipeId: string })
     } else if (ctaResolution === "unconfirmed") {
       showPersonalized = true;
       personalizedDisabled = true;
-      ctaHint = unconfirmedCount > 0 ? `확인할 대체 재료가 ${unconfirmedCount}개 남았어요.` : null;
+      ctaHint = unconfirmedCount > 0 ? `대체 재료가 있는지 ${unconfirmedCount}개만 더 알려주세요.` : null;
     } else if (ctaResolution === "ready") {
       showPersonalized = true;
       const substituteItems: { ingName: string; repNames: string[] }[] = [];
@@ -806,7 +806,7 @@ export default function RecipeIngredientPage({ recipeId }: { recipeId: string })
               >
 
 
-                <div className="flex items-center justify-between mb-4">
+                <div className="flex items-center justify-between mb-3">
                   <span className="type-label text-fg-neutral">없는 재료 {excluded.length}개</span>
                   <button
                     onClick={resetAll}
@@ -835,7 +835,7 @@ export default function RecipeIngredientPage({ recipeId }: { recipeId: string })
                           <StatusBadge ds={ds} isEssential={isEssential} />
                           <div className="flex flex-wrap items-baseline gap-x-1.5 gap-y-0.5">
                             <span className={cn(
-                              "type-heading-3",
+                              "type-label",
                               isBaseStrikethrough(ds) && "line-through text-fg-neutral-subtle"
                             )}>
                               {ing.name}
@@ -856,7 +856,7 @@ export default function RecipeIngredientPage({ recipeId }: { recipeId: string })
                           </p>
                         )}
                         {!isEssential && (
-                          <div className="px-5 pb-5 pt-1">
+                          <div className="px-5 pb-5 pt-0.5">
                             <InlineVerdictSection
                               ing={ing}
                               displayState={ds}
@@ -971,7 +971,7 @@ function InlineVerdictSection({
     return (
       <div className="space-y-2">
         <p className="type-body-2 text-fg-neutral flex items-start gap-1.5">
-          <ArrowLeftRight className="w-3 h-3 text-fg-neutral-subtle shrink-0 mt-1" />
+          <ArrowLeftRight className="w-4 h-4 text-fg-neutral-subtle shrink-0 mt-0.5" />
           <span className="whitespace-pre-line">{toLines(filteredVerdict.reason)}</span>
         </p>
         {filteredVerdict.taste_note && (
