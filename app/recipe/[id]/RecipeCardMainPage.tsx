@@ -597,7 +597,7 @@ export default function RecipeCardMainPage({ recipeId }: { recipeId: string }) {
 
       {/* Sticky CTAs */}
       <div ref={ctaRef} className="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-content-max bg-bg-layer-default shadow-bottom px-page-x pt-3.5 pb-5">
-        <div className="space-y-1.5">
+        <div className="space-y-2">
           <Button
             variant="brand"
             size="lg"
