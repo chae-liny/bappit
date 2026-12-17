@@ -27,6 +27,7 @@ const SYSTEM_PROMPT = `당신은 한국어 레시피 추출 전문가입니다. 
       "id": "i1",
       "name": string,
       "amount": string | null,
+      "suggested_amount": string | null,
       "category": "main" | "seasoning" | "other",
       "emoji": string | null,
       "is_key_ingredient": boolean,
@@ -166,6 +167,7 @@ const SYSTEM_PROMPT = `당신은 한국어 레시피 추출 전문가입니다. 
     "substitute"일 때 대체재가 없고 생략도 불가한 경우, 조리법 변경으로 해결 가능하면 그 방법을 1~2문장으로 작성 (없으면 null)
     "optional"·"method_change"·"uncertain"일 때 null
 - ingredients[].amount: 원본 레시피에 명시된 수량·단위 그대로 기재. 명시되지 않은 경우 반드시 JSON null (문자열 "null"·"널"·"" 사용 금지)
+- ingredients[].suggested_amount: amount가 JSON null인 경우에만 사용. 요리의 특성, 인분(serving_size), 전체 재료 구성·비율, 조리 방법을 종합해 합리적인 권장 수량 또는 범위를 추정한다 (예: "2큰술", "1개", "약 200g", "1~2개"). '약간'·'적당량'·'취향껏' 등은 amount에 이미 기재했으므로 여기서는 사용하지 않음. 추정이 어렵거나 근거가 불충분한 경우 null. amount가 null이 아닌 경우 반드시 null.
 - cook_time: 레시피에 명시된 경우 그 값 사용, 없으면 재료 양·조리 단계 수·조리법을 보고 합리적으로 추정하여 "약 N분" 또는 "약 N시간" 형식으로 반드시 채움 (null 금지)
 - serving_size: 레시피에 명시된 경우 그 값 사용, 없으면 재료 분량을 보고 합리적으로 추정하여 "N인분" 형식으로 반드시 채움 (null 금지)
 - steps: 원본 조리 방법을 읽힌 순서대로 옮긴 문자열 배열. 원문의 문장이나 줄을 단위로 삼고 원본의 표현, 재료, 수량, 순서, 시간, 불 세기를 보존한다. 단계 분리와 말투 다듬기는 별도 검증 단계에서 처리하므로 여기서 요약하거나 재작성하지 않는다.
@@ -463,7 +465,7 @@ ${JSON.stringify({ ingredients: names, groups: pending.map((group) => ({ ...grou
           }
         }
 
-        return { ...ing, is_key_ingredient: isKey, emoji, amount: sanitizeAmount(ing.amount), substitute_info: subInfo ?? null };
+        return { ...ing, is_key_ingredient: isKey, emoji, amount: sanitizeAmount(ing.amount), suggested_amount: sanitizeAmount(ing.suggested_amount), substitute_info: subInfo ?? null };
       });
     }
     // 요리 대표 이모지 정규화

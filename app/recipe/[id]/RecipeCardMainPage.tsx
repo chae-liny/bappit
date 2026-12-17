@@ -38,6 +38,7 @@ function getKeyIngredientsForOriginal(
     .map((i) => ({
       name: i.name,
       amount: i.amount,
+      suggested_amount: i.suggested_amount,
       category: i.category,
       emoji: i.emoji,
       is_key_ingredient: true,
@@ -150,10 +151,21 @@ function RecipeCardDisplay({
     : baseIngredients.map((i) => ({
       name: i.name,
       amount: i.amount,
+      suggested_amount: i.suggested_amount,
       category: i.category,
       emoji: i.emoji,
       is_key_ingredient: i.is_key_ingredient,
     }));
+
+  const dispAmt = (ing: FinalIngredient): string | null => {
+    const orig = formatChipAmount(ing.amount);
+    if (orig) return orig;
+    const sug = formatChipAmount(ing.suggested_amount);
+    return sug ? `${sug}*` : null;
+  };
+  const hasSuggestedAmounts = rawIngredients.some(
+    (ing) => !formatChipAmount(ing.amount) && formatChipAmount(ing.suggested_amount),
+  );
 
   // 주재료 결정: 원본·맞춤 모두 canonical 기준으로 통일
   // 맞춤 탭은 patchVerdictWithCanonical이 이미 is_key_ingredient를 보정함
@@ -234,8 +246,8 @@ function RecipeCardDisplay({
                       {ing.emoji && <span className="text-sm shrink-0">{ing.emoji}</span>}
                       <span className="type-label text-fg-neutral">{ing.name}</span>
                     </div>
-                    {formatChipAmount(ing.amount) && (
-                      <span className="type-label font-normal shrink-0 tabular-nums text-fg-neutral-subtle">{formatChipAmount(ing.amount)}</span>
+                    {dispAmt(ing) && (
+                      <span className="type-label font-normal shrink-0 tabular-nums text-fg-neutral-subtle">{dispAmt(ing)}</span>
                     )}
                   </div>
                 ))}
@@ -250,12 +262,15 @@ function RecipeCardDisplay({
                   {ing.emoji && <span className="text-sm shrink-0">{ing.emoji}</span>}
                   <span className="type-label text-fg-neutral">{ing.name}</span>
                 </div>
-                {formatChipAmount(ing.amount) && (
-                  <span className="type-label font-normal shrink-0 tabular-nums text-fg-neutral-muted">{formatChipAmount(ing.amount)}</span>
+                {dispAmt(ing) && (
+                  <span className="type-label font-normal shrink-0 tabular-nums text-fg-neutral-muted">{dispAmt(ing)}</span>
                 )}
               </div>
             ))}
           </div>
+        )}
+        {hasSuggestedAmounts && (
+          <p className="mt-2 type-caption text-fg-neutral-subtle">* AI가 추천한 수량이에요.</p>
         )}
       </div>
 

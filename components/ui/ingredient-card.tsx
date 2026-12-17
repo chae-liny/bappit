@@ -9,7 +9,9 @@ interface IngredientCardProps {
 
 export function IngredientCard({ ing, horizontal = false }: IngredientCardProps) {
   const emoji = getIngredientEmoji(ing.name, ing.emoji);
-  const amount = formatChipAmount(ing.amount);
+  const origAmt = formatChipAmount(ing.amount);
+  const sugAmt = formatChipAmount(ing.suggested_amount);
+  const amount = origAmt ?? (sugAmt ? `${sugAmt}*` : null);
 
   if (horizontal) {
     return (

@@ -105,6 +105,7 @@ function buildFinalIngredients(
       result.push({
         name: ing.name,
         amount: newAmount,
+        suggested_amount: newAmount !== null ? null : (ing.suggested_amount ?? null),
         category: ing.category,
         emoji: ing.emoji ?? null,
         is_key_ingredient: ing.is_key_ingredient ?? false,

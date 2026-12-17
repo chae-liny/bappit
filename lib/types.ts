@@ -30,6 +30,7 @@ export interface Ingredient {
   id: string;
   name: string;
   amount: string | null;
+  suggested_amount?: string | null; // 원본 수량 없을 때 AI 권장 수량
   category?: "main" | "seasoning" | "other";
   emoji?: string | null;
   is_key_ingredient?: boolean; // 요리 중심 주재료 여부 (레시피당 최대 4개)
@@ -74,6 +75,7 @@ export interface IngredientChange {
 export interface FinalIngredient {
   name: string;
   amount: string | null;
+  suggested_amount?: string | null; // 원본 수량 없을 때 AI 권장 수량
   category?: "main" | "seasoning" | "other";
   emoji?: string | null;
   is_key_ingredient?: boolean;
