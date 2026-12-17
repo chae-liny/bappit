@@ -1073,7 +1073,7 @@ function InlineVerdictSection({
         )}
 
         {/* 보유 여부 질문 + 있어요/없어요 선택 버튼 */}
-        <p className="mt-6 type-caption-strong text-fg-neutral-subtle">{questionText}</p>
+        <p className="mt-4 type-caption-strong text-fg-neutral-subtle">{questionText}</p>
         <SelectionButtonGroup
           className="mt-2"
           value={status === "have" ? "have" : status === "dont_have" ? "dont_have" : null}
