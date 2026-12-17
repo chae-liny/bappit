@@ -31,7 +31,7 @@ export default function TextInputPage() {
   return (
     <div className="min-h-dvh flex flex-col bg-bg-layer-default">
       {/* Header */}
-      <div className="sticky top-0 z-10 bg-bg-layer-default/95 backdrop-blur-sm px-6 py-4 flex items-center gap-3">
+      <div className="sticky top-0 z-10 bg-bg-layer-default/95 backdrop-blur-sm px-6 py-4 pt-[calc(1rem+env(safe-area-inset-top))] flex items-center gap-3">
         <button
           onClick={() => router.back()}
           className="text-fg-neutral-muted hover:text-fg-neutral transition-colors"
@@ -42,7 +42,7 @@ export default function TextInputPage() {
         <h1 className="type-heading-3">텍스트로 입력하기</h1>
       </div>
 
-      <div className="flex-1 max-w-content-max mx-auto w-full px-page-x pt-6 pb-32 flex flex-col">
+      <div className="flex-1 sm:max-w-content-max mx-auto w-full px-page-x pt-6 pb-32 flex flex-col">
         <p className="type-heading-1 text--text mt-0 mb-4">
           재료와 조리 순서를 복사해<br>
           </br>붙여넣거나 직접 입력해 주세요.
@@ -62,7 +62,7 @@ export default function TextInputPage() {
       </div>
 
       {/* Sticky CTA */}
-      <div className="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-content-max bg-bg-layer-default/95 backdrop-blur-sm shadow-bottom p-6">
+      <div className="fixed bottom-0 left-1/2 -translate-x-1/2 w-full sm:max-w-content-max bg-bg-layer-default/95 backdrop-blur-sm shadow-bottom p-6 pb-[calc(1.5rem+env(safe-area-inset-bottom))]">
         <div>
           <Button
             variant="brand"

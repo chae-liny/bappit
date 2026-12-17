@@ -1,10 +1,11 @@
-import { COOKING_STEPS_VERSION, cookingPurposeHints, filterCookingTips, isCriticalStepIssue, isStepArray, joinDependentCookingSteps, missingUsageNotes, normalizeCookingSentence, sourceStepIssues } from "@/lib/cooking-steps";
+import { COOKING_STEPS_VERSION, cookingPurposeHints, correctIngredientOcr, filterCookingTips, isCriticalStepIssue, isStepArray, joinDependentCookingSteps, missingUsageNotes, normalizeCookingSentence, sourceStepIssues } from "@/lib/cooking-steps";
 import { NextRequest, NextResponse } from "next/server";
 import { getDishEmoji, getIngredientEmoji } from "@/lib/emoji-map";
 import { AI_MODEL, GEMINI_BASE_URL, GENERATION_CONFIG } from "@/lib/ai-config";
 import { isKeyIngredientBlocked } from "@/lib/key-ingredient-rules";
 import { validateExtraction, detectImportanceContradictions } from "@/lib/extract-validator";
 import { buildSubstitutionDBPrompt } from "@/lib/substitution-db";
+import { resolveIngredientSuggestion } from "@/lib/utils";
 
 export const maxDuration = 120;
 
@@ -166,13 +167,17 @@ const SYSTEM_PROMPT = `당신은 한국어 레시피 추출 전문가입니다. 
   substitute_info.method_change_fallback:
     "substitute"일 때 대체재가 없고 생략도 불가한 경우, 조리법 변경으로 해결 가능하면 그 방법을 1~2문장으로 작성 (없으면 null)
     "optional"·"method_change"·"uncertain"일 때 null
-- ingredients[].amount: 원본 레시피에 명시된 수량·단위 그대로 기재. 명시되지 않은 경우 반드시 JSON null (문자열 "null"·"널"·"" 사용 금지)
-- ingredients[].suggested_amount: amount가 JSON null인 경우에만 사용. 요리의 특성, 인분(serving_size), 전체 재료 구성·비율, 조리 방법을 종합해 합리적인 권장 수량 또는 범위를 추정한다 (예: "2큰술", "1개", "약 200g", "1~2개"). '약간'·'적당량'·'취향껏' 등은 amount에 이미 기재했으므로 여기서는 사용하지 않음. 추정이 어렵거나 근거가 불충분한 경우 null. amount가 null이 아닌 경우 반드시 null.
+- ingredients[].amount: 재료 목록과 조리 방법에서 해당 재료의 분량을 확인한다. 원문에서 명시한 수량·단위·범위·'약간' 등의 표현은 그대로 기재한다. 숫자만 있으면 숫자만 기재하고 단위를 덧붙이지 않는다. 원문에서 분량을 확인할 수 없으면 JSON null을 사용한다.
+- ingredients[].suggested_amount: amount에 수량이 없거나 단위가 빠졌을 때만 사용한다. 주재료, 양념, 기타 재료에 모두 적용한다.
+  · 인분과 완성 분량, 재료의 역할, 조리 방법, 원문에 단위가 표시된 다른 재료와의 비율을 비교해 재료마다 알맞은 양과 단위를 선택한다.
+  · 원문이 숫자나 범위만 제시했다면 그 숫자와 범위를 그대로 두고, 같은 양념 조합의 계량 관례나 조리 맥락에서 합리적으로 추정되는 단위만 제안한다 (예: 원문 "0.5" → "약 0.5작은술"). 단위의 근거가 부족하면 null을 반환한다.
+  · 원문에 양이 없으면 "약 200g", "1~2장"처럼 제안한다. 고명이나 간을 맞추는 재료는 "조금", "약간"을 사용할 수 있다. 개수·중량·부피를 추정하기 어려우면 "적당량"을 사용한다.
+  · 수량과 단위 또는 비계량 표현이 원문에 이미 있으면 null을 반환한다. 추정한 값을 amount나 steps에 추가하지 않는다.
 - cook_time: 레시피에 명시된 경우 그 값 사용, 없으면 재료 양·조리 단계 수·조리법을 보고 합리적으로 추정하여 "약 N분" 또는 "약 N시간" 형식으로 반드시 채움 (null 금지)
 - serving_size: 레시피에 명시된 경우 그 값 사용, 없으면 재료 분량을 보고 합리적으로 추정하여 "N인분" 형식으로 반드시 채움 (null 금지)
 - steps: 원본 조리 방법을 읽힌 순서대로 옮긴 문자열 배열. 원문의 문장이나 줄을 단위로 삼고 원본의 표현, 재료, 수량, 순서, 시간, 불 세기를 보존한다. 단계 분리와 말투 다듬기는 별도 검증 단계에서 처리하므로 여기서 요약하거나 재작성하지 않는다.
-- source_tips: 원본에서 조리·보관과 직접 관련된 실용적인 팁이나 유의 사항을 추출한다. ~해요·~어요·~아요·~이에요 형태 해요체와 마침표로 끝내며 (으)세요·주세요 형태는 절대 사용하지 않는다. 단순 조리 순서 반복·인사·홍보·감사 문구는 제외한다. 원본에 없는 내용은 임의로 생성하지 않는다. 없으면 빈 배열을 반환한다.
-- 수량·단위 표기: 1큰술, 1작은술, 300ml, 2개, 1봉 등 일관된 형식 사용. 원본에 없는 수량을 임의로 추가하지 않음
+- source_tips: 원본에서 조리·보관과 직접 관련된 실용적인 팁이나 유의 사항을 최대 2개 추출한다. 3개 이상이면 조리 실패 방지와 조리 성공에 가장 도움이 되는 2개를 우선한다. ~해요·~어요·~아요·~이에요 형태 해요체와 마침표로 끝내며 (으)세요·주세요 형태는 절대 사용하지 않는다. 단순 조리 순서 반복·인사·홍보·감사 문구는 제외한다. 원본에 없는 내용은 임의로 생성하지 않는다. 없으면 빈 배열을 반환한다.
+- suggested_amount와 대체재의 수량·단위는 1큰술, 1작은술, 300ml, 2개, 1봉처럼 일관되게 표기한다.
 - 모든 텍스트는 한국어로 작성
 
 ${buildSubstitutionDBPrompt()}`;
@@ -321,8 +326,9 @@ export async function POST(req: NextRequest) {
     if (!isStepArray(extraction.steps)) {
       return NextResponse.json({ error: "steps_normalization_failed" }, { status: 422 });
     }
-    const sourceSteps = extraction.steps;
-    const names = (extraction.ingredients as { name: string }[]).map(({ name }) => name);
+    const ingredients = extraction.ingredients as { name: string; amount: string | null }[];
+    const sourceSteps = extraction.steps.map((step) => correctIngredientOcr(step, ingredients));
+    const names = ingredients.map(({ name }) => name);
     const normalized = new Map<number, string[]>();
     // Pre-normalization: code-only fixes for steps that don't need AI splitting
     let pending = sourceSteps.flatMap((source, index) => {
@@ -463,7 +469,13 @@ ${JSON.stringify({ ingredients: names, groups: pending.map((group) => ({ ...grou
           }
         }
 
-        return { ...ing, is_key_ingredient: isKey, emoji, amount: sanitizeAmount(ing.amount), suggested_amount: sanitizeAmount(ing.suggested_amount), substitute_info: subInfo ?? null };
+        const amount = sanitizeAmount(ing.amount);
+        const suggestion = resolveIngredientSuggestion(amount, sanitizeAmount(ing.suggested_amount));
+        return {
+          ...ing, is_key_ingredient: isKey, emoji, amount,
+          suggested_amount: suggestion ?? (amount === null ? "적당량" : null),
+          substitute_info: subInfo ?? null,
+        };
       });
     }
     // 요리 대표 이모지 정규화

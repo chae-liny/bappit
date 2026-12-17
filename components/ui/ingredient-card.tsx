@@ -1,4 +1,4 @@
-import { cn, formatChipAmount } from "@/lib/utils";
+import { formatIngredientAmount } from "@/lib/utils";
 import { getIngredientEmoji } from "@/lib/emoji-map";
 import type { FinalIngredient } from "@/lib/types";
 
@@ -9,9 +9,7 @@ interface IngredientCardProps {
 
 export function IngredientCard({ ing, horizontal = false }: IngredientCardProps) {
   const emoji = getIngredientEmoji(ing.name, ing.emoji);
-  const origAmt = formatChipAmount(ing.amount);
-  const sugAmt = formatChipAmount(ing.suggested_amount);
-  const amount = origAmt ?? (sugAmt ? `${sugAmt}*` : null);
+  const amount = formatIngredientAmount(ing.amount, ing.suggested_amount);
 
   if (horizontal) {
     return (

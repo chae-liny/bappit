@@ -1,4 +1,4 @@
-import { COOKING_STEPS_VERSION, filterCookingTips, isCriticalStepIssue, isStepArray, joinDependentCookingSteps, missingUsageNotes, stepStyleIssues, validateStepPatches, type StepPatch } from "@/lib/cooking-steps";
+import { COOKING_STEPS_VERSION, correctIngredientOcr, filterCookingTips, isCriticalStepIssue, isStepArray, joinDependentCookingSteps, missingUsageNotes, stepStyleIssues, validateStepPatches, type StepPatch } from "@/lib/cooking-steps";
 import { NextRequest, NextResponse } from "next/server";
 import { getIngredientEmoji } from "@/lib/emoji-map";
 import { Ingredient, FinalIngredient, ReplacementStatus } from "@/lib/types";
@@ -69,7 +69,7 @@ affected_steps 규칙:
 merged_base_ids 규칙:
 - 대체재 이름이 현재 보유 재료 이름과 정확히 같을 때만 사용한다. 단계에는 해당 시점에 넣는 분량을 유지한다.
 - base_ingredient_id: 기존 보유 재료의 ID
-- new_amount: 통합 후 새 수량
+- new_amount: 원본과 대체재 수량에 같은 단위가 명시된 경우에만 합산한다. 단위가 없거나 다르면 통합 항목을 반환하지 않는다.
 - absorbed_substitute_name: 통합되어 별도로 추가되지 않을 대체재의 정확한 이름
 - 해당 없으면 반드시 빈 배열 []
 
@@ -82,11 +82,12 @@ type ConfirmedAction =
   | { type: "undecided" };
 
 function parseMergeAmount(amount: string | null | undefined) {
-  const match = amount?.trim().match(/^(?:(\d+)\s+)?(\d+(?:\.\d+)?)(?:\/(\d+))?\s*([가-힣a-zA-Z]+)$/);
+  if (typeof amount !== "string") return null;
+  const match = amount.trim().match(/^(?:(\d+)\s+(?=\d+\/))?(\d+(?:\.\d+)?)(?:\/(\d+))?\s*(큰술|작은술|T|t|스푼|컵|ml|L|g|kg|개|쪽|장|마리|봉|모|알|줌)$/);
   if (!match || (match[3] && Number(match[3]) === 0)) return null;
-  const unit = match[4] === "T" ? "큰술" : match[4] === "t" ? "작은술" : match[4].toLowerCase();
+  const unit = match[4] === "T" ? "큰술" : match[4] === "t" ? "작은술" : match[4];
   const value = Number(match[1] ?? 0) + Number(match[2]) / Number(match[3] ?? 1);
-  return { unit, value };
+  return Number.isFinite(value) ? { unit, value } : null;
 }
 
 function buildFinalIngredients(
@@ -105,7 +106,7 @@ function buildFinalIngredients(
       result.push({
         name: ing.name,
         amount: newAmount,
-        suggested_amount: newAmount !== null ? null : (ing.suggested_amount ?? null),
+        suggested_amount: mergeMap.has(ing.id) ? null : (ing.suggested_amount ?? null),
         category: ing.category,
         emoji: ing.emoji ?? null,
         is_key_ingredient: ing.is_key_ingredient ?? false,
@@ -151,7 +152,7 @@ export async function POST(req: NextRequest) {
     const {
       excludedIds = [],
       ingredients = [],
-      steps = [],
+      steps: sourceSteps = [],
       title = "",
       sourceTips = [],
       replacementStatus = {},
@@ -165,9 +166,10 @@ export async function POST(req: NextRequest) {
     } = body;
 
     if (body.cooking_steps_version !== COOKING_STEPS_VERSION ||
-        !isStepArray(steps) || stepStyleIssues(steps).some(isCriticalStepIssue)) {
+        !isStepArray(sourceSteps) || stepStyleIssues(sourceSteps).some(isCriticalStepIssue)) {
       return NextResponse.json({ error: "steps_require_reanalysis" }, { status: 422 });
     }
+    const steps = sourceSteps.map((step) => correctIngredientOcr(step, ingredients));
 
     if (excludedIds.length === 0) {
       return NextResponse.json({ error: "no_excluded_ingredients" }, { status: 400 });
@@ -313,7 +315,7 @@ ${sourceTips.length > 0 ? sourceTips.map((t, i) => `${i + 1}. ${t}`).join("\n") 
     }[]) ?? [];
 
     const affectedSteps = delta.affected_steps as StepPatch[];
-    const mergedBaseIds = (delta.merged_base_ids as { base_ingredient_id: string; new_amount: string | null; absorbed_substitute_name: string }[]) ?? [];
+    const proposedMerges = (delta.merged_base_ids as { base_ingredient_id: string; new_amount: string | null; absorbed_substitute_name: string }[]) ?? [];
 
     // For undecided ingredients without a confirmed action, use the AI's judgement from changes
     for (const change of changes) {
@@ -334,32 +336,30 @@ ${sourceTips.length > 0 ? sourceTips.map((t, i) => `${i + 1}. ${t}`).join("\n") 
         excludedIngredients.some((ing) => confirmedActions.get(ing.id)?.type === "undecided")) {
       return NextResponse.json({ error: "verdict_failed" }, { status: 422 });
     }
-    // Only merge identical names into retained ingredients. A loosely related
-    // ingredient (e.g. 간장/진간장) must not silently absorb a different product.
+    // The ingredient list remains complete when a proposed merge cannot be verified.
     const picked = [...confirmedActions.values()].flatMap((action) =>
       action.type === "substitute" ? action.replacements : []);
     const keptById = new Map(keptIngredients.map((ing) => [ing.id, ing]));
     const mergedNames = new Set<string>();
-    if (mergedBaseIds.some((merge) => {
-      if (!merge || typeof merge.new_amount !== "string") return true;
-      const base = keptById.get(merge.base_ingredient_id);
+    const mergedBaseIds = proposedMerges.filter((merge) => {
+      if (!merge || typeof merge.new_amount !== "string") return false;
       const name = merge.absorbed_substitute_name;
+      const base = keptById.get(merge.base_ingredient_id);
       const matches = picked.filter((ingredient) => ingredient.name === name);
-      if (!base || base.name !== name || !matches.length || mergedNames.has(name)) return true;
+      if (!base || base.name !== name || !matches.length || mergedNames.has(name) ||
+          keptIngredients.filter((ingredient) => ingredient.name === name).length !== 1) return false;
+
       const proposed = parseMergeAmount(merge.new_amount);
-      if (!proposed) return true;
+      if (!proposed) return false;
       const amounts = [base, ...matches].map(({ amount }) => parseMergeAmount(amount));
-      // 단위 없는 수량(예: "2")은 파싱 불가 → 수치 검증 생략하고 AI 제안 수용
-      const verifiable = amounts.every((a) => a !== null && a.unit === proposed.unit);
-      if (verifiable) {
-        const sum = amounts.reduce((total, a) => total + a!.value, 0);
-        if (Math.abs(proposed.value - sum) > 1e-9) return true;
-      }
+      if (!amounts.every((amount): amount is NonNullable<typeof amount> =>
+        amount !== null && amount.unit === proposed.unit)) return false;
+      const sum = amounts.reduce((total, amount) => total + amount.value, 0);
+      if (Math.abs(proposed.value - sum) > 1e-9) return false;
+
       mergedNames.add(name);
-      return false;
-    })) {
-      return NextResponse.json({ error: "verdict_failed" }, { status: 422 });
-    }
+      return true;
+    });
     const stepChanges = excludedIngredients.map(({ id, name }) => {
       const action = confirmedActions.get(id)!;
       return { name, type: action.type, replacements: action.type === "substitute" ? action.replacements : [] };

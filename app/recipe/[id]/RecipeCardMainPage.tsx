@@ -13,8 +13,8 @@ import { FinalIngredient, Ingredient, RecipeState } from "@/lib/types";
 import { selectKeyIngredientIds } from "@/lib/recipe-utils";
 import { getDishEmoji } from "@/lib/emoji-map";
 import { trackEvent } from "@/lib/analytics";
-import { cn, formatChipAmount, normalizeUnitDisplay } from "@/lib/utils";
-import { removeIngredientAmounts } from "@/lib/cooking-steps";
+import { cn, formatIngredientAmount, normalizeUnitDisplay } from "@/lib/utils";
+import { removeIngredientAmounts, selectCookingTips } from "@/lib/cooking-steps";
 
 // ─── Key ingredient selection (canonical-based) ──────────────────────────────
 
@@ -158,16 +158,6 @@ function RecipeCardDisplay({
       is_key_ingredient: i.is_key_ingredient,
     }));
 
-  const dispAmt = (ing: FinalIngredient): string | null => {
-    const orig = formatChipAmount(ing.amount);
-    if (orig) return orig;
-    const sug = formatChipAmount(ing.suggested_amount);
-    return sug ? `${sug}*` : null;
-  };
-  const hasSuggestedAmounts = rawIngredients.some(
-    (ing) => !formatChipAmount(ing.amount) && formatChipAmount(ing.suggested_amount),
-  );
-
   // 주재료 결정: 원본·맞춤 모두 canonical 기준으로 통일
   // 맞춤 탭은 patchVerdictWithCanonical이 이미 is_key_ingredient를 보정함
   const keyIngredients: FinalIngredient[] = showPersonalized
@@ -180,7 +170,7 @@ function RecipeCardDisplay({
     showPersonalized ? verdict!.final_steps : extraction.steps,
     rawIngredients,
   );
-  const tips = showPersonalized ? verdict!.tips : extraction.source_tips;
+  const tips = selectCookingTips(showPersonalized ? verdict!.tips : extraction.source_tips);
   const notes = showPersonalized ? verdict!.warnings : extraction.warnings;
 
 
@@ -250,9 +240,9 @@ function RecipeCardDisplay({
                       {ing.emoji && <span className="text-sm shrink-0">{ing.emoji}</span>}
                       <span className="type-label text-fg-neutral">{ing.name}</span>
                     </div>
-                    {dispAmt(ing) && (
-                      <span className="type-label font-normal shrink-0 tabular-nums text-fg-neutral-subtle">{dispAmt(ing)}</span>
-                    )}
+                    <span className="type-label font-normal shrink-0 tabular-nums text-fg-neutral-subtle">
+                      {formatIngredientAmount(ing.amount, ing.suggested_amount)}
+                    </span>
                   </div>
                 ))}
               </div>
@@ -266,15 +256,12 @@ function RecipeCardDisplay({
                   {ing.emoji && <span className="text-sm shrink-0">{ing.emoji}</span>}
                   <span className="type-label text-fg-neutral">{ing.name}</span>
                 </div>
-                {dispAmt(ing) && (
-                  <span className="type-label font-normal shrink-0 tabular-nums text-fg-neutral-muted">{dispAmt(ing)}</span>
-                )}
+                <span className="type-label font-normal shrink-0 tabular-nums text-fg-neutral-muted">
+                  {formatIngredientAmount(ing.amount, ing.suggested_amount)}
+                </span>
               </div>
             ))}
           </div>
-        )}
-        {hasSuggestedAmounts && (
-          <p className="mt-2 type-caption text-fg-neutral-subtle">* AI가 추천한 수량이에요.</p>
         )}
       </div>
 
@@ -526,16 +513,16 @@ export default function RecipeCardMainPage({ recipeId }: { recipeId: string }) {
 
   if (!state) {
     return (
-      <div className="min-h-screen flex items-center justify-center">
+      <div className="min-h-dvh flex items-center justify-center">
         <Spinner className="size-6 text-fg-neutral" />
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen flex flex-col bg-bg-layer-default">
+    <div className="min-h-dvh flex flex-col bg-bg-layer-default">
       {/* Header */}
-      <div className="sticky top-0 z-20 px-page-x py-4 flex items-center gap-3 bg-bg-layer-default">
+      <div className="sticky top-0 z-20 px-page-x py-4 pt-[calc(1rem+env(safe-area-inset-top))] flex items-center gap-3 bg-bg-layer-default">
         <button
           onClick={() => router.back()}
           className="text-fg-neutral-muted hover:text-fg-neutral transition-colors"
@@ -547,7 +534,7 @@ export default function RecipeCardMainPage({ recipeId }: { recipeId: string }) {
         </h1>
       </div>
 
-      <div className="flex-1 max-w-md mx-auto w-full px-page-x pt-2 pb-5" style={{ paddingBottom: bottomClearance }}>
+      <div className="flex-1 sm:max-w-content-max mx-auto w-full px-page-x pt-2 pb-5" style={{ paddingBottom: bottomClearance }}>
         {exportError && (
           <div className="mb-4 p-3.5 rounded-lg bg-bg-critical-weak border border-transparent">
             <p className="type-caption text-fg-critical-contrast">{exportError}</p>
@@ -615,7 +602,7 @@ export default function RecipeCardMainPage({ recipeId }: { recipeId: string }) {
       </div>
 
       {/* Sticky CTAs */}
-      <div ref={ctaRef} className="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-content-max bg-bg-layer-default shadow-bottom px-page-x pt-3.5 pb-5">
+      <div ref={ctaRef} className="fixed bottom-0 left-1/2 -translate-x-1/2 w-full sm:max-w-content-max bg-bg-layer-default shadow-bottom px-page-x pt-3.5 pb-[calc(1.25rem+env(safe-area-inset-bottom))]">
         <div className="space-y-2">
           <Button
             variant="brand"

@@ -13,7 +13,7 @@ export const GENERATION_CONFIG = {
 };
 
 // 버전 상수 — 프롬프트·스키마·정책 변경 시 올려서 캐시 무효화
-export const EXTRACT_PROMPT_VERSION = "9"; // source_tips 어미 제약 명시 — (으)세요·주세요 형태 금지하여 filterCookingTips 통과 보장
+export const EXTRACT_PROMPT_VERSION = "10"; // 원본 수량과 누락 수량·단위 추정값 분리
 export const SCHEMA_VERSION = "3"; // suggested_amount 필드 추가
 export const POLICY_VERSION = "6"; // 조리 단계 수량 제거를 표시 단계로 이동 (데이터 보존)
 
@@ -21,5 +21,5 @@ export const POLICY_VERSION = "6"; // 조리 단계 수량 제거를 표시 단�
 export const EXTRACT_CACHE_VERSION = `ep${EXTRACT_PROMPT_VERSION}_s${SCHEMA_VERSION}_p${POLICY_VERSION}`;
 
 // verdict 캐시 버전 — verdict 프롬프트·스키마 변경 시 올려서 무효화
-export const VERDICT_PROMPT_VERSION = "1";
+export const VERDICT_PROMPT_VERSION = "3"; // 보유 재료의 수량·단위 추정값을 카드까지 유지
 export const VERDICT_CACHE_VERSION = `vp${VERDICT_PROMPT_VERSION}`;

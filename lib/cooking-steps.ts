@@ -57,9 +57,59 @@ function canonical(text: string): string {
   return text.toLowerCase().replace(/\s+/g, "").replace(/계란/g, "달걀").replace(/케찹/g, "케첩");
 }
 
+function differsByOneInsertion(shorter: string, longer: string): boolean {
+  if (longer.length !== shorter.length + 1) return false;
+  const difference = [...shorter].findIndex((letter, index) => letter !== longer[index]);
+  return difference === -1 || shorter.slice(difference) === longer.slice(difference + 1);
+}
+
+const quantifiedMention = new RegExp(
+  "(?<![\\p{L}\\p{N}])([가-힣]{2,})([ \\t]*)(\\d+(?:[./]\\d+)?)(?:[ \\t]*(" +
+    AMOUNT_UNITS + "))?(?=[을를이가는은와과](?=\\s|[,.;)]|$)|\\s*(?:[,;·)]|\\.(?!\\d)|$)|\\s+(?:넣|더하|섞|뿌리|붓|부어))",
+  "gu",
+);
+
+// Require one plausible ingredient with an independently extracted matching quantity.
+// Replace just the name span, leaving the observed quantity and punctuation intact.
+export function correctIngredientOcr(
+  step: string,
+  ingredients: readonly { name: string; amount: string | null }[],
+): string {
+  const knownMentions = ingredientMatchesWithOffsets(step, ingredients.map(({ name }) => name));
+  return step.replace(quantifiedMention, (match, word: string, _space: string, count: string, unit: string | undefined, offset: number) => {
+    const token = canonical(word);
+    if (coversIngredientWord(knownMentions, offset, word.length)) return match;
+
+    const candidates = ingredients.filter(({ name, amount }) => {
+      const known = name.trim();
+      if (!/^[가-힣]{3,}$/.test(known)) return false;
+      const target = canonical(known);
+      const observed = token.normalize("NFD");
+      const expected = target.normalize("NFD");
+      const similar = differsByOneInsertion(token, target) || differsByOneInsertion(target, token) ||
+        (token.length === target.length && observed.length === expected.length &&
+          [...observed].filter((letter, index) => letter !== expected[index]).length === 1);
+      return similar && String(amount ?? "").replace(/\s+/g, "") === count + (unit ?? "");
+    });
+    return candidates.length === 1 ? candidates[0].name.trim() + match.slice(word.length) : match;
+  });
+}
+
 function ingredientPattern(names: string[]): RegExp {
   const terms = [...new Set(names.map(canonical).filter(Boolean))].sort((a, b) => b.length - a.length);
   return new RegExp(terms.map((name) => name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|") || "(?!)", "g");
+}
+
+function ingredientMatchesWithOffsets(text: string, names: string[]) {
+  // The aliases have the same length, so these matches still index the original text.
+  const normalized = text.replace(/계란/g, "달걀").replace(/케찹/g, "케첩");
+  const pattern = new RegExp(ingredientPattern(names).source.split("|").map((term) =>
+    term.replace(/([가-힣])(?=[가-힣])/g, "$1\\s*")).join("|"), "gi");
+  return [...normalized.matchAll(pattern)];
+}
+
+function coversIngredientWord(matches: RegExpExecArray[], offset: number, length: number): boolean {
+  return matches.some((match) => match.index <= offset && match.index + match[0].length === offset + length);
 }
 
 function mentions(text: string, names: string[]): string[] {
@@ -220,7 +270,18 @@ export function validateStepPatches(
     }
     const expectedReplacements = relevant.flatMap((change) => change.replacements ?? []);
     const allowedHere = new Set([...preserved, ...expectedReplacements.map(({ name }) => canonical(name))]);
-    if (after.some((name) => !allowedHere.has(name))) report(i, "unrelated ingredient added");
+    const unknownQuantified = (text: string) => {
+      const knownMentions = ingredientMatchesWithOffsets(text, names);
+      return [...text.matchAll(quantifiedMention)]
+        .filter((match) => !isCookingCondition(match[4] ?? "") &&
+          !coversIngredientWord(knownMentions, match.index, match[1].length))
+        .map(([, word]) => canonical(word));
+    };
+    const originalUnknown = unknownQuantified(original);
+    if (after.some((name) => !allowedHere.has(name)) ||
+        unknownQuantified(edited).some((name) => !originalUnknown.includes(name))) {
+      report(i, "unrelated ingredient added");
+    }
     for (const { name, amount } of expectedReplacements) {
       if (!after.includes(canonical(name))) report(i, "missing replacement ingredient");
       // A recipe-level amount is required where the source step gives a quantity
@@ -263,21 +324,39 @@ function isCookingCondition(amount: string): boolean {
 }
 
 function amountsAfterIngredient(text: string, name: string, names: string[]): string[] {
-  const normalized = text.toLowerCase().replace(/계란/g, "달걀").replace(/케찹/g, "케첩");
-  const pattern = ingredientPattern(names); // Keep offsets relative to text without dropping spaces.
-  const spaced = new RegExp(pattern.source.split("|").map((term) =>
-    term.replace(/([가-힣])(?=[가-힣])/g, "$1\\s*")).join("|"), "g");
-  const found = [...normalized.matchAll(spaced)];
+  const found = ingredientMatchesWithOffsets(text, names);
   return found.flatMap((match, i) => {
     if (canonical(match[0]) !== canonical(name)) return [];
-    const tail = normalized.slice(match.index + match[0].length, found[i + 1]?.index);
-    const quantity = tail.match(/^\s*(?:을|를|은|는)?\s*((?:\d|한|두|세|네|다섯|여섯)[^,.;]*)/);
+    const tail = text.slice(match.index + match[0].length, found[i + 1]?.index);
+    const quantity = tail.match(/^\s*(?:을|를|은|는)?\s*((?:\d|한|두|세|네|다섯|여섯|반)(?:[^,.;]|\.(?=\d))*)/);
     return quantity ? amounts(quantity[1]).filter((amount) => !isCookingCondition(amount)) : [];
   });
 }
 
 // Only supplementary source information is eligible for the tips section.
 const TIP_NOISE = /맛있게\s*드세요|즐거운\s*식사|꼭\s*만들어|팔로우|구독|좋아요|감사합니다|시청해|봐\s*주세요|응원해/;
+
+// 기존 저장본에도 같은 기준을 적용한다. 동점이면 원래 팁 순서를 유지한다.
+export function selectCookingTips(tips: unknown): string[] {
+  if (!Array.isArray(tips)) return [];
+  const candidates = tips.filter((tip): tip is string => typeof tip === "string" && tip.trim().length > 0);
+  if (candidates.length <= 2) return candidates;
+
+  const score = (tip: string): number => {
+    let value = 0;
+    if (/(?:타지|눌어붙|질겨|뭉치|분리되|넘치|익지|설익|굳지|실패|주의|방지|않도록|않게|너무|과하게)/.test(tip)) value += 4;
+    if (/(?:불\s*조절|불을|약불|중불|강불|온도|시간|분\s*(?:간|정도)|물기|수분|익힘|식감|농도|간을|간이|섞|볶|끓|굽|데치)/.test(tip)) value += 2;
+    if (/(?:보관|냉장|냉동|남은)/.test(tip)) value += 1;
+    return value;
+  };
+
+  return candidates
+    .map((tip, index) => ({ tip, index, priority: score(tip) }))
+    .sort((a, b) => b.priority - a.priority || a.index - b.index)
+    .slice(0, 2)
+    .sort((a, b) => a.index - b.index)
+    .map(({ tip }) => tip);
+}
 
 function tipFingerprint(text: string): string {
   return canonical(text)
@@ -340,7 +419,7 @@ export function filterCookingTips(
     }
     if (retained.length) result.push(retained.join(" "));
   }
-  return result;
+  return selectCookingTips(result);
 }
 
 export function missingUsageNotes(steps: string[], names: string[]): string[] {

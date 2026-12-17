@@ -275,7 +275,7 @@ export default function AnalyzingPage({ recipeId }: { recipeId: string }) {
   const isMulti = previewUrls.length > 1;
 
   return (
-    <div className="fixed inset-0 bg-bg-layer-overlay">
+    <div className="fixed inset-y-0 left-1/2 -translate-x-1/2 w-full sm:max-w-content-max bg-bg-layer-overlay">
       {hasImages ? (
         <div
           className="w-full h-full relative overflow-hidden select-none"
@@ -320,13 +320,13 @@ export default function AnalyzingPage({ recipeId }: { recipeId: string }) {
           )}
 
           {isMulti && (
-            <div className="absolute top-4 right-4 px-2.5 py-1 rounded-full bg-bg-layer-overlay/50 text-fg-on-layer-overlay text-xs font-medium z-10">
+            <div className="absolute top-[calc(1rem+env(safe-area-inset-top))] right-4 px-2.5 py-1 rounded-full bg-bg-layer-overlay/50 text-fg-on-layer-overlay text-xs font-medium z-10">
               {slideIdx + 1} / {previewUrls.length}
             </div>
           )}
 
           {isMulti && (
-            <div className="absolute bottom-16 left-0 right-0 flex items-center justify-center gap-1.5 z-10">
+            <div className="absolute bottom-[calc(4rem+env(safe-area-inset-bottom))] left-0 right-0 flex items-center justify-center gap-1.5 z-10">
               {previewUrls.map((_, i) => (
                 <div
                   key={i}

@@ -37,11 +37,23 @@ function buildOrderedFinalIngredients(
   excludedIds: string[],
 ): FinalIngredient[] {
   const excludedSet = new Set(excludedIds);
-  const aiFinalByName = new Map(verdict.final_ingredients.map((fi) => [fi.name, fi]));
+  const finalByName = new Map<string, FinalIngredient[]>();
+  for (const ingredient of verdict.final_ingredients) {
+    const group = finalByName.get(ingredient.name);
+    if (group) group.push(ingredient);
+    else finalByName.set(ingredient.name, [ingredient]);
+  }
   const changeById = new Map(verdict.changes.map((c) => [c.ingredient_id, c]));
 
   const result: FinalIngredient[] = [];
-  const addedNames = new Set<string>();
+  const usedCounts = new Map<string, number>();
+  function addIngredient(name: string, fallback?: FinalIngredient) {
+    const count = usedCounts.get(name) ?? 0;
+    const ingredient = finalByName.get(name)?.[count] ?? (count === 0 ? fallback : undefined);
+    if (!ingredient) return;
+    result.push(ingredient);
+    usedCounts.set(name, count + 1);
+  }
 
   for (const ing of baseIngredients) {
     const change = changeById.get(ing.id);
@@ -50,35 +62,29 @@ function buildOrderedFinalIngredients(
       if (change?.judgement === "substitute" && change.replacements.length > 0) {
         // 대체: 원본 위치에 대체 재료들을 순서대로 삽입
         for (const rep of change.replacements) {
-          if (addedNames.has(rep.name)) continue;
-          const aiFi = aiFinalByName.get(rep.name);
-          result.push(aiFi ?? { name: rep.name, amount: rep.amount, category: ing.category, emoji: null });
-          addedNames.add(rep.name);
+          addIngredient(rep.name, { name: rep.name, amount: rep.amount, category: ing.category, emoji: null });
         }
       } else if (change?.judgement === "optional") {
         // 생략: 건너뜀
       } else {
         // essential·uncertain·method_change 등: AI final에 있으면 원본 위치에 유지
-        if (!addedNames.has(ing.name) && aiFinalByName.has(ing.name)) {
-          result.push(aiFinalByName.get(ing.name)!);
-          addedNames.add(ing.name);
-        }
+        addIngredient(ing.name);
       }
     } else {
       // 보유 재료: 원본 위치 유지 (AI 수량·카테고리 반영)
-      if (addedNames.has(ing.name)) continue;
-      const aiFi = aiFinalByName.get(ing.name);
-      result.push(aiFi ?? { name: ing.name, amount: ing.amount, category: ing.category, emoji: ing.emoji ?? null });
-      addedNames.add(ing.name);
+      addIngredient(ing.name, {
+        name: ing.name, amount: ing.amount, suggested_amount: ing.suggested_amount,
+        category: ing.category, emoji: ing.emoji ?? null,
+      });
     }
   }
 
   // AI가 새로 추가한 재료 (baseIngredients에 없는 것) — 맨 뒤에 추가
-  for (const fi of verdict.final_ingredients) {
-    if (!addedNames.has(fi.name)) {
-      result.push(fi);
-      addedNames.add(fi.name);
-    }
+  const remainingUsed = new Map(usedCounts);
+  for (const ingredient of verdict.final_ingredients) {
+    const count = remainingUsed.get(ingredient.name) ?? 0;
+    if (count) remainingUsed.set(ingredient.name, count - 1);
+    else result.push(ingredient);
   }
 
   return result;

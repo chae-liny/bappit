@@ -17,7 +17,7 @@ import { Ingredient, SubstituteCandidate, ReplacementStatus, RecipeState, Verdic
 import { selectKeyIngredientIds, patchVerdictWithCanonical } from "@/lib/recipe-utils";
 import { isReplacementAvailable, resolveIngredientCta, resolveSubstituteStatus } from "@/lib/ingredient-resolution";
 import { trackEvent } from "@/lib/analytics";
-import { cn, formatChipAmount } from "@/lib/utils";
+import { cn, formatIngredientAmount } from "@/lib/utils";
 import { getInlineVerdict, getInlineVerdictFromIngredient, InlineVerdict } from "@/lib/dummy-data";
 import { toast } from "sonner";
 
@@ -586,7 +586,10 @@ export default function RecipeIngredientPage({ recipeId }: { recipeId: string })
         changes: simpleChanges,
         final_ingredients: ingredients
           .filter((i) => !excluded.includes(i.id))
-          .map((i) => ({ name: i.name, amount: i.amount, category: i.category, emoji: i.emoji ?? null })),
+          .map((i) => ({
+            name: i.name, amount: i.amount, suggested_amount: i.suggested_amount,
+            category: i.category, emoji: i.emoji ?? null,
+          })),
         final_steps: state.extraction.steps,
         tips: state.extraction.source_tips,
         warnings: [],
@@ -712,22 +715,22 @@ export default function RecipeIngredientPage({ recipeId }: { recipeId: string })
 
   if (!state) {
     return (
-      <div className="min-h-screen flex items-center justify-center">
+      <div className="min-h-dvh flex items-center justify-center">
         <Spinner className="size-6 text-fg-neutral" />
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen flex flex-col">
+    <div className="min-h-dvh flex flex-col">
       {/* Original image fullscreen overlay */}
       {showOriginal && state.imageDataUrl && (
         <div
-          className="fixed inset-0 z-50 bg-bg-layer-overlay flex items-center justify-center"
+          className="fixed inset-y-0 left-1/2 -translate-x-1/2 w-full sm:max-w-content-max z-50 bg-bg-layer-overlay flex items-center justify-center"
           onClick={() => setShowOriginal(false)}
         >
           <button
-            className="absolute top-4 right-4 w-10 h-10 rounded-full bg-bg-layer-default/10 flex items-center justify-center text-fg-on-layer-overlay hover:bg-bg-layer-default/20 transition-colors"
+            className="absolute top-[calc(1rem+env(safe-area-inset-top))] right-4 w-10 h-10 rounded-full bg-bg-layer-default/10 flex items-center justify-center text-fg-on-layer-overlay hover:bg-bg-layer-default/20 transition-colors"
             onClick={(e) => { e.stopPropagation(); setShowOriginal(false); }}
             aria-label="닫기"
           >
@@ -739,7 +742,7 @@ export default function RecipeIngredientPage({ recipeId }: { recipeId: string })
       )}
 
       {/* Header */}
-      <div ref={headerRef} className="sticky top-0 z-20 bg-bg-layer-floating px-page-x py-4 flex items-center gap-3">
+      <div ref={headerRef} className="sticky top-0 z-20 bg-bg-layer-floating px-page-x py-4 pt-[calc(1rem+env(safe-area-inset-top))] flex items-center gap-3">
         <button
           onClick={() => router.back()}
           className="text-fg-neutral hover:text-fg-neutral transition-colors"
@@ -751,7 +754,7 @@ export default function RecipeIngredientPage({ recipeId }: { recipeId: string })
       </div>
 
       <div className={cn(
-        "flex-1 max-w-content-max mx-auto w-full flex flex-col bg-bg-layer-floating",
+        "flex-1 sm:max-w-content-max mx-auto w-full flex flex-col bg-bg-layer-floating",
         excluded.length === 0 && "pb-40"
       )}>
         <div className="flex-1 flex flex-col px-page-x pt-0 space-y-8">
@@ -787,7 +790,8 @@ export default function RecipeIngredientPage({ recipeId }: { recipeId: string })
                 <IngredientChip
                   key={ing.id}
                   name={ing.name}
-                  amount={ing.amount}
+                  amount={ing.amount ?? null}
+                  suggestedAmount={ing.suggested_amount}
                   isSelected={excluded.includes(ing.id)}
                   onToggle={() => toggleExcluded(ing.id)}
                 />
@@ -837,14 +841,12 @@ export default function RecipeIngredientPage({ recipeId }: { recipeId: string })
                           )}>
                             {ing.name}
                           </span>
-                          {formatChipAmount(ing.amount) && (
-                            <span className={cn(
-                              "type-caption text-fg-neutral-subtle",
-                              isBaseStrikethrough(ds) && "line-through"
-                            )}>
-                              {formatChipAmount(ing.amount)}
-                            </span>
-                          )}
+                          <span className={cn(
+                            "type-caption text-fg-neutral-subtle",
+                            isBaseStrikethrough(ds) && "line-through"
+                          )}>
+                            {formatIngredientAmount(ing.amount, ing.suggested_amount)}
+                          </span>
                         </div>
                       </div>
 
@@ -877,7 +879,7 @@ export default function RecipeIngredientPage({ recipeId }: { recipeId: string })
       </div>
 
       {/* Sticky CTA */}
-      <div ref={ctaAreaRef} className="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-content-max bg-bg-layer-default shadow-bottom px-page-x py-5">
+      <div ref={ctaAreaRef} className="fixed bottom-0 left-1/2 -translate-x-1/2 w-full sm:max-w-content-max bg-bg-layer-default shadow-bottom px-page-x pt-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))]">
         <div className="space-y-2">
           {ctaHint && (
             unconfirmedCount > 0 ? (
@@ -1039,9 +1041,7 @@ function InlineVerdictSection({
                 )}>
                   {r.name}
                 </span>
-                {formatChipAmount(r.amount) && (
-                  <span className="type-body-2 text-fg-neutral-subtle ml-1">{formatChipAmount(r.amount)}</span>
-                )}
+                <span className="type-body-2 text-fg-neutral-subtle ml-1">{formatIngredientAmount(r.amount)}</span>
               </span>
             ))}
           </div>

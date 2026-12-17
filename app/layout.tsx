@@ -22,13 +22,14 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   maximumScale: 1,
+  viewportFit: "cover",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="ko" className={cn("font-sans", pretendard.variable)}>
       <body className="bg-bg-brand-solid min-h-dvh">
-        <div className="max-w-content-max mx-auto bg-bg-layer-default min-h-dvh relative">
+        <div className="w-full sm:max-w-content-max mx-auto bg-bg-layer-default min-h-dvh relative">
           <MixpanelPageTracker />
           {children}
           <Toaster />

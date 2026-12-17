@@ -1,9 +1,10 @@
 import { cn } from "cn";
-import { formatChipAmount } from "@/lib/utils";
+import { formatIngredientAmount } from "@/lib/utils";
 
 export interface IngredientChipProps {
   name: string;
   amount?: string | null;
+  suggestedAmount?: string | null;
   isSelected?: boolean;
   onToggle?: () => void;
   disabled?: boolean;
@@ -13,12 +14,15 @@ export interface IngredientChipProps {
 export function IngredientChip({
   name,
   amount,
+  suggestedAmount,
   isSelected = false,
   onToggle,
   disabled = false,
   className,
 }: IngredientChipProps) {
-  const displayAmount = formatChipAmount(amount);
+  const displayAmount = amount === undefined && suggestedAmount === undefined
+    ? null
+    : formatIngredientAmount(amount, suggestedAmount);
   return (
     <button
       type="button"

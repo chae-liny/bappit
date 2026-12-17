@@ -1,4 +1,4 @@
-import { COOKING_STEPS_VERSION, isCriticalStepIssue, isStepArray, stepStyleIssues } from "./cooking-steps";
+import { COOKING_STEPS_VERSION, correctIngredientOcr, isCriticalStepIssue, isStepArray, stepStyleIssues } from "./cooking-steps";
 // 추출 결과 localStorage 캐시
 // 보장 범위: 동일 브라우저/기기에서 동일 파일 재업로드 시 → 100% 재사용
 // 비보장: 다른 기기, 다른 브라우저, 서버 간 공유
@@ -35,7 +35,10 @@ export function getCachedExtraction(inputHash: string): ExtractionResult | null 
     }
     if (entry.extraction?.cooking_steps_version !== COOKING_STEPS_VERSION ||
         !isStepArray(entry.extraction.steps) || stepStyleIssues(entry.extraction.steps).some(isCriticalStepIssue)) return null;
-    return entry.extraction;
+    return {
+      ...entry.extraction,
+      steps: entry.extraction.steps.map((step) => correctIngredientOcr(step, entry.extraction.ingredients)),
+    };
   } catch {
     return null;
   }

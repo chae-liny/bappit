@@ -353,13 +353,13 @@ export default function DesignSystemPage() {
         <Section title="Radius">
           <div className="space-y-4">
             {[
-              { token: "radius-none", value: "0px",    cls: "rounded-none",  usage: "모서리 없는 영역" },
-              { token: "radius-xs",   value: "4px",    cls: "rounded-xs",    usage: "체크박스, 작은 인디케이터" },
-              { token: "radius-sm",   value: "8px",    cls: "rounded-sm",    usage: "배지, 태그" },
-              { token: "radius-md",   value: "12px",   cls: "rounded-md",    usage: "작은 버튼, 썸네일" },
-              { token: "radius-lg",   value: "16px",   cls: "rounded-lg",    usage: "기본 버튼, 입력창, 선택 영역" },
-              { token: "radius-xl",   value: "24px",   cls: "rounded-xl",    usage: "카드, 모달, 바텀시트, 업로드 영역" },
-              { token: "radius-full", value: "9999px", cls: "rounded-full",  usage: "칩, 원형 버튼, 토글" },
+              { token: "radius-none", value: "0px", cls: "rounded-none", usage: "모서리 없는 영역" },
+              { token: "radius-xs", value: "4px", cls: "rounded-xs", usage: "체크박스, 작은 인디케이터" },
+              { token: "radius-sm", value: "8px", cls: "rounded-sm", usage: "배지, 태그" },
+              { token: "radius-md", value: "12px", cls: "rounded-md", usage: "작은 버튼, 썸네일" },
+              { token: "radius-lg", value: "16px", cls: "rounded-lg", usage: "기본 버튼, 입력창, 선택 영역" },
+              { token: "radius-xl", value: "24px", cls: "rounded-xl", usage: "카드, 모달, 바텀시트, 업로드 영역" },
+              { token: "radius-full", value: "9999px", cls: "rounded-full", usage: "칩, 원형 버튼, 토글" },
             ].map(({ token, value, cls, usage }) => (
               <div key={token} className="flex items-center gap-4">
                 <div className={`w-16 h-10 bg-bg-brand-solid shrink-0 ${cls}`} />
@@ -391,7 +391,7 @@ export default function DesignSystemPage() {
           <Row label="Gray (00–900)">
             <div className="w-full space-y-1">
               {[
-                { step: "00",  hex: "#FFFFFF" },
+                { step: "00", hex: "#FFFFFF" },
                 { step: "100", hex: "#F2F2F2" },
                 { step: "200", hex: "#E9E9E9" },
                 { step: "300", hex: "#D4D4D4" },

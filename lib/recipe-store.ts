@@ -1,4 +1,4 @@
-import { COOKING_STEPS_VERSION, isStepArray, stepStyleIssues } from "./cooking-steps";
+import { COOKING_STEPS_VERSION, correctIngredientOcr, isStepArray, stepStyleIssues } from "./cooking-steps";
 import { RecipeState } from "./types";
 
 // sessionStorage: 현재 세션 (imageDataUrl 포함)
@@ -25,6 +25,23 @@ function validate(state: RecipeState | Omit<RecipeState, "imageDataUrl">): boole
     if (!isStepArray(s.verdict.final_steps) || stepStyleIssues(s.verdict.final_steps).length) return false;
   }
   return true;
+}
+
+function correctStoredSteps(state: RecipeState): RecipeState {
+  const { extraction, verdict } = state;
+  return {
+    ...state,
+    extraction: {
+      ...extraction,
+      steps: extraction.steps.map((step) => correctIngredientOcr(step, extraction.ingredients)),
+    },
+    ...(verdict && {
+      verdict: {
+        ...verdict,
+        final_steps: verdict.final_steps.map((step) => correctIngredientOcr(step, verdict.final_ingredients)),
+      },
+    }),
+  };
 }
 
 export function saveRecipe(state: RecipeState): void {
@@ -64,7 +81,7 @@ export function loadRecipe(recipeId: string): RecipeState | null {
   if (ssRaw) {
     try {
       const state = JSON.parse(ssRaw) as RecipeState;
-      if (validate(state)) return state;
+      if (validate(state)) return correctStoredSteps(state);
     } catch { /* fall through */ }
   }
 
@@ -79,7 +96,7 @@ export function loadRecipe(recipeId: string): RecipeState | null {
       return null;
     }
     if (!validate(entry.state as RecipeState)) return null;
-    return entry.state as RecipeState;
+    return correctStoredSteps(entry.state as RecipeState);
   } catch {
     return null;
   }

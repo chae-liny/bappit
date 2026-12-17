@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { filterCookingTips } from "../cooking-steps";
+import { filterCookingTips, selectCookingTips } from "../cooking-steps";
 
 // 팁 필터 회귀 테스트
 // filterCookingTips는 ~해요·~어요·~아요 형태만 통과시키고
@@ -67,6 +67,24 @@ describe("filterCookingTips — 어미 형식 필터", () => {
     expect(filterCookingTips(null, noSteps, noNames)).toEqual([]);
     expect(filterCookingTips(undefined, noSteps, noNames)).toEqual([]);
     expect(filterCookingTips("not an array", noSteps, noNames)).toEqual([]);
+  });
+});
+
+describe("팁 최대 2개 선별", () => {
+  it("3개 이상이면 조리 실패 방지와 성공에 도움이 되는 팁을 우선한다", () => {
+    const tips = ["남은 음식은 냉장 보관해요.", "불을 낮춰 타지 않게 볶아요.", "약불에서 천천히 익혀 식감을 살려요."];
+    expect(filterCookingTips(tips, [], [])).toEqual(tips.slice(1));
+  });
+
+  it("기존 저장본에도 같은 선별 기준을 적용하고 원래 순서를 유지한다", () => {
+    const tips = ["간을 맞춰요.", "불을 낮춰 타지 않게 볶아요.", "냉장 보관해요."];
+    expect(selectCookingTips(tips)).toEqual(tips.slice(0, 2));
+  });
+
+  it("팁이 1개면 1개, 없으면 빈 배열을 반환한다", () => {
+    expect(selectCookingTips(["약불에서 익혀요."])).toEqual(["약불에서 익혀요."]);
+    expect(selectCookingTips([])).toEqual([]);
+    expect(selectCookingTips(undefined)).toEqual([]);
   });
 });
 

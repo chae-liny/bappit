@@ -59,7 +59,7 @@ export default function UploadPage() {
 
   return (
     <div className="min-h-dvh flex flex-col">
-      <div className="flex-1 max-w-content-max mx-auto w-full px-page-x pt-6 pb-6 [@media(min-height:820px)]:pt-10 [@media(min-height:820px)]:pb-10">
+      <div className="flex-1 sm:max-w-content-max mx-auto w-full px-page-x pt-[calc(1.25rem+env(safe-area-inset-top))] pb-[calc(1.25rem+env(safe-area-inset-bottom))] [@media(min-height:820px)]:pt-[calc(2.5rem+env(safe-area-inset-top))] [@media(min-height:820px)]:pb-[calc(2.5rem+env(safe-area-inset-bottom))]">
         {/* Hero */}
         <div className="mb-5 [@media(min-height:820px)]:mb-8">
           <Image src="/bappit.svg" alt="bappit" width={88} height={24} className="mb-4 [@media(min-height:820px)]:mb-6" priority />
