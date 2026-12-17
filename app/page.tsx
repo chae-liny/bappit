@@ -61,7 +61,7 @@ export default function UploadPage() {
     <div className="min-h-dvh flex flex-col">
       <div className="sm:max-w-content-max mx-auto w-full px-page-x pt-[calc(1.25rem+env(safe-area-inset-top))] pb-[calc(1.25rem+env(safe-area-inset-bottom))]">
         {/* Hero */}
-        <div className="mb-5">
+        <div className="mb-7">
           <Image src="/bappit.svg" alt="bappit" width={88} height={24} className="mb-4" priority />
           <h1 className="type-title-1 text-fg-neutral">
             저장한 레시피, 내게 딱 맞게.
@@ -74,25 +74,33 @@ export default function UploadPage() {
 
 
         {/* Before / After */}
-        <div className="mb-5 flex items-start gap-2">
+        <div className="mb-4 flex items-start gap-1">
           <div className="flex-1 min-w-0">
             <p className="type-caption text-fg-neutral-subtle text-center mb-1.5">캡처한 레시피</p>
-            <div className="relative h-32 rounded-lg overflow-hidden bg-bg-neutral-muted">
+            <div className="relative h-36 rounded-lg overflow-hidden bg-bg-neutral-muted">
               <Image src="/image/before.jpg" alt="Before 레시피" fill className="object-contain" />
             </div>
           </div>
           <div className="shrink-0 flex flex-col">
             <div aria-hidden className="h-[1.125rem] mb-1.5" />
-            <div className="h-32 flex items-center">
-              <ArrowRight className="w-4 h-4 text-fg-neutral-subtle" />
+            <div className="h-36 flex items-center">
+              <ArrowRight className="w-3 h-3 text-fg-neutral-subtle" />
             </div>
           </div>
           <div className="flex-1 min-w-0">
-            <p className="type-caption text-fg-neutral-subtle text-center mb-1.5">한 장으로 정리</p>
-            <div className="relative h-32 rounded-lg overflow-hidden bg-bg-neutral-muted">
+            <p className="type-caption text-fg-neutral-subtle text-center mb-1.5">내 재료로 정리</p>
+            <div className="relative h-36 rounded-lg overflow-hidden bg-bg-neutral-muted">
               <Image src="/image/after.jpg" alt="After 레시피" fill className="object-contain" />
             </div>
           </div>
+        </div>
+
+        {/* Substitution example */}
+        <div className="mb-8 rounded-lg p-3 bg-bg-layer-basement">
+          <p className="type-caption text-fg-neutral-muted mb-0.5">없는 재료는 이렇게 바꿔요</p>
+          <p className="type-label text-fg-neutral">
+            굴소스 <span className="text-fg-neutral-subtle font-normal">→</span> 진간장 + 멸치액젓 + 설탕
+          </p>
         </div>
 
         {/* Upload area – primary CTA */}

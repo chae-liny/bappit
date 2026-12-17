@@ -42,7 +42,7 @@ export default function TextInputPage() {
         <h1 className="type-heading-3">텍스트로 입력하기</h1>
       </div>
 
-      <div className="flex-1 sm:max-w-content-max mx-auto w-full px-page-x pt-6 pb-32 flex flex-col">
+      <div className="flex-1 sm:max-w-content-max mx-auto w-full px-page-x pt-5 pb-32 flex flex-col">
         <p className="type-heading-1 text--text mt-0 mb-4">
           재료와 조리 순서를 복사해<br>
           </br>붙여넣거나 직접 입력해 주세요.

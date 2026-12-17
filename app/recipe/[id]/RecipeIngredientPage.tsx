@@ -971,7 +971,7 @@ function InlineVerdictSection({
     return (
       <div className="space-y-2">
         <p className="type-body-2 text-fg-neutral flex items-start gap-1.5">
-          <ArrowLeftRight className="w-4 h-4 text-fg-neutral-subtle shrink-0 mt-0.5" />
+          <ArrowLeftRight className="w-3 h-3 text-fg-neutral-subtle shrink-0 mt-1" />
           <span className="whitespace-pre-line">{toLines(filteredVerdict.reason)}</span>
         </p>
         {filteredVerdict.taste_note && (
