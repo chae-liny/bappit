@@ -227,7 +227,7 @@ function RecipeCardDisplay({
               ))}
             </div>
             {otherIngredients.length > 0 && (
-              <div className="grid grid-cols-2 px-2 gap-x-6 gap-y-2">
+              <div className="grid grid-cols-2 px-2 gap-x-6 gap-y-1.5">
                 {otherIngredients.map((ing, i) => (
                   <div key={i} className="flex items-center justify-between gap-2 min-w-0">
                     <div className="flex items-center gap-1.5 min-w-0">
@@ -614,7 +614,7 @@ export default function RecipeCardMainPage({ recipeId }: { recipeId: string }) {
             <Button
               variant="secondary"
               size="default"
-              className="flex-1 justify-center"
+              className="flex-1 justify-center h-12"
               onClick={() => {
                 trackEvent("Recipe Edit Clicked", { recipe_type: mode, recipe_id: recipeId });
                 router.back();
@@ -625,7 +625,7 @@ export default function RecipeCardMainPage({ recipeId }: { recipeId: string }) {
             <Button
               variant="secondary"
               size="default"
-              className="flex-1 justify-center"
+              className="flex-1 justify-center h-12"
               onClick={() => {
                 trackEvent("Recipe Restarted", { recipe_type: mode, exported: hasExported, recipe_id: recipeId });
                 router.replace("/");
