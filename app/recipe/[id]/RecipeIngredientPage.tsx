@@ -376,7 +376,7 @@ export default function RecipeIngredientPage({ recipeId }: { recipeId: string })
           const scrollBounds = !scrollContainer ||
             scrollContainer === document.body ||
             scrollContainer === document.documentElement
-            ? { top: 0, bottom: window.innerHeight }
+            ? { top: 0, bottom: window.visualViewport?.height ?? window.innerHeight }
             : scrollContainer.getBoundingClientRect();
           const cardRect = card.getBoundingClientRect();
           const headerBottom = headerRef.current?.getBoundingClientRect().bottom ?? scrollBounds.top;
@@ -387,7 +387,7 @@ export default function RecipeIngredientPage({ recipeId }: { recipeId: string })
 
           let scrollDelta = 0;
           if (cardRect.height > availableHeight) {
-            scrollDelta = cardRect.top - safeTop;
+            scrollDelta = cardRect.bottom - safeBottom;
           } else if (cardRect.bottom > safeBottom) {
             scrollDelta = cardRect.bottom - safeBottom;
           } else if (cardRect.top < safeTop) {
@@ -449,7 +449,7 @@ export default function RecipeIngredientPage({ recipeId }: { recipeId: string })
         recipe_id: recipeId,
       });
     } else {
-      pendingAutoScrollId.current = excluded.length > 0 ? id : null;
+      pendingAutoScrollId.current = id;
       // 제외 추가: 다른 카드 후보 변경 감지
       const newExcluded = [...excluded, id];
       setReplacementStatus((prev) => {
@@ -775,17 +775,17 @@ export default function RecipeIngredientPage({ recipeId }: { recipeId: string })
 
           {/* 안내 문구 */}
           <div className="!mt-0 mb-4">
-            <h2 className="type-title-1 text-fg-neutral">
+            <h2 className="type-heading-1 text-fg-neutral">
               없는 재료를 골라주세요.
             </h2>
-            <p className="mt-1 type-body-1 text-fg-neutral-muted">
+            <p className="mt-1 type-body-2 text-fg-neutral-muted">
               재료를 선택하면 대체하거나 빼도 되는지 알려드려요.
             </p>
           </div>
 
           {/* 재료 태그 그리드 */}
-          <div className="!mt-0">
-            <div className="flex flex-wrap gap-2">
+          <div className="!mt-0 flex flex-col gap-5">
+            <div className="flex flex-wrap gap-1.5">
               {ingredients.map((ing) => (
                 <IngredientChip
                   key={ing.id}
@@ -797,89 +797,95 @@ export default function RecipeIngredientPage({ recipeId }: { recipeId: string })
                 />
               ))}
             </div>
-          </div>
 
-          {/* 선택한 재료 상세 안내 */}
-          {excluded.length > 0 && (
-            <div
-              className="!bg-bg-layer-basement -mx-page-x flex-1 p-5 rounded-t-xl"
-              style={{ paddingBottom: bottomCtaHeight + 24 }}
-            >
+            {/* 선택한 재료 상세 안내 */}
+            {excluded.length > 0 && (
+              <div
+                className="!bg-bg-layer-basement -mx-page-x flex-1 p-5 rounded-t-xl"
+                style={{ paddingBottom: bottomCtaHeight + 24 }}
+              >
 
 
-              <div className="flex items-center justify-between mb-4">
-                <span className="type-label text-fg-neutral">없는 재료 {excluded.length}개</span>
-                <button
-                  onClick={resetAll}
-                  className="type-caption text-fg-neutral-subtle hover:text-fg-neutral transition-colors"
-                >
-                  초기화
-                </button>
-              </div>
+                <div className="flex items-center justify-between mb-4">
+                  <span className="type-label text-fg-neutral">없는 재료 {excluded.length}개</span>
+                  <button
+                    onClick={resetAll}
+                    className="type-caption text-fg-neutral-subtle hover:text-fg-neutral transition-colors"
+                  >
+                    초기화
+                  </button>
+                </div>
 
-              <div className="space-y-3">
-                {excluded.map((id) => {
-                  const ing = ingredients.find((i) => i.id === id);
-                  if (!ing) return null;
-                  const isEssential = ing.importance === "essential";
-                  const ds = getDisplayState(ing, excluded, ingredients, replacementStatus);
-                  const fv = getFilteredVerdict(ing, excluded, ingredients);
+                <div className="space-y-3">
+                  {excluded.map((id) => {
+                    const ing = ingredients.find((i) => i.id === id);
+                    if (!ing) return null;
+                    const isEssential = ing.importance === "essential";
+                    const ds = getDisplayState(ing, excluded, ingredients, replacementStatus);
+                    const fv = getFilteredVerdict(ing, excluded, ingredients);
 
-                  return (
-                    <div
-                      key={id}
-                      id={`detail-${id}`}
-                      className="rounded-xl bg-bg-layer-default overflow-hidden animate-in fade-in-0 slide-in-from-bottom-2 duration-200"
-                    >
-                      {/* 카드 헤더 */}
-                      <div className="px-5 pt-5 pb-0 flex flex-col items-start gap-3">
-                        <StatusBadge ds={ds} isEssential={isEssential} />
-                        <div className="flex flex-wrap items-baseline gap-x-1.5 gap-y-0.5">
-                          <span className={cn(
-                            "type-heading-3",
-                            isBaseStrikethrough(ds) && "line-through text-fg-neutral-subtle"
-                          )}>
-                            {ing.name}
-                          </span>
-                          <span className={cn(
-                            "type-caption text-fg-neutral-subtle",
-                            isBaseStrikethrough(ds) && "line-through"
-                          )}>
-                            {formatIngredientAmount(ing.amount, ing.suggested_amount)}
-                          </span>
+                    return (
+                      <div
+                        key={id}
+                        id={`detail-${id}`}
+                        className="rounded-lg bg-bg-layer-default overflow-hidden animate-in fade-in-0 slide-in-from-bottom-2 duration-200"
+                      >
+                        {/* 카드 헤더 */}
+                        <div className="px-5 pt-5 pb-0 flex flex-col items-start gap-3">
+                          <StatusBadge ds={ds} isEssential={isEssential} />
+                          <div className="flex flex-wrap items-baseline gap-x-1.5 gap-y-0.5">
+                            <span className={cn(
+                              "type-heading-3",
+                              isBaseStrikethrough(ds) && "line-through text-fg-neutral-subtle"
+                            )}>
+                              {ing.name}
+                            </span>
+                            <span className={cn(
+                              "type-caption text-fg-neutral-subtle",
+                              isBaseStrikethrough(ds) && "line-through"
+                            )}>
+                              {formatIngredientAmount(ing.amount, ing.suggested_amount)}
+                            </span>
+                          </div>
                         </div>
+
+                        {/* 카드 본문 */}
+                        {isEssential && ing.importance_reason && (
+                          <p className="px-5 pb-5 type-body-2 pt-1">
+                            {toLines(ing.importance_reason)}
+                          </p>
+                        )}
+                        {!isEssential && (
+                          <div className="px-5 pb-5 pt-1">
+                            <InlineVerdictSection
+                              ing={ing}
+                              displayState={ds}
+                              filteredVerdict={fv}
+                              conflictCausers={getConflictCausers(ing, excluded, ingredients)}
+                              replStatus={replacementStatus}
+                              setReplStatus={setReplStatus}
+                            />
+                          </div>
+                        )}
                       </div>
-
-                      {/* 카드 본문 */}
-                      {isEssential && ing.importance_reason && (
-                        <p className="px-5 pb-5 type-body-2 pt-1">
-                          {toLines(ing.importance_reason)}
-                        </p>
-                      )}
-                      {!isEssential && (
-                        <div className="px-5 pb-5 pt-1">
-                          <InlineVerdictSection
-                            ing={ing}
-                            displayState={ds}
-                            filteredVerdict={fv}
-                            conflictCausers={getConflictCausers(ing, excluded, ingredients)}
-                            replStatus={replacementStatus}
-                            setReplStatus={setReplStatus}
-                          />
-                        </div>
-                      )}
-                    </div>
-                  );
-                })}
+                    );
+                  })}
+                </div>
               </div>
-            </div>
-          )}
+            )}
+          </div>
 
         </div>
       </div>
 
       {/* Sticky CTA */}
-      <div ref={ctaAreaRef} className="fixed bottom-0 left-1/2 -translate-x-1/2 w-full sm:max-w-content-max bg-bg-layer-default shadow-bottom px-page-x pt-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))]">
+      <div
+        ref={ctaAreaRef}
+        className={cn(
+          "fixed bottom-0 left-1/2 -translate-x-1/2 w-full sm:max-w-content-max bg-bg-layer-default shadow-bottom px-page-x pb-[calc(1.25rem+env(safe-area-inset-bottom))]",
+          ctaHint ? "pt-2" : "pt-5",
+        )}
+      >
         <div className="space-y-2">
           {ctaHint && (
             unconfirmedCount > 0 ? (

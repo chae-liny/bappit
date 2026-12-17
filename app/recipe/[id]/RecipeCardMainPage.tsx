@@ -101,13 +101,13 @@ function ChangeSummaryCard({ state }: { state: RecipeState }) {
   if (allItems.length === 0) return null;
 
   return (
-    <div className="rounded-xl p-4 bg-bg-brand-weak">
-      <span className="type-caption text-fg-neutral-muted">바꾼 재료</span>
-      <div className="mt-1.5 flex flex-wrap gap-1">
+    <div className="rounded-lg p-4 bg-bg-brand-weak flex flex-wrap items-center gap-2">
+      <span className="type-caption text-fg-neutral-muted shrink-0">바꾼 재료</span>
+      <div className="flex flex-wrap gap-1 max-w-full flex-[0_0_auto]">
         {allItems.map((item, i) => (
           <span
             key={i}
-            className="inline-flex flex-wrap items-baseline gap-x-1 rounded-sm bg-bg-layer-default px-2 py-1"
+            className="inline-flex max-w-full min-w-0 flex-wrap items-baseline gap-x-1 rounded-sm bg-bg-layer-default px-2 py-1"
           >
             <span className="type-caption-strong text-fg-neutral">{item.from}</span>
             <span className="type-caption-strong text-fg-neutral-subtle">→</span>
@@ -184,13 +184,13 @@ function RecipeCardDisplay({
       }}
     >
       {/* 01. 요리 소개 */}
-      <div className="px-6 py-5 border-b border-stroke-neutral-muted">
+      <div className="p-5 border-b border-stroke-neutral-muted">
         <div className="flex items-center gap-4">
           <span className="text-4xl leading-none shrink-0">{dishEmoji}</span>
           <div className="min-w-0">
             <h2 className="type-heading-1 text-fg-neutral">{title}</h2>
             {(cookTime || serving) && (
-              <div className="flex flex-wrap gap-3 mt-1">
+              <div className="flex flex-wrap gap-3 mt-0.5">
                 {cookTime && (
                   <span className="type-caption text-fg-neutral-subtle flex items-center gap-1">
                     <Clock className="w-3 h-3 shrink-0" />
@@ -210,7 +210,7 @@ function RecipeCardDisplay({
       </div>
 
       {/* 02. 재료 준비 */}
-      <div className="px-6 py-5 border-b border-stroke-neutral-muted">
+      <div className="p-5 border-b border-stroke-neutral-muted">
         <p className="type-caption-strong mb-2 text-fg-neutral-subtle">
           재료
         </p>
@@ -223,7 +223,7 @@ function RecipeCardDisplay({
                   className={cn(
                     row.length === 1 ? "flex" :
                       row.length === 2 ? "grid grid-cols-2 gap-2" :
-                        "grid grid-cols-3 gap-2"
+                        "grid grid-cols-3 gap-1.5"
                   )}
                 >
                   {row.map((ing, i) => (
@@ -266,14 +266,14 @@ function RecipeCardDisplay({
       </div>
 
       {/* 03. 조리 순서 */}
-      <div className="px-6 py-5 border-b border-stroke-neutral-muted">
+      <div className="p-5 border-b border-stroke-neutral-muted">
         <p className="type-caption-strong mb-2 text-fg-neutral-subtle">
           조리 방법
         </p>
         <ol className="space-y-2">
           {steps.map((step, i) => (
             <li key={i} className="flex gap-2 type-body-2">
-              <span className="shrink-0 w-5 h-5 rounded-full bg-bg-neutral-muted text-fg-neutral-subtle type-caption-strong flex items-center justify-center mt-0">
+              <span className="shrink-0 w-4 h-4 rounded-full bg-bg-neutral-muted text-fg-neutral-subtle type-caption-strong flex items-center justify-center my-0.5">
                 {i + 1}
               </span>
               <span className="text-fg-neutral">
@@ -287,14 +287,14 @@ function RecipeCardDisplay({
 
       {/* 05. 팁 (tips만) */}
       {tips.length > 0 && (
-        <div className="px-6 py-5 border-b border-stroke-neutral-muted">
+        <div className="p-5 border-b border-stroke-neutral-muted">
           <p className="type-caption-strong mb-2 text-fg-neutral-subtle">
             팁
           </p>
           <div className="space-y-1">
             {tips.map((tip, i) => (
-              <p key={i} className="type-caption text-fg-neutral">
-                · {tip}
+              <p key={i} className="type-body-2 text-fg-neutral">
+                - {tip}
               </p>
             ))}
           </div>
@@ -302,7 +302,7 @@ function RecipeCardDisplay({
       )}
 
       {notes?.length > 0 && (
-        <div className="px-6 py-5 border-b border-stroke-neutral-muted">
+        <div className="p-5 border-b border-stroke-neutral-muted">
           <p className="type-caption-strong mb-2 text-fg-neutral-subtle">참고 사항</p>
           <div className="space-y-1">
             {notes.map((note, i) => (
@@ -313,7 +313,7 @@ function RecipeCardDisplay({
       )}
 
       {/* 06. 하단 정보 */}
-      <div className="px-6 py-4 flex items-center justify-between">
+      <div className="p-5 flex items-center justify-between">
         {extraction.source ? (
           <p className="type-caption truncate pr-4 text-fg-neutral-subtle">
             출처 {extraction.source}
