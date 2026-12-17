@@ -757,7 +757,7 @@ export default function RecipeIngredientPage({ recipeId }: { recipeId: string })
         <div className="flex-1 flex flex-col px-page-x pt-0 space-y-8">
 
           {/* 불러온 레시피 */}
-          <div className="flex items-center justify-between gap-3 px-4 py-3 rounded-lg bg-bg-neutral-muted mb-12">
+          <div className="flex items-center justify-between gap-3 px-4 py-3 rounded-lg bg-bg-neutral-muted mb-8">
             <div className="min-w-0">
               <p className="type-caption text-fg-neutral-muted">레시피</p>
               <p className="type-label truncate">{state.extraction.title ?? "레시피"}</p>
@@ -775,7 +775,7 @@ export default function RecipeIngredientPage({ recipeId }: { recipeId: string })
             <h2 className="type-title-1 text-fg-neutral">
               없는 재료를 골라주세요.
             </h2>
-            <p className="mt-2 type-body-1 text-fg-neutral-muted">
+            <p className="mt-1 type-body-1 text-fg-neutral-muted">
               재료를 선택하면 대체하거나 빼도 되는지 알려드려요.
             </p>
           </div>
@@ -877,7 +877,7 @@ export default function RecipeIngredientPage({ recipeId }: { recipeId: string })
       </div>
 
       {/* Sticky CTA */}
-      <div ref={ctaAreaRef} className="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-content-max bg-bg-layer-default shadow-bottom px-page-x py-6">
+      <div ref={ctaAreaRef} className="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-content-max bg-bg-layer-default shadow-bottom px-page-x py-5">
         <div className="space-y-2">
           {ctaHint && (
             unconfirmedCount > 0 ? (
@@ -1049,25 +1049,25 @@ function InlineVerdictSection({
 
         {/* 대체 설명 */}
         {!isSubstituteUnavailable && description && (
-          <p className="mt-4 type-body-2 whitespace-pre-line">
+          <p className="mt-2 type-body-2 whitespace-pre-line">
             {toLines(description)}
           </p>
         )}
 
         {displayState === "substitute_omitted" && (
-          <p className="mt-4 type-body-2 text-fg-neutral whitespace-pre-line">
+          <p className="mt-2 type-body-2 text-fg-neutral whitespace-pre-line">
             {toLines(ing.substitute_info?.omit_note ?? "대체 재료 없이 생략해도 만들 수 있어요.")}
           </p>
         )}
 
         {displayState === "substitute_required" && (
-          <p className="mt-4 type-body-2 text-fg-neutral whitespace-pre-line">
+          <p className="mt-2 type-body-2 text-fg-neutral whitespace-pre-line">
             {toLines(ing.importance_reason ?? "대체 재료 없이 생략하면 요리의 완성도가 크게 떨어져요.")}
           </p>
         )}
 
         {displayState === "substitute_uncertain" && (
-          <p className="mt-4 type-body-2 text-fg-neutral-muted whitespace-pre-line">
+          <p className="mt-2 type-body-2 text-fg-neutral-muted whitespace-pre-line">
             생략 가능 여부를 판단할 수 없어 원래 재료가 필요해요.
           </p>
         )}
