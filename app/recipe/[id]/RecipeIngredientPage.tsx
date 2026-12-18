@@ -964,7 +964,7 @@ export default function RecipeIngredientPage({ recipeId }: { recipeId: string })
       {/* Sticky CTA */}
       <div
         ref={ctaAreaRef}
-        className={cn("fixed bottom-0 left-1/2 -translate-x-1/2 w-full sm:max-w-content-max zoom-desktop bg-bg-layer-default shadow-bottom px-page-x pb-[calc(1.25rem+env(safe-area-inset-bottom))]", ctaHint ? "pt-3" : "pt-5")}
+        className={cn("fixed bottom-0 left-1/2 -translate-x-1/2 w-full sm:max-w-content-max bg-bg-layer-default shadow-bottom px-page-x pb-[calc(1.25rem+env(safe-area-inset-bottom))]", ctaHint ? "pt-3" : "pt-5")}
       >
         <div>
           {ctaHint && (

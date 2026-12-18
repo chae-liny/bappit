@@ -62,7 +62,7 @@ export default function TextInputPage() {
       </div>
 
       {/* Sticky CTA */}
-      <div className="fixed bottom-0 left-1/2 -translate-x-1/2 w-full sm:max-w-content-max zoom-desktop bg-bg-layer-default/95 backdrop-blur-sm shadow-bottom p-6 pb-[calc(1.5rem+env(safe-area-inset-bottom))]">
+      <div className="fixed bottom-0 left-1/2 -translate-x-1/2 w-full sm:max-w-content-max bg-bg-layer-default/95 backdrop-blur-sm shadow-bottom p-6 pb-[calc(1.5rem+env(safe-area-inset-bottom))]">
         <div>
           <Button
             variant="brand"
