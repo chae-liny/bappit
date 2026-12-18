@@ -13,14 +13,14 @@ const meta: Meta<typeof Button> = {
     },
     size: {
       control: "select",
-      options: ["default", "xs", "sm", "lg", "icon", "icon-xs", "icon-sm", "icon-lg"],
+      options: ["md", "xs", "sm", "lg", "icon", "icon-xs", "icon-sm", "icon-lg"],
     },
     disabled: { control: "boolean" },
   },
   args: {
     children: "버튼",
     variant: "default",
-    size: "default",
+    size: "md",
     disabled: false,
   },
 };
@@ -60,6 +60,11 @@ export const SizeXS: Story = {
 export const SizeSM: Story = {
   name: "Size / SM",
   args: { size: "sm", children: "Small" },
+};
+
+export const SizeMD: Story = {
+  name: "Size / MD",
+  args: { size: "md", children: "Medium" },
 };
 
 export const SizeLG: Story = {
@@ -115,21 +120,24 @@ export const AllSizes: Story = {
   render: () => (
     <div className="flex flex-col gap-6 p-4">
       <div className="flex items-end gap-3">
-        {(["xs", "sm", "default", "lg"] as const).map((size) => (
+        {(["xs", "sm", "md", "lg"] as const).map((size) => (
           <div key={size} className="flex flex-col items-center gap-1">
             <Button variant="brand" size={size}>
-              {size === "default" ? "default" : size}
+              {size}
             </Button>
             <span className="text-xs text-fg-neutral-subtle">
-              {size === "xs" ? "28px" : size === "sm" ? "40px" : size === "default" ? "44px" : "56px"}
+              {size === "xs" ? "28px" : size === "sm" ? "32px" : size === "md" ? "40px" : "48px"}
+            </span>
+            <span className="text-xs text-fg-neutral-subtle">
+              {size === "xs" ? "rounded-sm" : size === "sm" ? "rounded-sm" : size === "md" ? "rounded-md" : "rounded-lg"}
             </span>
           </div>
         ))}
       </div>
       <div className="flex items-end gap-3">
-        {(["xs", "sm", "default", "lg"] as const).map((size) => (
+        {(["xs", "sm", "md", "lg"] as const).map((size) => (
           <Button key={size} variant="secondary" size={size}>
-            {size === "default" ? "default" : size}
+            {size}
           </Button>
         ))}
       </div>

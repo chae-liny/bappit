@@ -103,8 +103,8 @@ export function RecipeFeedback({
   }
 
   return (
-    <section ref={sectionRef} className="mt-6 bg-bg-layer-default p-6" aria-label="레시피 피드백">
-      <p className="type-label text-fg-neutral mb-4">이 레시피가 도움이 됐나요?</p>
+    <section ref={sectionRef} className="mt-6 bg-bg-layer-default p-0" aria-label="레시피 피드백">
+      <p className="type-label text-fg-neutral mb-3">이 레시피가 도움이 됐나요?</p>
       <div className="flex gap-2">
         {([
           { value: "positive", label: "도움 됐어요", Icon: ThumbsUp },
@@ -114,6 +114,7 @@ export function RecipeFeedback({
             key={value}
             type="button"
             variant="secondary"
+            size="md"
             aria-pressed={rating === value}
             disabled={submitted}
             onClick={() => {
@@ -130,7 +131,7 @@ export function RecipeFeedback({
               setSubmitted(false);
             }}
             className={cn(
-              "min-w-0 flex-1 h-11 border-0 focus-visible:border-0 gap-2",
+              "min-w-0 flex-1 border-0 focus-visible:border-0 gap-2",
               rating === value
                 ? "bg-bg-layer-default text-fg-neutral hover:bg-bg-layer-default active:bg-bg-layer-default shadow-[inset_0_0_0_2px_var(--stroke-brand-solid)]"
                 : "bg-bg-neutral-muted text-fg-neutral-muted"

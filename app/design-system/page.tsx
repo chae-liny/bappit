@@ -86,7 +86,7 @@ export default function DesignSystemPage() {
           <Row label="Sizes">
             <Button variant="default" size="xs">XSmall</Button>
             <Button variant="default" size="sm">Small</Button>
-            <Button variant="default" size="default">Default</Button>
+            <Button variant="default" size="md">Default</Button>
             <Button variant="default" size="lg">Large</Button>
           </Row>
 
@@ -102,7 +102,7 @@ export default function DesignSystemPage() {
               <Download />
               이미지 저장하기
             </Button>
-            <Button variant="secondary" size="default">
+            <Button variant="secondary" size="md">
               <Settings2 />
               내 재료에 맞게 바꾸기
             </Button>
@@ -444,6 +444,8 @@ export default function DesignSystemPage() {
               { label: "type-label — 600/14px 버튼·레이블", cls: "type-label", sample: "없어요 · 못 먹어요" },
               { label: "type-caption — 400/12px 보조 설명", cls: "type-caption text-fg-neutral-muted", sample: "출처: 밥핏 레시피 데이터베이스" },
               { label: "type-caption-strong — 600/12px 강조 캡션", cls: "type-caption-strong", sample: "JPEG · PNG · WebP · 최대 5MB" },
+              { label: "type-recipe-ingredient — 600/13px 레시피 카드 재료명", cls: "type-recipe-ingredient", sample: "양파 · 마늘 · 올리브오일" },
+              { label: "type-recipe-body — 400/13px 레시피 카드 조리 본문", cls: "type-recipe-body", sample: "재료를 손질하고 적당한 크기로 자릅니다." },
               { label: "Label Caps — xs/bold/widest/uppercase 섹션 레이블", cls: "text-xs font-bold tracking-widest uppercase text-fg-neutral-muted", sample: "재료" },
             ].map(({ label, cls, sample }) => (
               <div key={label}>

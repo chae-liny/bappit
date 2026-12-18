@@ -74,15 +74,15 @@ export default function UploadPage() {
 
 
         {/* Before / After */}
-        <div className="mb-3 flex items-start gap-0.5">
+        <div className="mb-3 flex items-start gap-0">
           <div className="flex-1 min-w-0">
             <p className="type-caption text-fg-neutral-subtle text-center mb-1">캡처한 레시피</p>
             <div className="relative h-36 rounded-lg overflow-hidden bg-bg-neutral-muted">
-              <Image src="/image/before.jpg" alt="Before 레시피" fill className="object-contain" />
+              <Image src="/image/before.png" alt="Before 레시피" fill className="object-contain" />
             </div>
           </div>
           <div className="shrink-0 flex flex-col">
-            <div aria-hidden className="h-[1.125rem] mb-1.5" />
+            <div aria-hidden className="h-[1.125rem] mb-1" />
             <div className="h-36 flex items-center">
               <ChevronRight className="w-3 h-3 text-fg-neutral-subtle" />
             </div>
@@ -90,7 +90,7 @@ export default function UploadPage() {
           <div className="flex-1 min-w-0">
             <p className="type-caption text-fg-neutral-subtle text-center mb-1">내 재료로 정리</p>
             <div className="relative h-36 rounded-lg overflow-hidden bg-bg-neutral-muted">
-              <Image src="/image/after.jpg" alt="After 레시피" fill className="object-contain" />
+              <Image src="/image/after.png" alt="After 레시피" fill className="object-contain" />
             </div>
           </div>
         </div>
@@ -111,7 +111,7 @@ export default function UploadPage() {
             "bg-bg-brand-weak/50 border-stroke-brand-solid/40 hover:bg-bg-brand-weak hover:border-fg-neutral/25 active:bg-bg-brand-weak"
           )}
         >
-          <div className="w-11 h-11 rounded-lg bg-bg-brand-solid flex items-center justify-center">
+          <div className="w-11 h-11 rounded-md bg-bg-brand-solid flex items-center justify-center">
             <Plus className="w-6 h-6 text-fg-on-brand-solid" />
           </div>
           <div className="text-center">
@@ -133,7 +133,7 @@ export default function UploadPage() {
         {/* Text input – secondary CTA */}
         <button
           onClick={() => router.push("/text-input")}
-          className="mt-4 w-full flex items-center justify-center gap-1.5 py-2 type-label text-fg-neutral-muted hover:text-fg-neutral transition-colors"
+          className="mt-2 w-full flex items-center justify-center gap-1.5 py-2 type-label text-fg-neutral-muted hover:text-fg-neutral transition-colors"
         >
           <FileText className="w-4 h-4" />
           텍스트로 입력하기

@@ -320,6 +320,8 @@ Semantic Token은 29개에서 26개로 줄었다. 앱과 Storybook은 각 Role �
 | Label | `type-label` | 600 / 14px | 버튼 텍스트, 인라인 레이블 |
 | Caption | `type-caption` | 400 / 12px | 출처, 메타 정보, 보조 설명 |
 | Caption Strong | `type-caption-strong` | 600 / 12px | 강조 캡션, 파일 형식 안내 |
+| Recipe Ingredient | `type-recipe-ingredient` | 600 / 13px | 레시피 카드 일반 재료명 |
+| Recipe Body | `type-recipe-body` | 400 / 13px | 레시피 카드 조리 방법 본문 |
 | Label Caps | (유틸리티 없음) `text-xs font-bold tracking-widest uppercase` | 700 / 12px | 섹션 레이블("재료", "조리 순서") |
 
 한글 fallback 순서: Pretendard Variable → -apple-system → Apple SD Gothic Neo → Noto Sans KR → Malgun Gothic → sans-serif.

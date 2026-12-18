@@ -68,6 +68,9 @@ export interface IngredientChange {
   judgement: VerdictJudgement;
   replacements: Replacement[];
   reason: string;
+  difference?: string | null;  // 대체 시 맛·식감 차이 (substitute)
+  cookingTip?: string | null;  // 대체·조리법 변경 방법 (substitute, method_change)
+  /** @deprecated use difference */
   taste_note?: string | null;
   tool?: { name: string } | null;
 }

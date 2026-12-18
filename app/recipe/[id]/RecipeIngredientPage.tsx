@@ -284,9 +284,11 @@ export default function RecipeIngredientPage({ recipeId }: { recipeId: string })
   const [replacementStatus, setReplacementStatus] = useState<Record<string, ReplacementStatus>>({});
   const [isPersonalizing, setIsPersonalizing] = useState(false);
   const [bottomCtaHeight, setBottomCtaHeight] = useState(160);
+  const [highlightedId, setHighlightedId] = useState<string | null>(null);
   const headerRef = useRef<HTMLDivElement>(null);
   const ctaAreaRef = useRef<HTMLDivElement>(null);
   const pendingAutoScrollId = useRef<string | null>(null);
+  const highlightTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // ── Load ──
 
@@ -419,6 +421,43 @@ export default function RecipeIngredientPage({ recipeId }: { recipeId: string })
     };
   }, [excluded]);
 
+  useEffect(() => {
+    return () => {
+      if (highlightTimeoutRef.current) clearTimeout(highlightTimeoutRef.current);
+    };
+  }, []);
+
+  // ── 첫 번째 미선택 대체 재료로 스크롤 + 하이라이트 ──
+
+  function scrollToFirstUnconfirmed() {
+    const firstUnconfirmed = ingredients
+      .filter((i) => excluded.includes(i.id))
+      .find((i) => getDisplayState(i, excluded, ingredients, replacementStatus) === "substitute_unconfirmed");
+    if (!firstUnconfirmed) return;
+
+    const questionEl = document.getElementById(`unconfirmed-${firstUnconfirmed.id}`);
+    if (!questionEl) return;
+
+    const rect = questionEl.getBoundingClientRect();
+    const headerBottom = headerRef.current?.getBoundingClientRect().bottom ?? 0;
+    const ctaTop = ctaAreaRef.current?.getBoundingClientRect().top ?? window.innerHeight;
+    const safeTop = headerBottom + 24;
+    const safeBottom = ctaTop - 24;
+
+    const isFullyVisible = rect.top >= safeTop && rect.bottom <= safeBottom;
+
+    if (!isFullyVisible) {
+      const safeHeight = safeBottom - safeTop;
+      const desiredTop = safeTop + (safeHeight - rect.height) / 2;
+      const scrollTarget = window.scrollY + (rect.top - desiredTop);
+      window.scrollTo({ top: Math.max(0, scrollTarget), behavior: "smooth" });
+    }
+
+    if (highlightTimeoutRef.current) clearTimeout(highlightTimeoutRef.current);
+    setHighlightedId(firstUnconfirmed.id);
+    highlightTimeoutRef.current = setTimeout(() => setHighlightedId(null), 1500);
+  }
+
   // ── 토글 ──
 
   function toggleExcluded(id: string) {
@@ -476,6 +515,10 @@ export default function RecipeIngredientPage({ recipeId }: { recipeId: string })
   }
 
   function setReplStatus(ingId: string, s: ReplacementStatus) {
+    if (highlightedId === ingId) {
+      setHighlightedId(null);
+      if (highlightTimeoutRef.current) clearTimeout(highlightTimeoutRef.current);
+    }
     setReplacementStatus((prev) => ({ ...prev, [ingId]: s }));
     const ing = ingredients.find((i) => i.id === ingId);
     trackEvent("Replacement Status Set", {
@@ -512,7 +555,7 @@ export default function RecipeIngredientPage({ recipeId }: { recipeId: string })
     } else if (ctaResolution === "unconfirmed") {
       showPersonalized = true;
       personalizedDisabled = true;
-      ctaHint = unconfirmedCount > 0 ? `대체 재료가 있는지 ${unconfirmedCount}개만 더 알려주세요.` : null;
+      ctaHint = unconfirmedCount > 0 ? `대체 재료 유무를 ${unconfirmedCount}개 확인해 주세요.` : null;
     } else if (ctaResolution === "ready") {
       showPersonalized = true;
       const substituteItems: { ingName: string; repNames: string[] }[] = [];
@@ -760,7 +803,7 @@ export default function RecipeIngredientPage({ recipeId }: { recipeId: string })
         <div className="flex-1 flex flex-col px-page-x pt-0 space-y-8">
 
           {/* 불러온 레시피 */}
-          <div className="flex items-center justify-between gap-3 px-4 py-3 rounded-lg bg-bg-neutral-muted mb-8">
+          <div className="flex items-center justify-between gap-3 px-4 py-3 rounded-lg bg-bg-neutral-muted mb-6">
             <div className="min-w-0">
               <p className="type-caption text-fg-neutral-muted">레시피</p>
               <p className="type-label truncate">{state.extraction.title ?? "레시피"}</p>
@@ -778,14 +821,14 @@ export default function RecipeIngredientPage({ recipeId }: { recipeId: string })
             <h2 className="type-heading-1 text-fg-neutral">
               없는 재료를 골라주세요.
             </h2>
-            <p className="mt-1 type-body-2 text-fg-neutral-muted">
+            <p className="mt-0.5 type-body-2 text-fg-neutral-muted">
               재료를 선택하면 대체하거나 빼도 되는지 알려드려요.
             </p>
           </div>
 
           {/* 재료 태그 그리드 */}
           <div className="!mt-0 flex flex-col gap-5">
-            <div className="flex flex-wrap gap-1.5">
+            <div className="flex flex-wrap gap-2">
               {ingredients.map((ing) => (
                 <IngredientChip
                   key={ing.id}
@@ -864,6 +907,7 @@ export default function RecipeIngredientPage({ recipeId }: { recipeId: string })
                               conflictCausers={getConflictCausers(ing, excluded, ingredients)}
                               replStatus={replacementStatus}
                               setReplStatus={setReplStatus}
+                              highlightedId={highlightedId}
                             />
                           </div>
                         )}
@@ -881,33 +925,11 @@ export default function RecipeIngredientPage({ recipeId }: { recipeId: string })
       {/* Sticky CTA */}
       <div
         ref={ctaAreaRef}
-        className={cn(
-          "fixed bottom-0 left-1/2 -translate-x-1/2 w-full sm:max-w-content-max bg-bg-layer-default shadow-bottom px-page-x pb-[calc(1.25rem+env(safe-area-inset-bottom))]",
-          ctaHint ? "pt-2" : "pt-5",
-        )}
+        className={cn("fixed bottom-0 left-1/2 -translate-x-1/2 w-full sm:max-w-content-max bg-bg-layer-default shadow-bottom px-page-x pb-[calc(1.25rem+env(safe-area-inset-bottom))]", ctaHint ? "pt-3" : "pt-5")}
       >
-        <div className="space-y-2">
+        <div>
           {ctaHint && (
-            unconfirmedCount > 0 ? (
-              <button
-                className="w-full type-caption text-fg-neutral-muted text-center whitespace-pre-line hover:text-fg-neutral transition-colors"
-                onClick={() => {
-                  const firstId = ingredients
-                    .filter((i) => excluded.includes(i.id))
-                    .find((i) => getDisplayState(i, excluded, ingredients, replacementStatus) === "substitute_unconfirmed")
-                    ?.id;
-                  if (!firstId) return;
-                  const el = document.getElementById(`detail-${firstId}`);
-                  if (!el) return;
-                  const top = el.getBoundingClientRect().top + window.scrollY - 81;
-                  window.scrollTo({ top, behavior: "smooth" });
-                }}
-              >
-                {ctaHint}
-              </button>
-            ) : (
-              <p className="type-caption text-fg-neutral-muted text-center whitespace-pre-line">{ctaHint}</p>
-            )
+            <p className="mb-2 type-caption text-fg-neutral-muted text-center whitespace-pre-line">{ctaHint}</p>
           )}
           <RecipeIngredientCtaButtons
             showPersonalized={showPersonalized}
@@ -915,6 +937,7 @@ export default function RecipeIngredientPage({ recipeId }: { recipeId: string })
             isPersonalizing={isPersonalizing}
             onPersonalize={goPersonalized}
             onUseOriginal={goBasicRecipe}
+            onDisabledPersonalizeClick={scrollToFirstUnconfirmed}
           />
         </div>
       </div>
@@ -931,6 +954,7 @@ function InlineVerdictSection({
   conflictCausers,
   replStatus,
   setReplStatus,
+  highlightedId,
 }: {
   ing: Ingredient;
   displayState: IngredientDisplayState;
@@ -938,6 +962,7 @@ function InlineVerdictSection({
   conflictCausers: string[];
   replStatus: Record<string, ReplacementStatus>;
   setReplStatus: (ingId: string, s: ReplacementStatus) => void;
+  highlightedId: string | null;
 }) {
   const conflictReason = buildConflictReason(conflictCausers, displayState);
 
@@ -1079,11 +1104,12 @@ function InlineVerdictSection({
         )}
 
         {/* 보유 여부 질문 + 있어요/없어요 선택 버튼 */}
-        <p className="mt-4 type-caption-strong text-fg-neutral-subtle">{questionText}</p>
+        <p id={`unconfirmed-${ing.id}`} className="mt-4 type-caption-strong text-fg-neutral-subtle">{questionText}</p>
         <SelectionButtonGroup
           className="mt-2"
           value={status === "have" ? "have" : status === "dont_have" ? "dont_have" : null}
           onChange={(v) => setReplStatus(ing.id, v ?? "unconfirmed")}
+          isHighlighted={highlightedId === ing.id}
         />
       </div>
     );

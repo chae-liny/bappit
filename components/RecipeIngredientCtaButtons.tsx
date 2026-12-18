@@ -1,4 +1,5 @@
 import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 
 type RecipeIngredientCtaButtonsProps = {
   showPersonalized: boolean;
@@ -6,6 +7,7 @@ type RecipeIngredientCtaButtonsProps = {
   isPersonalizing?: boolean;
   onPersonalize: () => void;
   onUseOriginal: () => void;
+  onDisabledPersonalizeClick?: () => void;
 };
 
 export function RecipeIngredientCtaButtons({
@@ -14,6 +16,7 @@ export function RecipeIngredientCtaButtons({
   isPersonalizing = false,
   onPersonalize,
   onUseOriginal,
+  onDisabledPersonalizeClick,
 }: RecipeIngredientCtaButtonsProps) {
   return (
     <div className="space-y-2">
@@ -21,11 +24,17 @@ export function RecipeIngredientCtaButtons({
         <Button
           variant="brand"
           size="lg"
-          className="w-full font-semibold"
-          disabled={personalizedDisabled}
-          loading={isPersonalizing}
+          className={cn("w-full font-semibold", personalizedDisabled && "opacity-50")}
+          aria-disabled={personalizedDisabled}
+          loading={!personalizedDisabled && isPersonalizing}
           loadingText="정리 중…"
-          onClick={onPersonalize}
+          onClick={() => {
+            if (personalizedDisabled) {
+              onDisabledPersonalizeClick?.();
+            } else {
+              onPersonalize();
+            }
+          }}
         >
           내 재료에 맞춰 정리하기
         </Button>

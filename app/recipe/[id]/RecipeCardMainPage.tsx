@@ -184,7 +184,7 @@ function RecipeCardDisplay({
       }}
     >
       {/* 01. 요리 소개 */}
-      <div className="p-5 border-b border-stroke-neutral-muted">
+      <div className="p-4 border-b border-stroke-neutral-muted">
         <div className="flex items-center gap-4">
           <span className="text-4xl leading-none shrink-0">{dishEmoji}</span>
           <div className="min-w-0">
@@ -210,7 +210,7 @@ function RecipeCardDisplay({
       </div>
 
       {/* 02. 재료 준비 */}
-      <div className="p-5 border-b border-stroke-neutral-muted">
+      <div className="p-4 border-b border-stroke-neutral-muted">
         <p className="type-caption-strong mb-2 text-fg-neutral-subtle">
           재료
         </p>
@@ -233,14 +233,14 @@ function RecipeCardDisplay({
               ))}
             </div>
             {otherIngredients.length > 0 && (
-              <div className="grid grid-cols-2 px-2 gap-x-6 gap-y-1.5">
+              <div className="grid grid-cols-2 px-2 gap-x-6 gap-y-1">
                 {otherIngredients.map((ing, i) => (
                   <div key={i} className="flex items-center justify-between gap-2 min-w-0">
                     <div className="flex items-center gap-1.5 min-w-0">
                       {ing.emoji && <span className="text-sm shrink-0">{ing.emoji}</span>}
-                      <span className="type-label text-fg-neutral">{ing.name}</span>
+                      <span className="type-recipe-ingredient text-fg-neutral">{ing.name}</span>
                     </div>
-                    <span className="type-label font-normal shrink-0 tabular-nums text-fg-neutral-subtle">
+                    <span className="type-caption shrink-0 tabular-nums text-fg-neutral-subtle">
                       {formatIngredientAmount(ing.amount, ing.suggested_amount)}
                     </span>
                   </div>
@@ -256,7 +256,7 @@ function RecipeCardDisplay({
                   {ing.emoji && <span className="text-sm shrink-0">{ing.emoji}</span>}
                   <span className="type-label text-fg-neutral">{ing.name}</span>
                 </div>
-                <span className="type-label font-normal shrink-0 tabular-nums text-fg-neutral-muted">
+                <span className="type-caption shrink-0 tabular-nums text-fg-neutral-muted">
                   {formatIngredientAmount(ing.amount, ing.suggested_amount)}
                 </span>
               </div>
@@ -266,13 +266,13 @@ function RecipeCardDisplay({
       </div>
 
       {/* 03. 조리 순서 */}
-      <div className="p-5 border-b border-stroke-neutral-muted">
+      <div className="p-4 border-b border-stroke-neutral-muted">
         <p className="type-caption-strong mb-2 text-fg-neutral-subtle">
           조리 방법
         </p>
         <ol className="space-y-1.5">
           {steps.map((step, i) => (
-            <li key={i} className="flex gap-2 type-body-2">
+            <li key={i} className="flex gap-1.5 type-recipe-body">
               <span className="shrink-0 w-4 h-4 rounded-full bg-bg-neutral-muted text-fg-neutral-subtle type-caption-strong flex items-center justify-center my-0.5">
                 {i + 1}
               </span>
@@ -287,13 +287,13 @@ function RecipeCardDisplay({
 
       {/* 05. 팁 (tips만) */}
       {tips.length > 0 && (
-        <div className="p-5 border-b border-stroke-neutral-muted">
+        <div className="px-4 pt-4 pb-0">
           <p className="type-caption-strong mb-2 text-fg-neutral-subtle">
             팁
           </p>
-          <div className="space-y-1.5">
+          <div className="space-y-1">
             {tips.map((tip, i) => (
-              <p key={i} className="type-body-2 text-fg-neutral">
+              <p key={i} className="type-caption text-fg-neutral">
                 - {tip}
               </p>
             ))}
@@ -302,7 +302,7 @@ function RecipeCardDisplay({
       )}
 
       {notes?.length > 0 && (
-        <div className="p-5 border-b border-stroke-neutral-muted">
+        <div className="px-4 pt-4 pb-0">
           <p className="type-caption-strong mb-2 text-fg-neutral-subtle">참고 사항</p>
           <div className="space-y-1">
             {notes.map((note, i) => (
@@ -313,7 +313,7 @@ function RecipeCardDisplay({
       )}
 
       {/* 06. 하단 정보 */}
-      <div className="p-5 flex items-center justify-between">
+      <div className="p-4 flex items-center justify-between">
         {extraction.source ? (
           <p className="type-caption truncate pr-4 text-fg-neutral-subtle">
             출처 {extraction.source}
@@ -322,7 +322,7 @@ function RecipeCardDisplay({
           <span />
         )}
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/bappit.svg" alt="bappit" width={58} height={14} className="shrink-0" />
+        <img src="/bappit.svg" alt="bappit" width={50} height={12} className="shrink-0" />
       </div>
     </div>
   );
@@ -410,6 +410,9 @@ export default function RecipeCardMainPage({ recipeId }: { recipeId: string }) {
 
       // truncate → 줄바꿈 허용 (computed style 반영됨)
       el.classList.add("exporting");
+      // foreignObject 렌더링 시 너비가 달라져 텍스트 줄바꿈이 변하는 문제 방지
+      // 화면과 동일한 너비를 명시적으로 고정해 조리 단계 간격을 일관되게 유지
+      el.style.width = `${cssWidth}px`;
       let fullDataUrl: string;
       try {
         fullDataUrl = await toPng(el, {
@@ -418,6 +421,7 @@ export default function RecipeCardMainPage({ recipeId }: { recipeId: string }) {
           cacheBust: true,
         });
       } finally {
+        el.style.width = "";
         el.classList.remove("exporting");
       }
 
@@ -429,10 +433,12 @@ export default function RecipeCardMainPage({ recipeId }: { recipeId: string }) {
       // 제목이 가려지는 문제를 방지하기 위해 상단에 여백 추가
       const TOP_PADDING = 200;
 
-      // 콘텐츠 전체 높이 + 상단 여백을 그대로 단일 이미지로 저장 (페이지 분할 없음)
+      // 아이폰 세로 화면 비율(9:19.5)에 맞춘 최소 높이 설정
+      // 콘텐츠가 짧으면 흰 배경으로 채우고, 길면 그대로 확장 (단일 이미지 유지)
+      const MIN_H = Math.round(TARGET_W * 19.5 / 9); // 2340px
       const canvas = document.createElement("canvas");
       canvas.width = TARGET_W;
-      canvas.height = img.height + TOP_PADDING;
+      canvas.height = Math.max(img.height + TOP_PADDING, MIN_H);
       const ctx = canvas.getContext("2d")!;
       ctx.fillStyle = "#FFFFFF";
       ctx.fillRect(0, 0, canvas.width, canvas.height);
@@ -584,34 +590,34 @@ export default function RecipeCardMainPage({ recipeId }: { recipeId: string }) {
             className="w-full"
             onClick={handleExport}
             loading={isExporting}
-            loadingText={<span className="type-heading-3">이미지 저장 중…</span>}
+            loadingText="이미지 저장 중…"
           >
             <Download className="w-4 h-4" />
-            <span className="type-heading-3">이미지 저장하기</span>
+            이미지 저장하기
           </Button>
 
           <div className="flex gap-2">
             <Button
               variant="secondary"
-              size="default"
-              className="flex-1 justify-center h-12"
+              size="lg"
+              className="flex-1 justify-center"
               onClick={() => {
                 trackEvent("Recipe Edit Clicked", { recipe_type: mode, recipe_id: recipeId });
                 router.back();
               }}
             >
-              <span className="type-label">재료 선택 바꾸기</span>
+              재료 선택 바꾸기
             </Button>
             <Button
               variant="secondary"
-              size="default"
-              className="flex-1 justify-center h-12"
+              size="lg"
+              className="flex-1 justify-center"
               onClick={() => {
                 trackEvent("Recipe Restarted", { recipe_type: mode, exported: hasExported, recipe_id: recipeId });
                 router.replace("/");
               }}
             >
-              <span className="type-label">다른 레시피 올리기</span>
+              다른 레시피 올리기
             </Button>
           </div>
         </div>

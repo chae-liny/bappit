@@ -172,6 +172,60 @@ export function validateVerdict(raw: unknown): ValidationResult {
 
 // New delta schema: AI returns only changes + affected_steps + merged_base_ids.
 // Server derives final_ingredients and final_steps deterministically.
+function normalizeIngName(name: string): string {
+  return name.trim().replace(/\s+/g, "").toLowerCase();
+}
+
+function isSameIngredientName(a: string, b: string): boolean {
+  const na = normalizeIngName(a);
+  const nb = normalizeIngName(b);
+  return na === nb || na.includes(nb) || nb.includes(na);
+}
+
+export interface SemanticError {
+  type: "unknown_ingredient" | "circular_substitute";
+  field: string;
+  message: string;
+}
+
+export function validateVerdictChangesSemantics(
+  changes: Array<{
+    ingredient_id: string;
+    judgement: string;
+    replacements: Array<{ name: string; amount?: string | null }>;
+  }>,
+  excludedIngredients: Array<{ id: string; name: string }>,
+): SemanticError[] {
+  const errors: SemanticError[] = [];
+  const excludedIds = new Set(excludedIngredients.map((i) => i.id));
+
+  for (const change of changes) {
+    if (!excludedIds.has(change.ingredient_id)) {
+      errors.push({
+        type: "unknown_ingredient",
+        field: `changes.${change.ingredient_id}.ingredient_id`,
+        message: `${change.ingredient_id}는 없는 재료 목록에 없어요`,
+      });
+      continue;
+    }
+
+    const otherExcluded = excludedIngredients.filter((i) => i.id !== change.ingredient_id);
+    for (const rep of change.replacements) {
+      for (const other of otherExcluded) {
+        if (isSameIngredientName(rep.name, other.name)) {
+          errors.push({
+            type: "circular_substitute",
+            field: `changes.${change.ingredient_id}.replacements`,
+            message: `${rep.name}은(는) 없는 재료(${other.name})와 같아요`,
+          });
+        }
+      }
+    }
+  }
+
+  return errors;
+}
+
 export function validateVerdictDelta(raw: unknown): ValidationResult {
   const errors: ValidationError[] = [];
 

@@ -3,7 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getIngredientEmoji } from "@/lib/emoji-map";
 import { Ingredient, FinalIngredient, ReplacementStatus } from "@/lib/types";
 import { AI_MODEL, GEMINI_BASE_URL, GENERATION_CONFIG } from "@/lib/ai-config";
-import { validateVerdictDelta } from "@/lib/extract-validator";
+import { validateVerdictDelta, validateVerdictChangesSemantics } from "@/lib/extract-validator";
 import { isReplacementAvailable, resolveSubstituteStatus } from "@/lib/ingredient-resolution";
 
 export const maxDuration = 60;
@@ -21,7 +21,8 @@ const SYSTEM_PROMPT = `당신은 한국어 레시피 맞춤화 전문가입니�
       "judgement": "essential" | "substitute" | "optional" | "uncertain" | "method_change",
       "replacements": [{"name": string, "amount": string | null}],
       "reason": string,
-      "taste_note": string | null,
+      "difference": string | null,
+      "cookingTip": string | null,
       "tool": {"name": string} | null
     }
   ],
@@ -44,6 +45,14 @@ const SYSTEM_PROMPT = `당신은 한국어 레시피 맞춤화 전문가입니�
 - "확정된 처리 방법"이 명시된 없는 재료는 반드시 그 방법을 따른다. 임의로 다른 재료를 추가하거나 추천하지 않는다.
 - changes에는 없는 재료 목록에 있는 재료만 포함한다.
 - 없는 재료를 다른 없는 재료의 대체재로 추천하지 않는다.
+
+reason·difference·cookingTip 작성 규칙:
+- reason: 판정 이유 10~40자, 해요체 종결 (~해요, ~이에요). 역할 설명이 아닌 판정 근거 중심
+- difference (substitute만): 대체 시 맛·식감·색상의 유의미한 변화. 60자 이하, 해요체. 변화가 없거나 미미하면 null
+- cookingTip (substitute·method_change만): 대체재 사용 방법 또는 조리법 변경 방법. 60자 이하, 해요체. 없으면 null
+- optional·uncertain·essential 판정일 때 difference와 cookingTip은 반드시 null
+- 재료명·수량을 불필요하게 반복하지 않음. "더욱 풍부한" 등 추상적 수식어 금지
+- "~해요"로 종결. "~주세요", "~합니다", "~하세요" 금지
 
 판정 기준 (확정 처리 방법이 없는 재료에만 적용):
 - "essential": 이 재료 없이는 완성 불가 → replacements 빈 배열
@@ -310,9 +319,48 @@ ${sourceTips.length > 0 ? sourceTips.map((t, i) => `${i + 1}. ${t}`).join("\n") 
       judgement: string;
       replacements: { name: string; amount: string | null }[];
       reason: string;
-      taste_note: string | null;
+      difference: string | null;
+      cookingTip: string | null;
+      taste_note?: string | null;
       tool: { name: string } | null;
     }[]) ?? [];
+
+    // 의미 검증: 없는 재료 목록 외 재료 포함 여부, 순환 대체 여부
+    const semanticErrors = validateVerdictChangesSemantics(changes, excludedIngredients);
+    if (semanticErrors.length > 0) {
+      const circularErrors = semanticErrors.filter((e) => e.type === "circular_substitute");
+      const unknownErrors = semanticErrors.filter((e) => e.type === "unknown_ingredient");
+      console.warn("Verdict semantic errors:", semanticErrors.map((e) => `${e.field}: ${e.message}`).join(", "));
+      if (unknownErrors.length > 0) {
+        // 없는 재료 목록 외 재료: 해당 change를 제거
+        const unknownIds = new Set(unknownErrors.map((e) => e.field.split(".")[1]));
+        for (let i = changes.length - 1; i >= 0; i--) {
+          if (unknownIds.has(changes[i].ingredient_id)) changes.splice(i, 1);
+        }
+      }
+      if (circularErrors.length > 0) {
+        // 순환 대체: 문제된 대체재를 replacements에서 제거
+        const circularFields = new Set(circularErrors.map((e) => e.field.split(".")[1]));
+        const excludedNamesForId = new Map(excludedIngredients.map((i) => [i.id, i.name]));
+        for (const change of changes) {
+          if (!circularFields.has(change.ingredient_id)) continue;
+          const otherNames = excludedIngredients
+            .filter((i) => i.id !== change.ingredient_id)
+            .map((i) => i.name);
+          change.replacements = change.replacements.filter((rep) =>
+            !otherNames.some((name) => {
+              const na = rep.name.trim().replace(/\s+/g, "").toLowerCase();
+              const nb = name.trim().replace(/\s+/g, "").toLowerCase();
+              return na === nb || na.includes(nb) || nb.includes(na);
+            })
+          );
+          if (change.replacements.length === 0 && change.judgement === "substitute") {
+            change.judgement = "uncertain";
+          }
+        }
+        void excludedNamesForId;
+      }
+    }
 
     const affectedSteps = delta.affected_steps as StepPatch[];
     const proposedMerges = (delta.merged_base_ids as { base_ingredient_id: string; new_amount: string | null; absorbed_substitute_name: string }[]) ?? [];
@@ -420,7 +468,8 @@ affected_steps에는 아래 요청 인덱스의 수정만 반환하세요. 변�
         judgement,
         replacements,
         reason: aiChange?.reason ?? "",
-        taste_note: aiChange?.taste_note ?? null,
+        difference: aiChange?.difference ?? null,
+        cookingTip: aiChange?.cookingTip ?? null,
         tool: aiChange?.tool ?? null,
       };
     });

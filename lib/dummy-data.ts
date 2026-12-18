@@ -165,6 +165,9 @@ type ChangeSpec = {
   judgement: VerdictResult["changes"][number]["judgement"];
   replacements: { name: string; amount: string | null; emoji?: string | null }[];
   reason: string;
+  difference?: string | null;
+  cookingTip?: string | null;
+  /** @deprecated use difference */
   taste_note?: string | null;
   tool?: { name: string } | null;
 };
@@ -193,16 +196,17 @@ const VERDICT_MAP: Record<string, ChangeSpec> = {
     // 식용유 → 기름 없이 조리법 변경 (코팅 팬 필요)
     judgement: "method_change",
     replacements: [],
-    reason: "기름 없이 만들어도 돼요.\n코팅 팬에 물을 조금 넣고 팽이버섯을 익혀 주세요.",
-    taste_note: "기름에 볶았을 때보다 고소한 맛이 줄어들 수 있어요.",
+    reason: "기름 없이 조리법을 변경할 수 있어요.",
+    cookingTip: "코팅 팬에 물 2큰술을 넣고 팽이버섯을 익히면 돼요.",
     tool: { name: "코팅 팬" },
   },
   i5: {
     // 진간장 → 소금 (단일 대체)
     judgement: "substitute",
     replacements: [{ name: "소금", amount: "약간", emoji: null }],
-    reason: "간을 맞추는 재료로, 소금으로 조절할 수 있어요. 양을 조금씩 가감하며 넣어 주세요.",
-    taste_note: "진간장 특유의 감칠맛은 줄어들 수 있어요.",
+    reason: "소금으로 간을 맞출 수 있어요.",
+    difference: "감칠맛이 줄어들 수 있어요.",
+    cookingTip: "조금씩 넣으면서 간을 맞춰요.",
   },
   i6: {
     // 굴소스 → 간장 + 설탕 + 액젓 (조합 대체)
@@ -212,15 +216,17 @@ const VERDICT_MAP: Record<string, ChangeSpec> = {
       { name: "설탕", amount: "1/4작은술", emoji: null },
       { name: "액젓", amount: "소량", emoji: null },
     ],
-    reason: "굴소스의 짠맛, 단맛, 감칠맛을 간장·설탕·액젓 조합으로 보완할 수 있어요.",
-    taste_note: "원래보다 감칠맛이 약해질 수 있어요.",
+    reason: "세 재료 조합으로 비슷한 맛을 낼 수 있어요.",
+    difference: "원래보다 감칠맛이 약해질 수 있어요.",
+    cookingTip: "섞어서 굴소스 대신 넣어요.",
   },
   i7: {
     // 알룰로스 → 설탕 (단일 대체)
     judgement: "substitute",
     replacements: [{ name: "설탕", amount: "1큰술", emoji: null }],
     reason: "설탕으로 단맛을 보완할 수 있어요.",
-    taste_note: "당류와 칼로리가 높아져요.",
+    difference: "당류와 칼로리가 높아져요.",
+    cookingTip: null,
   },
   i8: {
     // 스리라차 → 고추장 + 식초 (조합 대체)
@@ -229,8 +235,9 @@ const VERDICT_MAP: Record<string, ChangeSpec> = {
       { name: "고추장", amount: "1/2작은술", emoji: null },
       { name: "식초", amount: "1/4작은술", emoji: null },
     ],
-    reason: "매콤하고 새콤한 맛을 고추장과 식초로 보완할 수 있어요.",
-    taste_note: "고추장 특유의 맛이 더해져요.",
+    reason: "고추장과 식초로 비슷한 맛을 낼 수 있어요.",
+    difference: "고추장 특유의 맛이 더해져요.",
+    cookingTip: null,
   },
   i9: {
     // 참기름 → 생략 가능
@@ -253,6 +260,8 @@ export type InlineVerdict = {
   judgement: "essential" | "substitute" | "optional" | "uncertain" | "method_change";
   replacements: { name: string; amount: string | null; emoji?: string | null }[];
   reason: string;
+  difference?: string | null;
+  cookingTip?: string | null;
   taste_note: string | null;
   tool?: { name: string } | null;
   can_omit?: boolean | null;
@@ -319,9 +328,9 @@ export function getDummyVerdict(
       if (!ing) return null;
       const spec = VERDICT_MAP[id];
       if (spec) {
-        return { ingredient_id: id, judgement: spec.judgement, replacements: spec.replacements, reason: spec.reason, taste_note: spec.taste_note ?? null, tool: spec.tool ?? null };
+        return { ingredient_id: id, judgement: spec.judgement, replacements: spec.replacements, reason: spec.reason, difference: spec.difference ?? null, cookingTip: spec.cookingTip ?? null, tool: spec.tool ?? null };
       }
-      return { ingredient_id: id, judgement: "optional" as const, replacements: [], reason: "레시피에서 없어도 완성할 수 있는 재료로 판단됐어요.", taste_note: null };
+      return { ingredient_id: id, judgement: "optional" as const, replacements: [], reason: "레시피에서 없어도 완성할 수 있는 재료로 판단됐어요.", difference: null, cookingTip: null };
     })
     .filter(Boolean) as VerdictResult["changes"];
 

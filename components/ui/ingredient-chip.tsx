@@ -30,7 +30,7 @@ export function IngredientChip({
       onClick={onToggle}
       disabled={disabled}
       className={cn(
-        "inline-flex items-center px-3.5 h-11 rounded-full",
+        "inline-flex items-center px-3.5 h-10 rounded-full",
         "type-label cursor-pointer select-none transition-colors",
         "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus-ring focus-visible:ring-offset-1",
         "disabled:opacity-50 disabled:pointer-events-none",
