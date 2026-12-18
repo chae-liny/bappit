@@ -45,7 +45,7 @@ export function RecipeIngredientCtaButtons({
         className="w-full"
         onClick={onUseOriginal}
       >
-        기존 레시피대로 정리하기
+        원본 레시피대로 정리하기
       </Button>
     </div>
   );
