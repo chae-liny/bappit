@@ -225,6 +225,34 @@ function iGa(name: string): string {
   return "이";
 }
 
+function waGwa(name: string): string {
+  const code = name.charCodeAt(name.length - 1);
+  if (code >= 0xac00 && code <= 0xd7a3) return (code - 0xac00) % 28 !== 0 ? "과" : "와";
+  return "과";
+}
+
+function buildEssentialMissingHint(names: string[]): string {
+  const second = "레시피를 먼저 정리하고 재료를 준비해 주세요.";
+  if (names.length === 1) {
+    return `${names[0]}${iGa(names[0])} 필요해요.\n${second}`;
+  }
+  if (names.length === 2) {
+    // 첫 번째 이름이 길면 '외 1개' 형식
+    if (names[0].length >= 8 || names[0].length + names[1].length > 12) {
+      return `${names[0]} 외 1개 재료가 필요해요.\n${second}`;
+    }
+    return `${names[0]}${waGwa(names[0])} ${names[1]}${iGa(names[1])} 필요해요.\n${second}`;
+  }
+  return `${names[0]} 외 ${names.length - 1}개 재료가 필요해요.\n${second}`;
+}
+
+// 판정 카드 노출 순서: 0=필수, 1=대체 가능·기타, 2=없어도 무방
+function cardSortPriority(ds: IngredientDisplayState): number {
+  if (ds === "essential_missing") return 0;
+  if (ds === "optional" || ds === "optional_fallback" || ds === "substitute_omitted") return 2;
+  return 1;
+}
+
 // 기존 재료에 취소선 적용 여부: 대체 재료 확보·생략·조리법 변경으로 확정된 상태
 function isBaseStrikethrough(ds: IngredientDisplayState): boolean {
   return (
@@ -549,7 +577,13 @@ export default function RecipeIngredientPage({ recipeId }: { recipeId: string })
     unconfirmedCount = displayStates.filter((state) => state === "substitute_unconfirmed").length;
 
     if (ctaResolution === "unresolvable") {
-      ctaHint = "지금 재료로는 만들기 어려워요.\n레시피를 먼저 정리해 두고, 재료를 준비한 뒤 만들어 보세요.";
+      const essentialMissing = ingredients.filter(
+        (i) => excluded.includes(i.id) &&
+          getDisplayState(i, excluded, ingredients, replacementStatus) === "essential_missing"
+      );
+      ctaHint = essentialMissing.length > 0
+        ? buildEssentialMissingHint(essentialMissing.map((i) => i.name))
+        : "지금 재료로는 만들기 어려워요.\n레시피를 먼저 정리해 두고, 재료를 준비한 뒤 만들어 보세요.";
     } else if (ctaResolution === "uncertain") {
       ctaHint = "재료 판정을 확인할 수 없어 맞춤 레시피를 만들 수 없어요.\n원본 레시피를 먼저 확인해 주세요.";
     } else if (ctaResolution === "unconfirmed") {
@@ -819,7 +853,7 @@ export default function RecipeIngredientPage({ recipeId }: { recipeId: string })
               없는 재료를 골라주세요.
             </h2>
             <p className="mt-0.5 type-body-2 text-fg-neutral-muted">
-              대신 쓸 수 있는 재료나 생략 가능 여부를 알려드려요.
+              선택한 재료를 대체하거나 빼도 되는지 알려드려요.
             </p>
           </div>
 
@@ -857,7 +891,15 @@ export default function RecipeIngredientPage({ recipeId }: { recipeId: string })
                 </div>
 
                 <div className="space-y-3">
-                  {excluded.map((id) => {
+                  {[...excluded].sort((aId, bId) => {
+                    const iA = ingredients.find((i) => i.id === aId);
+                    const iB = ingredients.find((i) => i.id === bId);
+                    if (!iA || !iB) return 0;
+                    const pA = cardSortPriority(getDisplayState(iA, excluded, ingredients, replacementStatus));
+                    const pB = cardSortPriority(getDisplayState(iB, excluded, ingredients, replacementStatus));
+                    if (pA !== pB) return pA - pB;
+                    return excluded.indexOf(aId) - excluded.indexOf(bId);
+                  }).map((id) => {
                     const ing = ingredients.find((i) => i.id === id);
                     if (!ing) return null;
                     const isEssential = ing.importance === "essential";
