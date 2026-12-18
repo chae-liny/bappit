@@ -351,7 +351,7 @@ export default function DesignSystemPage() {
 
         {/* ── Radius ── */}
         <Section title="Radius">
-          <div className="space-y-2">
+          <div className="space-y-4">
             {[
               { token: "radius-none", value: "0px", cls: "rounded-none", usage: "모서리 없는 영역" },
               { token: "radius-xs", value: "4px", cls: "rounded-xs", usage: "체크박스, 작은 인디케이터" },
@@ -382,8 +382,7 @@ export default function DesignSystemPage() {
             <div className="flex flex-wrap gap-2 items-center">
               <Badge variant="default">badge (sm · 8px)</Badge>
               <Badge variant="essential">essential</Badge>
-              <span className="px-3.5 py-1 rounded-full h-10 inline-flex items-center border border-stroke-neutral-muted bg-bg-layer-default text-xs text-fg-neutral">chip (미선택)</span>
-              <span className="px-3.5 py-1 rounded-full h-10 inline-flex items-center border border-stroke-brand-weak bg-bg-brand-weak text-xs text-fg-neutral">chip (선택)</span>
+              <span className="px-3 py-1 rounded-full bg-bg-neutral-muted text-xs text-fg-neutral-muted">chip / full</span>
             </div>
           </div>
         </Section>
@@ -413,7 +412,7 @@ export default function DesignSystemPage() {
             </div>
           </Row>
           {Object.entries(pastelPalette).map(([family, stops]) => (
-            <Row key={family} label={`${family} (100–900${family === "red" || family === "amber" ? " + vivid" : ""})`}>
+            <Row key={family} label={`${family} (100–900${family === "red" ? " + vivid" : ""})`}>
               <div className="w-full space-y-1">
                 {stops.map(({ step, hex }) => (
                   <div key={step} className="flex items-center gap-3">
@@ -445,8 +444,6 @@ export default function DesignSystemPage() {
               { label: "type-label — 600/14px 버튼·레이블", cls: "type-label", sample: "없어요 · 못 먹어요" },
               { label: "type-caption — 400/12px 보조 설명", cls: "type-caption text-fg-neutral-muted", sample: "출처: 밥핏 레시피 데이터베이스" },
               { label: "type-caption-strong — 600/12px 강조 캡션", cls: "type-caption-strong", sample: "JPEG · PNG · WebP · 최대 5MB" },
-              { label: "type-recipe-ingredient — 600/13px 레시피 카드 재료명", cls: "type-recipe-ingredient", sample: "양파 · 마늘 · 올리브오일" },
-              { label: "type-recipe-body — 400/13px 레시피 카드 조리 본문", cls: "type-recipe-body", sample: "재료를 손질하고 적당한 크기로 자릅니다." },
               { label: "Label Caps — xs/bold/widest/uppercase 섹션 레이블", cls: "text-xs font-bold tracking-widest uppercase text-fg-neutral-muted", sample: "재료" },
             ].map(({ label, cls, sample }) => (
               <div key={label}>
