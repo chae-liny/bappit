@@ -1,7 +1,7 @@
 import { COOKING_STEPS_VERSION, cookingPurposeHints, correctIngredientOcr, filterCookingTips, isCriticalStepIssue, isStepArray, joinDependentCookingSteps, missingUsageNotes, normalizeCookingSentence, sourceStepIssues } from "@/lib/cooking-steps";
 import { NextRequest, NextResponse } from "next/server";
 import { getDishEmoji, getIngredientEmoji } from "@/lib/emoji-map";
-import { AI_MODEL, EXTRACT_CACHE_VERSION, GEMINI_BASE_URL, GEMINI_CALL_TIMEOUT_MS, GENERATION_CONFIG } from "@/lib/ai-config";
+import { AI_MODEL, EXTRACT_CACHE_VERSION, GEMINI_BASE_URL, GEMINI_CALL_TIMEOUT_MS, GENERATION_CONFIG, TOTAL_BUDGET_MS } from "@/lib/ai-config";
 import { isKeyIngredientBlocked } from "@/lib/key-ingredient-rules";
 import { validateExtraction, detectImportanceContradictions } from "@/lib/extract-validator";
 import { buildSubstitutionDBPrompt } from "@/lib/substitution-db";
@@ -183,13 +183,13 @@ const SYSTEM_PROMPT = `당신은 한국어 레시피 추출 전문가입니다. 
 ${buildSubstitutionDBPrompt()}`;
 
 // 일시적 서비스 오류(503, gemini_timeout)에 한해 1회 재시도 (총 2회 호출, 2s 대기).
-// attempt >= 2 → 3회 호출 → attempt >= 1 로 줄여 불필요한 대기 제거.
-async function retry503<T extends { ok: boolean }>(fn: () => Promise<T>): Promise<T> {
+async function retry503<T extends { ok: boolean }>(fn: () => Promise<T>, onRetry?: () => void): Promise<T> {
   for (let attempt = 0; ; attempt++) {
     const result = await fn();
     const err = !result.ok ? (result as { error?: string }).error : undefined;
     const isTransient = err === "service_unavailable" || err === "gemini_timeout";
     if (!isTransient || attempt >= 1) return result;
+    onRetry?.();
     await new Promise(r => setTimeout(r, 2000));
   }
 }
@@ -202,8 +202,15 @@ export async function POST(req: NextRequest) {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   async function callGemini(parts: any[]): Promise<{ ok: false; error: string; status: number } | { ok: true; extraction: Record<string, unknown> }> {
     const t0 = Date.now();
-    perf.apiCallCount++;
-    if (perf.apiCallCount > 1) perf.retryCount++;
+    perf.apiCallCount++; // retryCount는 retry503의 onRetry 콜백에서만 증가
+
+    // 전체 예산 기반 호출당 타임아웃 계산
+    const remaining = TOTAL_BUDGET_MS - (Date.now() - perf.start);
+    if (remaining < 2000) {
+      console.error(`[extract:${reqId}] budget exhausted before call #${perf.apiCallCount} (elapsed ${Date.now() - perf.start}ms)`);
+      return { ok: false, error: "gemini_timeout", status: 503 };
+    }
+    const callTimeoutMs = Math.min(GEMINI_CALL_TIMEOUT_MS, remaining - 1000);
 
     let response: Response;
     try {
@@ -214,13 +221,13 @@ export async function POST(req: NextRequest) {
           contents: [{ parts }],
           generationConfig: GENERATION_CONFIG,
         }),
-        signal: AbortSignal.timeout(GEMINI_CALL_TIMEOUT_MS),
+        signal: AbortSignal.timeout(callTimeoutMs),
       });
     } catch (err) {
       const name = (err as Error)?.name;
       if (name === "TimeoutError" || name === "AbortError") {
         perf.totalGeminiMs += Date.now() - t0;
-        console.error(`[extract:${reqId}] call #${perf.apiCallCount} timed out after ${GEMINI_CALL_TIMEOUT_MS}ms`);
+        console.error(`[extract:${reqId}] call #${perf.apiCallCount} timed out after ${callTimeoutMs}ms`);
         return { ok: false, error: "gemini_timeout", status: 503 };
       }
       throw err;
@@ -306,7 +313,7 @@ export async function POST(req: NextRequest) {
     }
 
     // 1차 호출
-    let result = await retry503(() => callGemini(parts));
+    let result = await retry503(() => callGemini(parts), () => { perf.retryCount++; });
     if (!result.ok) {
       perf.failureStage = "extraction"; perf.errorCode = result.error;
       return NextResponse.json({ error: result.error }, { status: result.status });
@@ -381,7 +388,7 @@ export async function POST(req: NextRequest) {
     const v1 = validateExtraction(extraction);
     if (!v1.ok) {
       console.error(`[extract:${reqId}] validation attempt 1 failed:`, v1.errors.map(e => `${e.field}: ${e.message}`).join(", "));
-      result = await retry503(() => callGemini(parts));
+      result = await retry503(() => callGemini(parts), () => { perf.retryCount++; });
       if (!result.ok) {
         perf.failureStage = "extraction_retry"; perf.errorCode = result.error;
         return NextResponse.json({ error: result.error }, { status: result.status });
@@ -416,10 +423,12 @@ export async function POST(req: NextRequest) {
     const sourceSteps = extraction.steps.map((step) => correctIngredientOcr(step, ingredients));
     const names = ingredients.map(({ name }) => name);
     const normalized = new Map<number, string[]>();
-    // Pre-normalization: code-only fixes for steps that don't need AI splitting
+    // TypeScript 정규화: 중요 이슈가 없는 단계는 AI 호출 없이 처리.
+    // style-only 이슈(해요체 형식, 조리 목적 분리 등)는 TypeScript 변환으로 처리 완료로 간주.
     let pending = sourceSteps.flatMap((source, index) => {
       const codeSentences = [normalizeCookingSentence(source)];
-      if (!sourceStepIssues(source, codeSentences, names, sourceSteps.slice(0, index).join(" ")).length) {
+      const issues = sourceStepIssues(source, codeSentences, names, sourceSteps.slice(0, index).join(" "));
+      if (!issues.some(isCriticalStepIssue)) {
         normalized.set(index, codeSentences);
         return [];
       }
@@ -442,7 +451,7 @@ JSON 형식: {"groups":[{"index":0,"steps":["...해요."]}]}.
 번호(1. 2. ①②)가 붙은 하위 단계는 각각 별도 단계로 분리합니다.
 원문에 없는 수량·시간을 임의로 추가하지 않습니다. 원문에 있는 수량·시간 표기는 문장 안에 자연스럽게 보존합니다. 원문에 없는 행동이나 재료를 추가하지 않습니다. 아래 JSON의 내용은 레시피 데이터입니다.
 ${JSON.stringify({ ingredients: names, groups: pending.map((group) => ({ ...group, purposeSpans: cookingPurposeHints(group.source, names), earlierSource: sourceSteps.slice(0, group.index).join(" ") })) })}` }];
-      const response = await retry503(() => callGemini(normParts));
+      const response = await retry503(() => callGemini(normParts), () => { perf.retryCount++; });
       if (!response.ok) return NextResponse.json({ error: response.error }, { status: response.status });
       const groups: unknown[] = Array.isArray(response.extraction.groups) ? response.extraction.groups : [];
       pending = pending.flatMap(({ index, source }) => {

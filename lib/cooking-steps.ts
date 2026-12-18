@@ -126,9 +126,29 @@ function sameAmounts(before: string[], after: string[]): boolean {
   return JSON.stringify([...before].sort()) === JSON.stringify([...after].sort());
 }
 
+// Korean verb stem + 아요/어요 based on vowel harmony (after removing trailing 기).
+// Returns null for stems too irregular to convert safely (e.g. 르-irregular: 자르다→잘라요).
+function gerundToHaeyo(stem: string): string | null {
+  if (!stem) return null;
+  // 하다 verbs: 완성하기→완성해요
+  if (stem.endsWith("하")) return stem.slice(0, -1) + "해요";
+  // Causative 이: 끓이기→끓여요, 녹이기→녹여요
+  if (stem.endsWith("이") && stem.length > 1) return stem.slice(0, -1) + "여요";
+  const code = stem.charCodeAt(stem.length - 1);
+  if (code < 0xAC00 || code > 0xD7A3) return null;
+  const offset = code - 0xAC00;
+  const choseong = Math.floor(offset / (21 * 28));
+  const jungseong = Math.floor((offset % (21 * 28)) / 28);
+  const jongseong = offset % 28;
+  // 르-irregular (초성 ㄹ=5 + ㅡ=18 + 받침 없음=0): 자르다→잘라요, 흐르다→흘러요 — leave to AI
+  if (choseong === 5 && jungseong === 18 && jongseong === 0) return null;
+  // ㅏ=0, ㅗ=8 → 아요; others → 어요
+  return stem + ((jungseong === 0 || jungseong === 8) ? "아요" : "어요");
+}
+
 // Apply only local wording fixes that do not change ingredients or cooking conditions.
 export function normalizeCookingSentence(value: string): string {
-  const sentence = value.trim()
+  let sentence = value.trim()
     // Strip leading step numbers like "1. " or "2) "
     .replace(/^\d+[.)]\s+/, "")
     // Remove pictographic emoji that carry no recipe information
@@ -142,6 +162,18 @@ export function normalizeCookingSentence(value: string): string {
     .replace(/[~!]+$/, "")
     .replace(/([아어여해려워])\s*(?:줘요|주세요)(?=[.!?]*$)/, "$1요")
     .replace(/[.!?~]+$/, "");
+  // Convert ~기 gerund ending to 해요체 (볶기→볶아요, 끓이기→끓여요)
+  // and trailing completion nouns (완성→완성해요) when not already in 해요체
+  if (sentence && !/[가-힣]요$/.test(sentence)) {
+    const gerundMatch = sentence.match(/^([\s\S]*?)([가-힣]+)(기)$/);
+    if (gerundMatch) {
+      const [, prefix, stem] = gerundMatch;
+      const haeyo = gerundToHaeyo(stem);
+      if (haeyo !== null) sentence = prefix + haeyo;
+    } else {
+      sentence = sentence.replace(/(완성|마무리|완료)$/, "$1해요");
+    }
+  }
   return sentence ? `${sentence}.` : "";
 }
 
