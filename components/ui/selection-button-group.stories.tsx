@@ -135,8 +135,8 @@ function InVerdictCardDemo({
         <RecipeIngredientCtaButtons
           showPersonalized={resolution === "substitute" || resolution === "omit" || resolution === "unconfirmed"}
           personalizedDisabled={resolution === "unconfirmed"}
-          onPersonalize={() => {}}
-          onUseOriginal={() => {}}
+          onPersonalize={() => { }}
+          onUseOriginal={() => { }}
         />
 
         <p className="type-caption text-fg-neutral-subtle">

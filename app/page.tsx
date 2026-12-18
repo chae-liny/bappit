@@ -96,7 +96,7 @@ export default function UploadPage() {
         </div>
 
         {/* Substitution example */}
-        <div className="mb-8 rounded-lg p-3 bg-bg-layer-basement">
+        <div className="mb-9 rounded-lg p-3 bg-bg-layer-basement">
           <p className="type-caption text-fg-neutral-muted mb-0.5">없는 재료는 이렇게 바꿔요</p>
           <p className="type-caption-strong text-fg-neutral">
             굴소스 <span className="text-fg-neutral-subtle font-normal">→</span> 진간장 + 멸치액젓 + 설탕
