@@ -871,7 +871,7 @@ export default function RecipeIngredientPage({ recipeId }: { recipeId: string })
                         className="rounded-lg bg-bg-layer-default overflow-hidden animate-in fade-in-0 slide-in-from-bottom-2 duration-200"
                       >
                         {/* 카드 헤더 */}
-                        <div className="px-5 pt-5 pb-0 flex flex-col items-start gap-3">
+                        <div className="px-4 pt-4 pb-0 flex flex-col items-start gap-3">
                           <StatusBadge ds={ds} isEssential={isEssential} />
                           <div className="flex flex-wrap items-baseline gap-x-1.5 gap-y-0.5">
                             <span className={cn(
@@ -891,12 +891,12 @@ export default function RecipeIngredientPage({ recipeId }: { recipeId: string })
 
                         {/* 카드 본문 */}
                         {isEssential && ing.importance_reason && (
-                          <p className="px-5 pb-5 type-body-2 pt-1">
+                          <p className="px-4 pb-4 type-body-2 pt-1">
                             {toLines(ing.importance_reason)}
                           </p>
                         )}
                         {!isEssential && (
-                          <div className="px-5 pb-5 pt-0.5">
+                          <div className="px-4 pb-4 pt-0.5">
                             <InlineVerdictSection
                               ing={ing}
                               displayState={ds}
