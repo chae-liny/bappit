@@ -20,6 +20,7 @@ import { trackEvent } from "@/lib/analytics";
 import { cn, formatIngredientAmount } from "@/lib/utils";
 import { getInlineVerdict, getInlineVerdictFromIngredient, InlineVerdict } from "@/lib/dummy-data";
 import { toast } from "sonner";
+import { findDemoRecipeByHash, computeStaticVerdict } from "@/lib/demo-recipes";
 
 const toLines = (text: string) => text.replace(/\s*\n\s*/g, " ").trim();
 
@@ -727,6 +728,31 @@ export default function RecipeIngredientPage({ recipeId }: { recipeId: string })
           router.push(`/recipe/${recipeId}/card?tab=personalized`);
           return;
         }
+      }
+
+      // 사전 등록 레시피: Gemini API 없이 정적 판정 계산
+      const demoRecipe = inputHash ? findDemoRecipeByHash(inputHash) : null;
+      if (demoRecipe) {
+        const staticVerdict = computeStaticVerdict(demoRecipe, excluded, replacementStatus, baseIngs);
+        if (!staticVerdict) {
+          toast.error("필수 재료가 없어 맞춤 레시피를 만들 수 없어요. 대체 재료를 준비해 주세요.");
+          setIsPersonalizing(false);
+          return;
+        }
+        const verdictId = crypto.randomUUID();
+        const verdict = patchVerdictWithCanonical(staticVerdict, canonicalIds, baseIngs, excluded);
+        if (verdictKey) {
+          try { setCachedVerdict(verdictKey, staticVerdict, verdictId); } catch { /* 무시 */ }
+        }
+        persist({ excluded, verdict, verdictId, replacementStatus, correctedIngredients: ingredients, verdictSource: "personalized" });
+        trackEvent("Recipe Personalized", {
+          excluded_count: excluded.length,
+          recipe_id: recipeId,
+          from_cache: false,
+          source: "demo",
+        });
+        router.push(`/recipe/${recipeId}/card?tab=personalized`);
+        return;
       }
 
       const res = await fetch("/api/verdict", {

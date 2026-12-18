@@ -10,6 +10,7 @@ import { saveRecipe } from "@/lib/recipe-store";
 import { trackEvent } from "@/lib/analytics";
 import { hashFile, hashText } from "@/lib/input-hash";
 import { getCachedExtraction, setCachedExtraction } from "@/lib/extraction-cache";
+import { findDemoRecipeByHash } from "@/lib/demo-recipes";
 import { COOKING_STEPS_VERSION, isCriticalStepIssue, isStepArray, stepStyleIssues } from "@/lib/cooking-steps";
 import { cn } from "@/lib/utils";
 
@@ -130,6 +131,28 @@ export default function AnalyzingPage({ recipeId }: { recipeId: string }) {
         apiImageFile = dataUrlToFile(imageDataUrl, "recipe.jpg");
       }
       const imageProcessingMs = Date.now() - imgProcT0;
+
+      // 사전 등록 이미지 감지: Gemini API 호출 없이 검증된 데이터 반환
+      if (inputHash && inputType === "image") {
+        const demo = findDemoRecipeByHash(inputHash);
+        if (demo) {
+          if (process.env.NODE_ENV !== "production") {
+            console.log(JSON.stringify({ tag: "client_perf", source: "demo", imageProcessingMs, totalDurationMs: Date.now() - clientStart }));
+          }
+          trackEvent("Recipe Extracted", {
+            success: true,
+            status: demo.extraction.status,
+            ingredient_count: demo.extraction.ingredients?.length ?? 0,
+            recipe_id: recipeId,
+            from_cache: false,
+            source: "demo",
+          });
+          saveRecipe({ recipeId, imageDataUrl, inputHash, extraction: demo.extraction, excluded: [], replacementStatus: {} });
+          clearPendingUpload();
+          router.replace(`/recipe/${recipeId}`);
+          return;
+        }
+      }
 
       // 캐시 히트: API 호출 없이 기존 결과 재사용
       if (inputHash) {
