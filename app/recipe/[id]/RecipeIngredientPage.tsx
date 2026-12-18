@@ -933,7 +933,7 @@ export default function RecipeIngredientPage({ recipeId }: { recipeId: string })
 
                         {/* 카드 본문 */}
                         {isEssential && ing.importance_reason && (
-                          <p className="px-4 pb-4 type-body-2 pt-1">
+                          <p className="px-4 pb-4 pt-1 type-body-2">
                             {toLines(ing.importance_reason)}
                           </p>
                         )}
@@ -1087,7 +1087,9 @@ function InlineVerdictSection({
     const reps = filteredVerdict.replacements;
     const status = replStatus[ing.id];
     const description = [filteredVerdict.reason, filteredVerdict.taste_note].filter(Boolean).join(" ");
-    const questionText = "위 재료가 모두 있나요?";
+    const questionText = reps.length === 1
+      ? `${reps[0].name}${iGa(reps[0].name)} 있나요?`
+      : "대체 재료가 모두 있나요?";
     const isSubstituteUnavailable = displayState === "substitute_omitted" ||
       displayState === "substitute_required" || displayState === "substitute_uncertain";
 
@@ -1119,7 +1121,7 @@ function InlineVerdictSection({
 
         {/* 대체 설명 */}
         {!isSubstituteUnavailable && description && (
-          <p className="mt-2 type-body-2 whitespace-pre-line">
+          <p className="mt-1 type-body-2 whitespace-pre-line">
             {toLines(description)}
           </p>
         )}
