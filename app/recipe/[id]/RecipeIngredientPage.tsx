@@ -232,7 +232,7 @@ function waGwa(name: string): string {
 }
 
 function buildEssentialMissingHint(names: string[]): string {
-  const second = "레시피를 먼저 정리하고 재료를 준비해 주세요.";
+  const second = "레시피를 정리하고 재료가 준비되면 만들어 보세요.";
   if (names.length === 1) {
     return `${names[0]}${iGa(names[0])} 필요해요.\n${second}`;
   }
