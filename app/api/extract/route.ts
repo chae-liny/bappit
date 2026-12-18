@@ -250,10 +250,12 @@ export async function POST(req: NextRequest) {
     }
   }
 
+  const reqId = Date.now().toString(36);
   try {
     const formData = await req.formData();
     const imageFile = formData.get("image") as File | null;
     const text = formData.get("text") as string | null;
+    console.log(`[extract:${reqId}] start — input:${imageFile ? `image(${imageFile.type},${imageFile.size}B)` : text ? "text" : "none"}`);
 
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     let parts: any[];
@@ -280,20 +282,50 @@ export async function POST(req: NextRequest) {
 
     let extraction = result.extraction;
 
-    // AI 응답에서 자주 누락되는 substitute_info 필드를 검증 전에 보정.
-    // temperature=0이면 재시도도 같은 응답을 반환하므로 사전 보정이 필수.
+    // AI 응답에서 자주 누락되거나 잘못된 substitute_info 필드를 검증 전에 보정.
+    // temperature=0이더라도 비결정적 응답이 발생할 수 있으므로 광범위하게 처리.
+    const VALID_SUBSTITUTE_JUDGEMENTS_LOCAL = new Set(["substitute", "optional", "method_change", "uncertain"]);
+    const VALID_IMPORTANCES_LOCAL = new Set(["essential", "substitutable", "optional", "uncertain"]);
+    const VALID_CATEGORIES_LOCAL = new Set(["main", "seasoning", "other"]);
+    const JUDGEMENT_ALIASES: Record<string, string> = {
+      omit: "optional", omittable: "optional", removable: "optional", skip: "optional", eliminate: "optional",
+      replace: "substitute", swap: "substitute", alternate: "substitute",
+      change: "method_change", modify: "method_change", adjustment: "method_change",
+    };
     function sanitizeSubstituteInfo(raw: unknown): void {
       const r = raw as Record<string, unknown>;
       if (!Array.isArray(r?.ingredients)) return;
       for (const ing of r.ingredients as Record<string, unknown>[]) {
         if (!ing || typeof ing !== "object") continue;
+        // ingredient 레벨 필드 보정 (잘못된 enum 값 → 유효한 최근접 값)
+        if (!VALID_IMPORTANCES_LOCAL.has(ing.importance as string)) ing.importance = "uncertain";
+        if (!VALID_CATEGORIES_LOCAL.has(ing.category as string)) ing.category = "other";
         const si = ing.substitute_info as Record<string, unknown> | null | undefined;
         if (!si || typeof si !== "object") continue;
+        // judgement 보정: 별칭 또는 유효하지 않은 값 → 최근접 valid 값
+        if (!VALID_SUBSTITUTE_JUDGEMENTS_LOCAL.has(si.judgement as string)) {
+          const alias = JUDGEMENT_ALIASES[String(si.judgement ?? "").toLowerCase().replace(/\s/g, "")] ?? "uncertain";
+          si.judgement = alias;
+        }
         if (!Array.isArray(si.replacements)) si.replacements = [];
         if (!Array.isArray(si.candidates)) si.candidates = [];
-        // optional 판정은 반드시 생략 가능
+        // can_omit: 문자열·숫자 타입 강제 변환 (AI가 "null"·"true" 등 문자열로 반환하는 경우)
+        const raw = si.can_omit;
+        if (raw === true || raw === false || raw === null) {
+          // 이미 유효한 값
+        } else if (raw === undefined || raw === "null" || raw === "undefined") {
+          si.can_omit = null;
+        } else if (raw === "true" || raw === 1) {
+          si.can_omit = true;
+        } else if (raw === "false" || raw === 0) {
+          si.can_omit = false;
+        } else {
+          si.can_omit = null;
+        }
+        // 정책 적용: optional은 반드시 생략 가능, method_change는 생략 불가
         if (si.judgement === "optional") si.can_omit = true;
-        // substitute 판정에서 can_omit이 undefined이면 null로 보정
+        if (si.judgement === "method_change") si.can_omit = false;
+        // substitute에서 can_omit이 여전히 undefined면 null로
         if (si.judgement === "substitute" && si.can_omit === undefined) si.can_omit = null;
       }
     }
@@ -303,7 +335,7 @@ export async function POST(req: NextRequest) {
     // 스키마 검증 → 실패 시 1회 재시도
     const v1 = validateExtraction(extraction);
     if (!v1.ok) {
-      console.error("Extract validation failed (attempt 1), retrying:", v1.errors.map(e => `${e.field}: ${e.message}`).join(", "));
+      console.error(`[extract:${reqId}] validation attempt 1 failed:`, v1.errors.map(e => `${e.field}: ${e.message}`).join(", "));
       result = await retry503(() => callGemini(parts));
       if (!result.ok) {
         return NextResponse.json({ error: result.error }, { status: result.status });
@@ -312,10 +344,12 @@ export async function POST(req: NextRequest) {
       sanitizeSubstituteInfo(extraction);
       const v2 = validateExtraction(extraction);
       if (!v2.ok) {
-        console.error("Extract validation failed (attempt 2), aborting:", v2.errors.map(e => `${e.field}: ${e.message}`).join(", "));
+        console.error(`[extract:${reqId}] validation attempt 2 failed — aborting:`, v2.errors.map(e => `${e.field}: ${e.message}`).join(", "));
         return NextResponse.json({ error: "extraction_failed" }, { status: 500 });
       }
     }
+
+    console.log(`[extract:${reqId}] validation ok — ingredients:${(extraction.ingredients as unknown[])?.length ?? 0}, steps:${(extraction.steps as unknown[])?.length ?? 0}`);
 
     // 레시피 판독 불가 → 400으로 반환
     if (extraction.status === "unreadable") {
@@ -324,6 +358,7 @@ export async function POST(req: NextRequest) {
 
     // Keep extraction intact while separately normalizing and validating the cooking text.
     if (!isStepArray(extraction.steps)) {
+      console.error(`[extract:${reqId}] steps array invalid — aborting`);
       return NextResponse.json({ error: "steps_normalization_failed" }, { status: 422 });
     }
     const ingredients = extraction.ingredients as { name: string; amount: string | null }[];
@@ -385,30 +420,32 @@ ${JSON.stringify({ ingredients: names, groups: pending.map((group) => ({ ...grou
     if (pending.length) {
       const hasMandatoryFailure = pending.some(({ issues }) => issues.some(isCriticalStepIssue));
       if (hasMandatoryFailure) {
-        // 수량·시간 불일치만 남고 모든 단계에 best attempt가 있으면 복구 허용
         const allCriticalHaveBest = pending
           .filter(({ issues }) => issues.some(isCriticalStepIssue))
           .every(({ index }) => bestAttempts.has(index));
         if (!allCriticalHaveBest) {
-          console.error("Cooking step normalization failed:", pending.map(({ index, issues }) => ({ index, issues })));
-          return NextResponse.json({ error: "steps_normalization_failed" }, { status: 422 });
+          // best attempt 없는 critical 실패: AI가 원본 내용을 변형했거나 정규화에 실패한 경우.
+          // 원본 내용 보존을 위해 code-normalized source로 fallback (AI 변환 없이 원문 유지).
+          console.warn("Normalization critical failure — falling back to code-normalized source:", pending.map(({ index, issues }) => ({ index, criticals: issues.filter(isCriticalStepIssue) })));
+        } else {
+          console.warn("Normalization: quantity-only issues, using best attempt:", pending.map(({ index }) => index));
         }
-        console.warn("Normalization: quantity-only issues, using best attempt:", pending.map(({ index }) => index));
       }
-      // Only style issues remain — accept best AI result or fall back to code-normalized source
+      // best attempt 또는 code-normalized source로 채움 (critical 실패 포함)
       for (const { index, source } of pending) {
         const best = bestAttempts.get(index);
         if (best?.length) {
           normalized.set(index, best);
         } else {
           const fallback = normalizeCookingSentence(source);
-          if (fallback) normalized.set(index, [fallback]);
+          // normalizeCookingSentence가 빈 문자열을 반환하는 극단적 경우엔 원문 그대로 사용
+          normalized.set(index, fallback ? [fallback] : [source]);
         }
       }
       if (sourceSteps.some((_, i) => !normalized.has(i))) {
         return NextResponse.json({ error: "steps_normalization_failed" }, { status: 422 });
       }
-      console.warn("Style-only normalization issues accepted:", pending.map(({ index }) => index));
+      if (!hasMandatoryFailure) console.warn("Style-only normalization issues accepted:", pending.map(({ index }) => index));
     }
     extraction.steps = joinDependentCookingSteps(sourceSteps.flatMap((_, index) => normalized.get(index)!));
     extraction.cooking_steps_version = COOKING_STEPS_VERSION;
@@ -488,6 +525,7 @@ ${JSON.stringify({ ingredients: names, groups: pending.map((group) => ({ ...grou
     extraction.source_tips = filterCookingTips(extraction.source_tips, extraction.steps as string[], names);
     extraction.warnings = missingUsageNotes(sourceSteps, names);
 
+    console.log(`[extract:${reqId}] done — steps:${(extraction.steps as string[]).length}, tips:${(extraction.source_tips as unknown[])?.length ?? 0}`);
     return NextResponse.json(extraction);
   } catch (err) {
     console.error("Extract route error:", err);
