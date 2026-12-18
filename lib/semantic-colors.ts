@@ -32,7 +32,7 @@ export const semanticColorRoles = [
     {"name": "bg-brand-weak", "property": "Background", "ref": "palette-amber-100", "hex": "#FFF8D6", "utility": "bg-bg-brand-weak", "usage": "Butter 브랜드 포인트, 재료 칩 선택 상태 배경"},
     {"name": "bg-brand-weak-pressed", "property": "Background", "ref": "palette-amber-200", "hex": "#F4E9B6", "utility": "bg-bg-brand-weak-pressed", "usage": "재료 칩 선택 상태 눌림"},
     {"name": "stroke-brand-solid", "property": "Stroke", "ref": "palette-gray-800", "hex": "#171717", "utility": "border-stroke-brand-solid", "usage": "선택 컨트롤 및 Textarea 포커스 테두리"},
-    {"name": "stroke-brand-weak", "property": "Stroke", "ref": "palette-amber-vivid", "hex": "#B88A00", "utility": "border-stroke-brand-weak", "usage": "재료 칩 선택 상태의 브랜드 포인트 테두리"},
+    {"name": "stroke-brand-weak", "property": "Stroke", "ref": "palette-amber-300", "hex": "#E8D990", "utility": "border-stroke-brand-weak", "usage": "재료 칩 선택 상태의 브랜드 포인트 테두리"},
   ] },
   { role: "Positive", tokens: [
     {"name": "bg-positive-weak", "property": "Background", "ref": "palette-green-100", "hex": "#EAF5E5", "utility": "bg-bg-positive-weak", "usage": "없어도 무방 배경"},

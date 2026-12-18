@@ -277,7 +277,7 @@
     --bg-brand-solid-pressed: var(--palette-gray-900);
     --bg-brand-weak: var(--palette-amber-100);
     --stroke-brand-solid: var(--palette-gray-800);
-    --stroke-brand-weak: var(--palette-amber-vivid);
+    --stroke-brand-weak: var(--palette-amber-300);
     --bg-brand-weak-pressed: var(--palette-amber-200);
     --bg-positive-weak: var(--palette-green-100);
     --fg-positive-contrast: var(--palette-green-800);

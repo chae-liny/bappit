@@ -232,7 +232,7 @@ Tailwind는 CSS 컬러 이름 앞에 적용 속성 접두사를 붙인다. 예�
 | `bg-brand-weak` | Background | `palette-amber-200` | `#FFF8D6` | `bg-bg-brand-weak` | Butter 브랜드 포인트, 재료 칩 선택 상태 배경 |
 | `bg-brand-weak-pressed` | Background | `palette-amber-200` | `#F4E9B6` | `bg-bg-brand-weak-pressed` | 재료 칩 선택 상태 눌림 |
 | `stroke-brand-solid` | Stroke | `palette-gray-800` | `#171717` | `border-stroke-brand-solid` | 선택 컨트롤 테두리 |
-| `stroke-brand-weak` | Stroke | `palette-amber-vivid` | `#B88A00` | `border-stroke-brand-weak` | 재료 칩 선택 상태의 브랜드 포인트 테두리 |
+| `stroke-brand-weak` | Stroke | `palette-amber-300` | `#E8D990` | `border-stroke-brand-weak` | 재료 칩 선택 상태의 브랜드 포인트 테두리 |
 
 #### Positive
 
