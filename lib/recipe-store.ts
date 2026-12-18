@@ -1,4 +1,4 @@
-import { COOKING_STEPS_VERSION, correctIngredientOcr, isStepArray, stepStyleIssues } from "./cooking-steps";
+import { COOKING_STEPS_VERSION, correctIngredientOcr, isCriticalStepIssue, isStepArray, stepStyleIssues } from "./cooking-steps";
 import { RecipeState } from "./types";
 
 // sessionStorage: 현재 세션 (imageDataUrl 포함)
@@ -20,9 +20,12 @@ interface LSEntry {
 function validate(state: RecipeState | Omit<RecipeState, "imageDataUrl">): boolean {
   const s = state as RecipeState;
   if (s.extraction?.cooking_steps_version !== COOKING_STEPS_VERSION) return false;
-  if (!isStepArray(s.extraction.steps) || stepStyleIssues(s.extraction.steps).length) return false;
+  // 스타일 이슈(해요체 형식 등)는 허용 — extraction-cache.ts 및 AnalyzingPage와 동일한 기준
+  // isCriticalStepIssue는 "step N: " 접두사가 없는 구조적 오류만 critical로 판정하므로
+  // stepStyleIssues 출력(모두 "step N: " 접두사)은 항상 non-critical → validate 통과
+  if (!isStepArray(s.extraction.steps) || stepStyleIssues(s.extraction.steps).some(isCriticalStepIssue)) return false;
   if (s.verdict) {
-    if (!isStepArray(s.verdict.final_steps) || stepStyleIssues(s.verdict.final_steps).length) return false;
+    if (!isStepArray(s.verdict.final_steps) || stepStyleIssues(s.verdict.final_steps).some(isCriticalStepIssue)) return false;
   }
   return true;
 }
