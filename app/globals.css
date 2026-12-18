@@ -181,6 +181,18 @@
   letter-spacing: 0em;
 }
 
+/*
+ * 데스크톱 비례 확대 (480px / 393px ≈ 1.221)
+ * sm+(640px) 이상에서 레이아웃 래퍼 및 fixed 요소에 적용.
+ * 내부 폰트·패딩·아이콘·radius가 동일 비율로 확대되며
+ * 개별 컴포넌트 수정 없이 전체 UI가 비례 확대됨.
+ */
+@utility zoom-desktop {
+  @media (min-width: 640px) {
+    zoom: 1.221;
+  }
+}
+
 /* 미선택 대체 재료 버튼 강조 펄스 (inset box-shadow 2회, 레이아웃 무영향) */
 @keyframes selection-pulse {
   0%   { box-shadow: inset 0 0 0 0px transparent; }
