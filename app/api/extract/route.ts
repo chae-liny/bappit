@@ -1,7 +1,7 @@
 import { COOKING_STEPS_VERSION, cookingPurposeHints, correctIngredientOcr, filterCookingTips, isCriticalStepIssue, isStepArray, joinDependentCookingSteps, missingUsageNotes, normalizeCookingSentence, sourceStepIssues } from "@/lib/cooking-steps";
 import { NextRequest, NextResponse } from "next/server";
 import { getDishEmoji, getIngredientEmoji } from "@/lib/emoji-map";
-import { AI_MODEL, GEMINI_BASE_URL, GENERATION_CONFIG } from "@/lib/ai-config";
+import { AI_MODEL, EXTRACT_CACHE_VERSION, GEMINI_BASE_URL, GENERATION_CONFIG } from "@/lib/ai-config";
 import { isKeyIngredientBlocked } from "@/lib/key-ingredient-rules";
 import { validateExtraction, detectImportanceContradictions } from "@/lib/extract-validator";
 import { buildSubstitutionDBPrompt } from "@/lib/substitution-db";
@@ -124,8 +124,8 @@ const SYSTEM_PROMPT = `당신은 한국어 레시피 추출 전문가입니다. 
 - importance_reason: 이 레시피에서 이 재료가 맡는 구체적 역할을 설명. substitute이고 can_omit=false이면 생략할 수 없는 이유를 포함. can_omit=true일 때는 역할 설명만 작성하고, 생략 근거와 영향은 omit_note에 작성
 - substitute_info: importance가 "essential"이면 null. 나머지는 반드시 채움
   substitute_info.judgement 선택 기준:
-    "substitute" = 레시피 내 다른 재료 또는 흔한 재료로 대체 가능
-    "optional" = 대체 없이 생략해도 완성 가능
+    "substitute" = 레시피 내 다른 재료 또는 흔한 재료로 대체 가능. candidates에 반드시 1개 이상의 구체적 대체 재료를 제시해야 함. 대체 재료를 제시할 수 없으면 "uncertain" 사용
+    "optional" = 대체 없이 생략해도 완성 가능. 조리 완성 후 취향에 따라 추가하는 토핑·고명·장식 재료는 "optional" 우선 검토
     "method_change" = 재료 없이 조리 방법 변경으로 해결 가능
     "uncertain" = 적절한 대체·생략 방법을 확신할 수 없음
   substitute_info.replacements:
@@ -309,6 +309,18 @@ export async function POST(req: NextRequest) {
         }
         if (!Array.isArray(si.replacements)) si.replacements = [];
         if (!Array.isArray(si.candidates)) si.candidates = [];
+        // semantic fixup: "substitute" with no replacements AND no candidates cannot be shown as
+        // a substitute card — if the ingredient can be omitted, treat as "optional", else "uncertain"
+        if (si.judgement === "substitute" &&
+            (si.replacements as unknown[]).length === 0 &&
+            (si.candidates as unknown[]).length === 0) {
+          const canOmit = ing.importance === "optional";
+          si.judgement = canOmit ? "optional" : "uncertain";
+          if (si.judgement === "optional") si.can_omit = true;
+          if (process.env.NODE_ENV !== "production") {
+            console.log(`[extract] semantic fixup "${String(ing.name)}": substitute→${si.judgement as string} (empty candidates, importance=${String(ing.importance)})`);
+          }
+        }
         // can_omit: 문자열·숫자 타입 강제 변환 (AI가 "null"·"true" 등 문자열로 반환하는 경우)
         const raw = si.can_omit;
         if (raw === true || raw === false || raw === null) {
@@ -349,7 +361,10 @@ export async function POST(req: NextRequest) {
       }
     }
 
-    console.log(`[extract:${reqId}] validation ok — ingredients:${(extraction.ingredients as unknown[])?.length ?? 0}, steps:${(extraction.steps as unknown[])?.length ?? 0}`);
+    const _ings = (extraction.ingredients as Record<string, unknown>[]) ?? [];
+    const _optC = _ings.filter(i => i.importance === "optional").length;
+    const _uncC = _ings.filter(i => (i.substitute_info as Record<string,unknown> | null)?.judgement === "uncertain").length;
+    console.log(`[extract:${reqId}] validation ok — ingredients:${_ings.length}(optional:${_optC},uncertain_si:${_uncC}), steps:${(extraction.steps as unknown[])?.length ?? 0}, cache_ver:${EXTRACT_CACHE_VERSION}`);
 
     // 레시피 판독 불가 → 400으로 반환
     if (extraction.status === "unreadable") {

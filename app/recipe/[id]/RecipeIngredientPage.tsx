@@ -193,6 +193,10 @@ function getDisplayState(
   if (fv.judgement === "substitute") {
     const status = replStatus[ing.id];
     if (fv.replacements.length === 0) {
+      // No concrete substitute candidates: use importance/can_omit as fallback
+      if (ing.importance === "optional" || ing.substitute_info?.can_omit === true) {
+        return "optional";
+      }
       return status === "dont_have" ? getSubstituteDisplayState(ing, status) : "uncertain";
     }
     return getSubstituteDisplayState(ing, status);
