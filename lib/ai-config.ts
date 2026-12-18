@@ -4,6 +4,9 @@
 export const AI_MODEL = "gemini-3.5-flash-lite";
 export const GEMINI_BASE_URL = "https://generativelanguage.googleapis.com/v1beta/models";
 
+// 개별 Gemini 호출당 최대 대기 시간 (ms). 이 값을 초과하면 gemini_timeout으로 처리.
+export const GEMINI_CALL_TIMEOUT_MS = 30_000;
+
 // temperature: 0 → 최대 결정성 (0.1에서 변경)
 // Gemini Flash Lite는 seed 파라미터를 공식 지원하지 않으므로 temperature:0이 최선
 export const GENERATION_CONFIG = {

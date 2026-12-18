@@ -1,7 +1,7 @@
 import { COOKING_STEPS_VERSION, cookingPurposeHints, correctIngredientOcr, filterCookingTips, isCriticalStepIssue, isStepArray, joinDependentCookingSteps, missingUsageNotes, normalizeCookingSentence, sourceStepIssues } from "@/lib/cooking-steps";
 import { NextRequest, NextResponse } from "next/server";
 import { getDishEmoji, getIngredientEmoji } from "@/lib/emoji-map";
-import { AI_MODEL, EXTRACT_CACHE_VERSION, GEMINI_BASE_URL, GENERATION_CONFIG } from "@/lib/ai-config";
+import { AI_MODEL, EXTRACT_CACHE_VERSION, GEMINI_BASE_URL, GEMINI_CALL_TIMEOUT_MS, GENERATION_CONFIG } from "@/lib/ai-config";
 import { isKeyIngredientBlocked } from "@/lib/key-ingredient-rules";
 import { validateExtraction, detectImportanceContradictions } from "@/lib/extract-validator";
 import { buildSubstitutionDBPrompt } from "@/lib/substitution-db";
@@ -182,12 +182,15 @@ const SYSTEM_PROMPT = `당신은 한국어 레시피 추출 전문가입니다. 
 
 ${buildSubstitutionDBPrompt()}`;
 
+// 일시적 서비스 오류(503, gemini_timeout)에 한해 1회 재시도 (총 2회 호출, 2s 대기).
+// attempt >= 2 → 3회 호출 → attempt >= 1 로 줄여 불필요한 대기 제거.
 async function retry503<T extends { ok: boolean }>(fn: () => Promise<T>): Promise<T> {
   for (let attempt = 0; ; attempt++) {
     const result = await fn();
-    const isServiceUnavailable = !result.ok && (result as { error?: string }).error === "service_unavailable";
-    if (!isServiceUnavailable || attempt >= 2) return result;
-    await new Promise(r => setTimeout(r, 1000 * (1 << attempt)));
+    const err = !result.ok ? (result as { error?: string }).error : undefined;
+    const isTransient = err === "service_unavailable" || err === "gemini_timeout";
+    if (!isTransient || attempt >= 1) return result;
+    await new Promise(r => setTimeout(r, 2000));
   }
 }
 
@@ -198,14 +201,31 @@ export async function POST(req: NextRequest) {
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   async function callGemini(parts: any[]): Promise<{ ok: false; error: string; status: number } | { ok: true; extraction: Record<string, unknown> }> {
-    const response = await fetch(`${GEMINI_URL}?key=${GEMINI_API_KEY}`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        contents: [{ parts }],
-        generationConfig: GENERATION_CONFIG,
-      }),
-    });
+    const t0 = Date.now();
+    perf.apiCallCount++;
+    if (perf.apiCallCount > 1) perf.retryCount++;
+
+    let response: Response;
+    try {
+      response = await fetch(`${GEMINI_URL}?key=${GEMINI_API_KEY}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          contents: [{ parts }],
+          generationConfig: GENERATION_CONFIG,
+        }),
+        signal: AbortSignal.timeout(GEMINI_CALL_TIMEOUT_MS),
+      });
+    } catch (err) {
+      const name = (err as Error)?.name;
+      if (name === "TimeoutError" || name === "AbortError") {
+        perf.totalGeminiMs += Date.now() - t0;
+        console.error(`[extract:${reqId}] call #${perf.apiCallCount} timed out after ${GEMINI_CALL_TIMEOUT_MS}ms`);
+        return { ok: false, error: "gemini_timeout", status: 503 };
+      }
+      throw err;
+    }
+    perf.totalGeminiMs += Date.now() - t0;
 
     if (response.status === 429) return { ok: false, error: "quota_exceeded", status: 429 };
     if (response.status === 503) return { ok: false, error: "service_unavailable", status: 503 };
@@ -251,10 +271,21 @@ export async function POST(req: NextRequest) {
   }
 
   const reqId = Date.now().toString(36);
+  const perf = {
+    start: Date.now(),
+    apiCallCount: 0,
+    retryCount: 0,
+    totalGeminiMs: 0,
+    validationMs: 0,
+    imageSize: 0,
+    failureStage: "",
+    errorCode: "",
+  };
   try {
     const formData = await req.formData();
     const imageFile = formData.get("image") as File | null;
     const text = formData.get("text") as string | null;
+    perf.imageSize = imageFile?.size ?? 0;
     console.log(`[extract:${reqId}] start — input:${imageFile ? `image(${imageFile.type},${imageFile.size}B)` : text ? "text" : "none"}`);
 
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -277,6 +308,7 @@ export async function POST(req: NextRequest) {
     // 1차 호출
     let result = await retry503(() => callGemini(parts));
     if (!result.ok) {
+      perf.failureStage = "extraction"; perf.errorCode = result.error;
       return NextResponse.json({ error: result.error }, { status: result.status });
     }
 
@@ -345,11 +377,13 @@ export async function POST(req: NextRequest) {
     sanitizeSubstituteInfo(extraction);
 
     // 스키마 검증 → 실패 시 1회 재시도
+    const valT0 = Date.now();
     const v1 = validateExtraction(extraction);
     if (!v1.ok) {
       console.error(`[extract:${reqId}] validation attempt 1 failed:`, v1.errors.map(e => `${e.field}: ${e.message}`).join(", "));
       result = await retry503(() => callGemini(parts));
       if (!result.ok) {
+        perf.failureStage = "extraction_retry"; perf.errorCode = result.error;
         return NextResponse.json({ error: result.error }, { status: result.status });
       }
       extraction = result.extraction;
@@ -357,9 +391,11 @@ export async function POST(req: NextRequest) {
       const v2 = validateExtraction(extraction);
       if (!v2.ok) {
         console.error(`[extract:${reqId}] validation attempt 2 failed — aborting:`, v2.errors.map(e => `${e.field}: ${e.message}`).join(", "));
+        perf.failureStage = "validation"; perf.errorCode = "extraction_failed";
         return NextResponse.json({ error: "extraction_failed" }, { status: 500 });
       }
     }
+    perf.validationMs = Date.now() - valT0;
 
     const _ings = (extraction.ingredients as Record<string, unknown>[]) ?? [];
     const _optC = _ings.filter(i => i.importance === "optional").length;
@@ -540,10 +576,39 @@ ${JSON.stringify({ ingredients: names, groups: pending.map((group) => ({ ...grou
     extraction.source_tips = filterCookingTips(extraction.source_tips, extraction.steps as string[], names);
     extraction.warnings = missingUsageNotes(sourceSteps, names);
 
-    console.log(`[extract:${reqId}] done — steps:${(extraction.steps as string[]).length}, tips:${(extraction.source_tips as unknown[])?.length ?? 0}`);
+    const totalDurationMs = Date.now() - perf.start;
+    console.log(JSON.stringify({
+      tag: "extract_perf",
+      requestId: reqId,
+      modelName: AI_MODEL,
+      imageSize: perf.imageSize,
+      apiCallCount: perf.apiCallCount,
+      retryCount: perf.retryCount,
+      geminiMs: perf.totalGeminiMs,
+      validationMs: perf.validationMs,
+      totalDurationMs,
+      steps: (extraction.steps as string[]).length,
+      tips: (extraction.source_tips as unknown[])?.length ?? 0,
+      cacheVer: EXTRACT_CACHE_VERSION,
+      ok: true,
+    }));
     return NextResponse.json(extraction);
   } catch (err) {
+    const totalDurationMs = Date.now() - perf.start;
     console.error("Extract route error:", err);
+    console.log(JSON.stringify({
+      tag: "extract_perf",
+      requestId: reqId,
+      modelName: AI_MODEL,
+      imageSize: perf.imageSize,
+      apiCallCount: perf.apiCallCount,
+      retryCount: perf.retryCount,
+      geminiMs: perf.totalGeminiMs,
+      totalDurationMs,
+      errorCode: perf.errorCode || "extraction_failed",
+      failureStage: perf.failureStage || "unknown",
+      ok: false,
+    }));
     return NextResponse.json({ error: "extraction_failed" }, { status: 500 });
   }
 }

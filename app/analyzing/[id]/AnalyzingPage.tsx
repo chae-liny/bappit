@@ -36,11 +36,21 @@ async function compressImage(file: File): Promise<string> {
       if (!ctx) { URL.revokeObjectURL(url); reject(new Error("canvas")); return; }
       ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
       URL.revokeObjectURL(url);
-      resolve(canvas.toDataURL("image/jpeg", 0.75));
+      resolve(canvas.toDataURL("image/jpeg", 0.85));
     };
     img.onerror = () => { URL.revokeObjectURL(url); reject(new Error("load")); };
     img.src = url;
   });
+}
+
+// 압축된 data URL을 Gemini API 전송용 File 객체로 변환
+function dataUrlToFile(dataUrl: string, fileName: string): File {
+  const [header, data] = dataUrl.split(",");
+  const mimeType = header.match(/:(.*?);/)?.[1] ?? "image/jpeg";
+  const bytes = atob(data);
+  const arr = new Uint8Array(bytes.length);
+  for (let i = 0; i < bytes.length; i++) arr[i] = bytes.charCodeAt(i);
+  return new File([arr], fileName, { type: mimeType });
 }
 
 export default function AnalyzingPage({ recipeId }: { recipeId: string }) {
@@ -97,7 +107,9 @@ export default function AnalyzingPage({ recipeId }: { recipeId: string }) {
     abortRef.current = ctrl;
 
     try {
-      // 입력 해시 계산 → 캐시 확인
+      const clientStart = Date.now();
+
+      // 입력 해시 계산 (원본 파일 기준 — 캐시 키 일관성 보장)
       let inputHash: string | null = null;
       try {
         if (inputType === "image" && files.length > 0) {
@@ -109,15 +121,23 @@ export default function AnalyzingPage({ recipeId }: { recipeId: string }) {
         // 해시 실패 시 캐시 미사용으로 계속 진행
       }
 
+      // 이미지 압축 (화면 표시용 + API 전송용 겸용)
+      const imgProcT0 = Date.now();
       let imageDataUrl: string | undefined;
+      let apiImageFile: File | undefined;
       if (inputType === "image" && files.length > 0) {
         imageDataUrl = await compressImage(files[0]);
+        apiImageFile = dataUrlToFile(imageDataUrl, "recipe.jpg");
       }
+      const imageProcessingMs = Date.now() - imgProcT0;
 
       // 캐시 히트: API 호출 없이 기존 결과 재사용
       if (inputHash) {
         const cached = getCachedExtraction(inputHash);
         if (cached) {
+          if (process.env.NODE_ENV !== "production") {
+            console.log(JSON.stringify({ tag: "client_perf", cacheHit: true, imageProcessingMs, totalDurationMs: Date.now() - clientStart, imageSize: files[0]?.size ?? 0 }));
+          }
           trackEvent("Recipe Extracted", {
             success: true,
             status: cached.status,
@@ -133,8 +153,9 @@ export default function AnalyzingPage({ recipeId }: { recipeId: string }) {
       }
 
       const formData = new FormData();
-      if (inputType === "image" && files.length > 0) {
-        formData.append("image", files[0]);
+      if (apiImageFile) {
+        // 압축된 이미지를 API에 전송 (원본 아님 — 업로드 속도 개선)
+        formData.append("image", apiImageFile);
       } else if (inputType === "text" && pending?.text) {
         formData.append("text", pending.text);
       }
@@ -162,6 +183,10 @@ export default function AnalyzingPage({ recipeId }: { recipeId: string }) {
       // 성공한 결과를 캐시에 저장
       if (inputHash) {
         try { setCachedExtraction(inputHash, extraction); } catch { /* 무시 */ }
+      }
+
+      if (process.env.NODE_ENV !== "production") {
+        console.log(JSON.stringify({ tag: "client_perf", cacheHit: false, imageProcessingMs, totalDurationMs: Date.now() - clientStart, imageSize: apiImageFile?.size ?? 0, originalSize: files[0]?.size ?? 0 }));
       }
 
       trackEvent("Recipe Extracted", {
@@ -199,6 +224,8 @@ export default function AnalyzingPage({ recipeId }: { recipeId: string }) {
       let errorMsg = "레시피를 불러오지 못했어요. 다시 시도해 주세요.";
       if (errorCode === "quota_exceeded") {
         errorMsg = "무료 사용 한도를 초과했어요. 잠시 후 다시 시도해 주세요.";
+      } else if (errorCode === "gemini_timeout") {
+        errorMsg = "AI 응답 시간이 초과됐어요. 잠시 후 다시 시도해 주세요.";
       } else if (errorCode === "service_unavailable") {
         errorMsg = "AI 서비스가 혼잡해요. 잠시 후 다시 시도해 주세요.";
       } else if (errorCode === "steps_normalization_failed") {
