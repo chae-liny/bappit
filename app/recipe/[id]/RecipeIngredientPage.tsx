@@ -841,7 +841,7 @@ export default function RecipeIngredientPage({ recipeId }: { recipeId: string })
             {/* 선택한 재료 상세 안내 */}
             {excluded.length > 0 && (
               <div
-                className="!bg-bg-layer-basement -mx-page-x flex-1 p-5 rounded-t-xl"
+                className="!bg-bg-layer-basement -mx-page-x flex-1 p-4 rounded-t-xl"
                 style={{ paddingBottom: bottomCtaHeight + 24 }}
               >
 
