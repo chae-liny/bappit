@@ -32,8 +32,7 @@ export function IngredientChip({
       className={cn(
         "inline-flex items-center px-3.5 h-10 rounded-full",
         "type-label cursor-pointer select-none transition-colors",
-        // border-[1.5px] 양쪽 상태 고정 → 테두리 두께 차이로 인한 레이아웃 시프트 방지
-        "border-[1.5px]",
+        "border",
         "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus-ring focus-visible:ring-offset-1",
         "disabled:opacity-50 disabled:pointer-events-none",
         isSelected

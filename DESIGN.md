@@ -435,10 +435,10 @@ Semantic Token은 29개에서 26개로 줄었다. 앱과 Storybook은 각 Role �
 
 재료 선택 화면에서 각 재료를 나타내는 토글 칩이다. `IngredientChip` 컴포넌트를 사용한다. 선택한 재료 상세 영역은 `bg-layer-basement`, 각 재료 판정 카드는 `bg-layer-default` 표면에 표시한다. 하단 고정 CTA 컨테이너도 `bg-layer-default`를 사용한다.
 
-- **크기 고정 원칙:** 선택(Selected) / 미선택(Default) 양쪽에 `border-[1.5px]`를 항상 적용한다. 테두리 색만 전환하여 레이아웃 시프트를 방지한다.
+- **크기 고정 원칙:** 선택(Selected) / 미선택(Default) 양쪽에 `border`(1px)를 항상 적용한다. 테두리 색만 전환하여 레이아웃 시프트를 방지한다.
 - **상태별 변경 항목:** 배경색·테두리 색·수량 텍스트 컬러만 전환한다. padding, font-size, font-weight, line-height, border-width, 크기 관련 transform은 불변.
-- **Default:** `bg-bg-layer-default border-[1.5px] border-stroke-neutral-muted text-fg-neutral hover:bg-bg-neutral-muted active:bg-bg-neutral-weak` — 흰색 배경, 연한 테두리
-- **Selected:** `bg-bg-brand-weak border-[1.5px] border-stroke-brand-weak text-fg-neutral active:bg-bg-brand-weak-pressed` — Butter 배경, 앰버 포인트 테두리
+- **Default:** `bg-bg-layer-default border border-stroke-neutral-muted text-fg-neutral hover:bg-bg-neutral-muted active:bg-bg-neutral-weak` — 흰색 배경, 연한 테두리
+- **Selected:** `bg-bg-brand-weak border border-stroke-brand-weak text-fg-neutral active:bg-bg-brand-weak-pressed` — Butter 배경, 앰버 포인트 테두리
 - **수량 텍스트:** `type-body-2` (14px/400). Default → `text-fg-neutral-subtle`, Selected → `text-fg-neutral-muted`
 
 ### SelectionButtonGroup

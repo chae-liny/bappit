@@ -382,8 +382,8 @@ export default function DesignSystemPage() {
             <div className="flex flex-wrap gap-2 items-center">
               <Badge variant="default">badge (sm · 8px)</Badge>
               <Badge variant="essential">essential</Badge>
-              <span className="px-3.5 py-1 rounded-full h-10 inline-flex items-center border-[1.5px] border-stroke-neutral-muted bg-bg-layer-default text-xs text-fg-neutral">chip (미선택)</span>
-              <span className="px-3.5 py-1 rounded-full h-10 inline-flex items-center border-[1.5px] border-stroke-brand-weak bg-bg-brand-weak text-xs text-fg-neutral">chip (선택)</span>
+              <span className="px-3.5 py-1 rounded-full h-10 inline-flex items-center border border-stroke-neutral-muted bg-bg-layer-default text-xs text-fg-neutral">chip (미선택)</span>
+              <span className="px-3.5 py-1 rounded-full h-10 inline-flex items-center border border-stroke-brand-weak bg-bg-brand-weak text-xs text-fg-neutral">chip (선택)</span>
             </div>
           </div>
         </Section>
