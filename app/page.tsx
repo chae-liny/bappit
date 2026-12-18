@@ -77,19 +77,19 @@ export default function UploadPage() {
         <div className="mb-3 flex items-start gap-0">
           <div className="flex-1 min-w-0">
             <p className="type-caption text-fg-neutral-subtle text-center mb-1">캡처한 레시피</p>
-            <div className="relative h-36 rounded-lg overflow-hidden bg-bg-neutral-muted">
+            <div className="relative h-[137px] rounded-lg overflow-hidden bg-bg-neutral-muted">
               <Image src="/image/before.png" alt="Before 레시피" fill className="object-contain" />
             </div>
           </div>
           <div className="shrink-0 flex flex-col">
             <div aria-hidden className="h-[1.125rem] mb-1" />
-            <div className="h-36 flex items-center">
+            <div className="h-[137px] flex items-center">
               <ChevronRight className="w-3 h-3 text-fg-neutral-subtle" />
             </div>
           </div>
           <div className="flex-1 min-w-0">
             <p className="type-caption text-fg-neutral-subtle text-center mb-1">내 재료로 정리</p>
-            <div className="relative h-36 rounded-lg overflow-hidden bg-bg-neutral-muted">
+            <div className="relative h-[137px] rounded-lg overflow-hidden bg-bg-neutral-muted">
               <Image src="/image/after.png" alt="After 레시피" fill className="object-contain" />
             </div>
           </div>
