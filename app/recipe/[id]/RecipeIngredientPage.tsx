@@ -803,26 +803,23 @@ export default function RecipeIngredientPage({ recipeId }: { recipeId: string })
         <div className="flex-1 flex flex-col px-page-x pt-0 space-y-8">
 
           {/* 불러온 레시피 */}
-          <div className="flex items-center justify-between gap-3 px-4 py-3 rounded-lg bg-bg-neutral-muted mb-6">
-            <div className="min-w-0">
-              <p className="type-caption text-fg-neutral-muted">레시피</p>
-              <p className="type-label truncate">{state.extraction.title ?? "레시피"}</p>
-            </div>
+          <div className="flex items-center justify-between gap-3 px-4 py-3 min-h-12 rounded-lg bg-bg-neutral-muted mb-6">
+            <p className="type-label text-fg-neutral min-w-0 line-clamp-2">{state.extraction.title ?? "레시피"}</p>
             <button
               onClick={() => setShowOriginal(true)}
-              className="shrink-0 type-caption-strong text-fg-neutral-muted hover:text-fg-neutral transition-colors"
+              className="shrink-0 whitespace-nowrap text-[12px] font-medium text-fg-neutral-muted hover:text-fg-neutral transition-colors"
             >
-              이미지 보기
+              원본 보기
             </button>
           </div>
 
           {/* 안내 문구 */}
-          <div className="!mt-0 mb-4">
+          <div className="!mt-0 mb-5">
             <h2 className="type-heading-1 text-fg-neutral">
               없는 재료를 골라주세요.
             </h2>
             <p className="mt-0.5 type-body-2 text-fg-neutral-muted">
-              재료를 선택하면 대체하거나 빼도 되는지 알려드려요.
+              대신 쓸 수 있는 재료나 생략 가능 여부를 알려드려요.
             </p>
           </div>
 
