@@ -10,6 +10,7 @@ export const pastelPalette = {
     { step: "700", hex: "#827032" },
     { step: "800", hex: "#605224" },
     { step: "900", hex: "#3A3414" },
+    { step: "vivid", hex: "#B88A00" },
   ],
   green: [
     { step: "100", hex: "#EAF5E5" },

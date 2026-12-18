@@ -18,6 +18,8 @@ colors:
   bg-brand-solid-pressed: "#000000"
   bg-brand-weak: "#FFF8D6"
   stroke-brand-solid: "#171717"
+  stroke-brand-weak: "#B88A00"
+  bg-brand-weak-pressed: "#F4E9B6"
   bg-positive-weak: "#D8EFCB"
   fg-positive-contrast: "#2A3A1E"
   bg-warning-weak: "#FFF8D6"
@@ -180,7 +182,7 @@ UI는 **뉴트럴 그레이 팔레트**를 중심으로 한다. 오렌지나 강
 | 800 | #92400E → #534B1E | #166534 → #3D522D | #991B1B → #693C39 | #1E40AF → #2F4D6C |
 | 900 | #78350F → #3A3414 | #14532D → #2A3A1E | #7F1D1D → #4B2A27 | #1E3A8A → #20364D |
 
-동일 단계는 OKLCH의 명도와 채도를 맞춘다. 200은 지정된 HEX를 유지하며 Gray는 기존 값을 사용한다. Tailwind 유틸리티는 `bg-palette-amber-200`처럼 `palette-{계열}-{단계}`를 참조한다.
+동일 단계는 OKLCH의 명도와 채도를 맞춘다. 200은 지정된 HEX를 유지하며 Gray는 기존 값을 사용한다. Tailwind 유틸리티는 `bg-palette-amber-200`처럼 `palette-{계열}-{단계}`를 참조한다. Amber와 Red는 `palette-amber-vivid`(#B88A00), `palette-red-vivid`(#FF4242)의 채도 높은 별도 단계가 추가되어 있다.
 
 ### Semantic Color 네이밍
 
@@ -210,13 +212,13 @@ Tailwind는 CSS 컬러 이름 앞에 적용 속성 접두사를 붙인다. 예�
 
 | Semantic Token | Property | Primitive | HEX | Tailwind | 서비스 사용처 |
 |---|---|---|---|---|---|
-| `bg-neutral-muted` | Background | `palette-gray-100` | `#F5F5F5` | `bg-bg-neutral-muted` | 홈 예시·안내, 재료 칩 기본 상태, 대체재 선택, 조리 순번, 판단 불가 배지 |
+| `bg-neutral-muted` | Background | `palette-gray-100` | `#F5F5F5` | `bg-bg-neutral-muted` | 홈 예시·안내, 재료 칩 미선택 호버, 대체재 선택, 조리 순번, 판단 불가 배지 |
 | `bg-neutral-weak` | Background | `palette-gray-200` | `#E9E9E9` | `bg-bg-neutral-weak` | 선택 행, 레시피 탭 및 입력 배경 |
 | `bg-neutral-solid` | Background | `palette-gray-300` | `#D4D4D4` | `bg-bg-neutral-solid` | 레시피 하단의 재료 선택 바꾸기, 다른 레시피 올리기, 기존 레시피대로 정리하기 버튼 |
 | `fg-neutral` | Foreground | `palette-gray-800` | `#171717` | `text-fg-neutral` | 본문, 타이틀, 주요 아이콘 |
 | `fg-neutral-muted` | Foreground | `palette-gray-600` | `#555555` | `text-fg-neutral-muted` | 보조 설명, 변경 사항 카드의 레이블 및 조리 안내 |
 | `fg-neutral-subtle` | Foreground | `palette-gray-500` | `#6F6F6F` | `text-fg-neutral-subtle` | 흰색·Gray 100 표면의 재료 수량, 레시피 메타데이터, 안내 |
-| `stroke-neutral-muted` | Stroke | `palette-gray-200` | `#E9E9E9` | `border-stroke-neutral-muted` | 레시피 카드 섹션, 변경 사항 카드, 하단 CTA 영역 구분 |
+| `stroke-neutral-muted` | Stroke | `palette-gray-200` | `#E9E9E9` | `border-stroke-neutral-muted` | 재료 칩 미선택 테두리, 레시피 카드 섹션, 변경 사항 카드, 하단 CTA 영역 구분 |
 | `stroke-focus-ring` | Stroke | `palette-gray-500` | `#6F6F6F` | `border-stroke-focus-ring` | Button, 입력 요소, 재료 칩 및 대체재 선택의 키보드 포커스 |
 | `stroke-neutral-weak` | Stroke | `palette-gray-500` | `#6F6F6F` | `border-stroke-neutral-weak` | 텍스트 입력과 아웃라인 버튼 식별 외곽선 |
 
@@ -224,11 +226,13 @@ Tailwind는 CSS 컬러 이름 앞에 적용 속성 접두사를 붙인다. 예�
 
 | Semantic Token | Property | Primitive | HEX | Tailwind | 서비스 사용처 |
 |---|---|---|---|---|---|
-| `fg-on-brand-solid` | Foreground | `palette-gray-00` | `#FFFFFF` | `text-fg-on-brand-solid` | 브랜드 CTA·로딩 아이콘, 선택 재료 칩 및 홈 업로드 아이콘 |
+| `fg-on-brand-solid` | Foreground | `palette-gray-00` | `#FFFFFF` | `text-fg-on-brand-solid` | 브랜드 CTA·로딩 아이콘, 홈 업로드 아이콘 |
 | `bg-brand-solid` | Background | `palette-gray-800` | `#171717` | `bg-bg-brand-solid` | 브랜드 CTA |
 | `bg-brand-solid-pressed` | Background | `palette-gray-900` | `#000000` | `bg-bg-brand-solid-pressed` | 브랜드 CTA 누름 |
-| `bg-brand-weak` | Background | `palette-amber-200` | `#FFF8D6` | `bg-bg-brand-weak` | Butter 브랜드 포인트 |
+| `bg-brand-weak` | Background | `palette-amber-200` | `#FFF8D6` | `bg-bg-brand-weak` | Butter 브랜드 포인트, 재료 칩 선택 상태 배경 |
+| `bg-brand-weak-pressed` | Background | `palette-amber-200` | `#F4E9B6` | `bg-bg-brand-weak-pressed` | 재료 칩 선택 상태 눌림 |
 | `stroke-brand-solid` | Stroke | `palette-gray-800` | `#171717` | `border-stroke-brand-solid` | 선택 컨트롤 테두리 |
+| `stroke-brand-weak` | Stroke | `palette-amber-vivid` | `#B88A00` | `border-stroke-brand-weak` | 재료 칩 선택 상태의 브랜드 포인트 테두리 |
 
 #### Positive
 
@@ -431,11 +435,11 @@ Semantic Token은 29개에서 26개로 줄었다. 앱과 Storybook은 각 Role �
 
 재료 선택 화면에서 각 재료를 나타내는 토글 칩이다. `IngredientChip` 컴포넌트를 사용한다. 선택한 재료 상세 영역은 `bg-layer-basement`, 각 재료 판정 카드는 `bg-layer-default` 표면에 표시한다. 하단 고정 CTA 컨테이너도 `bg-layer-default`를 사용한다.
 
-- **크기 고정 원칙:** 선택(Selected) / 미선택(Default) 양쪽에 `border border-transparent`를 항상 적용한다. border를 한쪽 상태에만 넣으면 선택 시 width가 2px 증가하는 레이아웃 쉬프트가 발생한다.
-- **상태별 변경 항목:** 배경색·텍스트 컬러만 전환한다. padding, font-size, font-weight, line-height, border-width, 크기 관련 transform은 불변.
-- **Default:** `bg-bg-neutral-muted border border-transparent text-fg-neutral` — 연한 그레이 배경
-- **Selected:** `bg-bg-brand-solid border border-transparent text-fg-on-brand-solid` — 브랜드 배경
-- **수량 텍스트:** `type-body-2` (14px/400). Default → `text-fg-neutral-muted`, Selected → `text-fg-on-brand-solid/70`
+- **크기 고정 원칙:** 선택(Selected) / 미선택(Default) 양쪽에 `border-[1.5px]`를 항상 적용한다. 테두리 색만 전환하여 레이아웃 시프트를 방지한다.
+- **상태별 변경 항목:** 배경색·테두리 색·수량 텍스트 컬러만 전환한다. padding, font-size, font-weight, line-height, border-width, 크기 관련 transform은 불변.
+- **Default:** `bg-bg-layer-default border-[1.5px] border-stroke-neutral-muted text-fg-neutral hover:bg-bg-neutral-muted active:bg-bg-neutral-weak` — 흰색 배경, 연한 테두리
+- **Selected:** `bg-bg-brand-weak border-[1.5px] border-stroke-brand-weak text-fg-neutral active:bg-bg-brand-weak-pressed` — Butter 배경, 앰버 포인트 테두리
+- **수량 텍스트:** `type-body-2` (14px/400). Default → `text-fg-neutral-subtle`, Selected → `text-fg-neutral-muted`
 
 ### SelectionButtonGroup
 

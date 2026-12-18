@@ -382,7 +382,8 @@ export default function DesignSystemPage() {
             <div className="flex flex-wrap gap-2 items-center">
               <Badge variant="default">badge (sm · 8px)</Badge>
               <Badge variant="essential">essential</Badge>
-              <span className="px-3 py-1 rounded-full bg-bg-neutral-muted text-xs text-fg-neutral-muted">chip / full</span>
+              <span className="px-3.5 py-1 rounded-full h-10 inline-flex items-center border-[1.5px] border-stroke-neutral-muted bg-bg-layer-default text-xs text-fg-neutral">chip (미선택)</span>
+              <span className="px-3.5 py-1 rounded-full h-10 inline-flex items-center border-[1.5px] border-stroke-brand-weak bg-bg-brand-weak text-xs text-fg-neutral">chip (선택)</span>
             </div>
           </div>
         </Section>
@@ -412,7 +413,7 @@ export default function DesignSystemPage() {
             </div>
           </Row>
           {Object.entries(pastelPalette).map(([family, stops]) => (
-            <Row key={family} label={`${family} (100–900${family === "red" ? " + vivid" : ""})`}>
+            <Row key={family} label={`${family} (100–900${family === "red" || family === "amber" ? " + vivid" : ""})`}>
               <div className="w-full space-y-1">
                 {stops.map(({ step, hex }) => (
                   <div key={step} className="flex items-center gap-3">

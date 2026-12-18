@@ -57,7 +57,7 @@ export const Disabled: Story = {
 export const ChipGrid: Story = {
   name: "Grid / 여러 태그 배치",
   render: () => (
-    <div className="p-4 max-w-sm bg-bg-neutral-muted rounded-xl">
+    <div className="p-4 max-w-sm bg-bg-layer-basement rounded-xl">
       <div className="flex flex-wrap gap-2">
         {[
           { name: "닭 가슴살", amount: "200g", selected: false },
