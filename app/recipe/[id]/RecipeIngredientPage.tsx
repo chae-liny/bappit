@@ -858,7 +858,7 @@ export default function RecipeIngredientPage({ recipeId }: { recipeId: string })
           </div>
 
           {/* 재료 태그 그리드 */}
-          <div className="!mt-0 flex flex-col gap-5">
+          <div className="!mt-0 flex flex-col gap-5 flex-1">
             <div className="flex flex-wrap gap-2">
               {ingredients.map((ing) => (
                 <IngredientChip
