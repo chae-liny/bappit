@@ -113,20 +113,18 @@ export default function UploadPage() {
           </p>
         </div>
 
-        {/* Before / After */}
+        {/* A: Before / After */}
         <div className={cn(
-          // 비교 이미지 → 재료 대체 예시: 12 / 12 / 16px
-          "mb-3",
-          "[@media(min-height:900px)]:mb-4",
+          "mb-3 [@media(min-height:900px)]:mb-4",
           "flex items-start gap-0",
         )}>
           <div className="flex-1 min-w-0">
             <p className="type-caption text-fg-neutral-tertiary text-center mb-1">캡처한 레시피</p>
             <div className={cn(
               "relative rounded-lg overflow-hidden bg-bg-neutral-muted",
-              "h-[118px] sm:h-[100px]",
-              "max-sm:[@media(min-height:900px)]:h-[155px]",
-              "[@media(min-width:640px)_and_(min-height:900px)]:h-[132px]",
+              "h-[155px] sm:h-[130px]",
+              "max-sm:[@media(min-height:900px)]:h-[200px]",
+              "[@media(min-width:640px)_and_(min-height:900px)]:h-[175px]",
             )}>
               <Image src="/image/before.png" alt="Before 레시피" fill className="object-contain" />
             </div>
@@ -135,9 +133,9 @@ export default function UploadPage() {
             <div aria-hidden className="h-[1.125rem] mb-1" />
             <div className={cn(
               "flex items-center",
-              "h-[118px] sm:h-[100px]",
-              "max-sm:[@media(min-height:900px)]:h-[155px]",
-              "[@media(min-width:640px)_and_(min-height:900px)]:h-[132px]",
+              "h-[155px] sm:h-[130px]",
+              "max-sm:[@media(min-height:900px)]:h-[200px]",
+              "[@media(min-width:640px)_and_(min-height:900px)]:h-[175px]",
             )}>
               <ChevronRight className="w-4 h-4 text-fg-neutral-tertiary" />
             </div>
@@ -146,31 +144,31 @@ export default function UploadPage() {
             <p className="type-caption text-fg-neutral-tertiary text-center mb-1">내 재료로 정리</p>
             <div className={cn(
               "relative rounded-lg overflow-hidden bg-bg-neutral-muted",
-              "h-[118px] sm:h-[100px]",
-              "max-sm:[@media(min-height:900px)]:h-[155px]",
-              "[@media(min-width:640px)_and_(min-height:900px)]:h-[132px]",
+              "h-[155px] sm:h-[130px]",
+              "max-sm:[@media(min-height:900px)]:h-[200px]",
+              "[@media(min-width:640px)_and_(min-height:900px)]:h-[175px]",
             )}>
               <Image src="/image/after.png" alt="After 레시피" fill className="object-contain" />
             </div>
           </div>
         </div>
 
-        {/* Substitution example */}
-        <div className="rounded-lg p-3 bg-bg-layer-basement sm:mb-6 [@media(min-width:640px)_and_(min-height:900px)]:mb-12">
+        {/* A: 재료 대체 예시 */}
+        <div className="rounded-lg p-3 bg-bg-layer-basement">
           <p className="type-caption text-fg-neutral-secondary mb-0.5">없는 재료를 바꿔요</p>
           <p className="type-caption-strong text-fg-neutral-secondary">
             <span className="line-through text-fg-neutral-tertiary decoration-fg-neutral-disabled">굴소스</span> <span className="text-fg-neutral-tertiary font-normal">→</span> 진간장 + 멸치액젓 + 설탕
           </p>
         </div>
 
-        <div className="flex-1 min-h-6 sm:hidden" aria-hidden />
+        {/* Spacer A-B: 1:1 균등 배분, 최소 24px */}
+        <div className="flex-1 min-h-6" aria-hidden />
 
-        {/* Upload area – primary CTA */}
+        {/* B: Upload area – primary CTA */}
         <button
           onClick={() => { trackEvent("Upload Picker Opened", {}); inputRef.current?.click(); }}
           className={cn(
             "w-full border-2 border-dashed rounded-xl flex flex-col items-center gap-3 transition-colors",
-            // 업로드 내부 패딩: 24px mobile / 28px desktop
             "py-10 [@media(min-height:900px)]:py-16",
             "bg-bg-brand-weak/80 border-stroke-brand-weak hover:bg-bg-brand-weak active:bg-bg-brand-weak",
           )}
@@ -186,20 +184,20 @@ export default function UploadPage() {
           </div>
         </button>
 
-        {/* Text input – secondary CTA */}
-        {/* 이미지 업로드 → 텍스트 입력: 12 / 12 / 16px */}
+        {/* B: Text input – secondary CTA */}
         <Button
           variant="outline"
           size="md"
-          className="mt-3 [@media(min-height:900px)]:mt-3 w-full"
+          className="mt-3 w-full"
           onClick={() => router.push("/text-input")}
         >
           텍스트로 입력하기
         </Button>
 
-        <div className="flex-1 min-h-0 max-sm:min-h-6" aria-hidden />
+        {/* Spacer B-C: 1:1 균등 배분, 최소 24px */}
+        <div className="flex-1 min-h-6" aria-hidden />
 
-        {/* Sample CTA */}
+        {/* C: Sample CTA */}
         <div className="flex flex-col items-center gap-2 pb-2">
           <p className="type-caption text-fg-neutral-tertiary">지금 준비된 레시피가 없나요?</p>
           <button
