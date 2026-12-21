@@ -3,7 +3,7 @@
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
-import { Plus, Info, ChevronRight } from "lucide-react";
+import { Plus, ChevronRight } from "lucide-react";
 import { setPendingUpload } from "@/lib/pending-upload";
 import { SAMPLE_RECIPE_ID } from "@/lib/demo-recipes";
 import { trackEvent } from "@/lib/analytics";
@@ -182,8 +182,8 @@ export default function UploadPage() {
           onClick={() => { trackEvent("Upload Picker Opened", {}); inputRef.current?.click(); }}
           className={cn(
             "w-full border-2 border-dashed rounded-xl flex flex-col items-center gap-3 transition-colors",
-            "py-10 [@media(max-width:639px)_and_(min-height:900px)]:py-12",
-            "[@media(max-width:639px)_and_(max-height:750px)]:py-4",
+            "py-12",
+            "[@media(max-width:639px)_and_(max-height:750px)]:py-6",
             "bg-bg-brand-weak/80 border-stroke-brand-weak hover:bg-bg-brand-weak active:bg-bg-brand-weak",
           )}
         >

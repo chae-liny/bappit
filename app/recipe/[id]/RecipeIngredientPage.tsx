@@ -883,7 +883,7 @@ export default function RecipeIngredientPage({ recipeId }: { recipeId: string })
 
       <div className={cn(
         "flex-1 w-full flex flex-col bg-bg-layer-floating",
-        excluded.length === 0 && "pb-40"
+        excluded.length === 0 && "pb-40 sm:pb-0"
       )}>
         <div className="flex-1 flex flex-col px-page-x pt-0 space-y-8">
 
