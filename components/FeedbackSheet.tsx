@@ -119,13 +119,21 @@ export function FeedbackSheet({ open, onOpenChange }: Props) {
             onInput={keepInputVisible}
             placeholder="밥핏을 사용하면서 불편했던 점이나 필요한 기능을 알려주세요."
             aria-label="서비스 의견"
-            className="type-caption min-h-32"
-            showCount
-            maxLength={MAX_CHARS}
+            className="type-body-2 min-h-32"
           />
-          {error && (
-            <p className="type-caption text-fg-critical-contrast mt-1 min-h-5" role="alert">{error}</p>
-          )}
+          <div className="flex items-center justify-between mt-2 min-h-5">
+            {error ? (
+              <p className="type-caption text-fg-critical-contrast" role="alert">{error}</p>
+            ) : (
+              <span />
+            )}
+            <p className={cn(
+              "type-caption ml-auto",
+              text.length >= MAX_CHARS ? "text-fg-warning-contrast" : "text-fg-neutral-tertiary",
+            )}>
+              {text.length}/{MAX_CHARS}
+            </p>
+          </div>
         </div>
 
         {/* Footer */}
