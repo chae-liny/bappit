@@ -182,7 +182,7 @@ export default function UploadPage() {
           onClick={() => { trackEvent("Upload Picker Opened", {}); inputRef.current?.click(); }}
           className={cn(
             "w-full border-2 border-dashed rounded-xl flex flex-col items-center gap-3 transition-colors",
-            "py-10 [@media(max-width:639px)_and_(min-height:900px)]:py-16",
+            "py-10 [@media(max-width:639px)_and_(min-height:900px)]:py-12",
             "[@media(max-width:639px)_and_(max-height:750px)]:py-4",
             "bg-bg-brand-weak/80 border-stroke-brand-weak hover:bg-bg-brand-weak active:bg-bg-brand-weak",
           )}
@@ -191,7 +191,7 @@ export default function UploadPage() {
             <Plus className="w-6 h-6 text-fg-on-brand-solid" />
           </div>
           <div className="text-center">
-            <p className="type-heading-3">레시피 캡처 올리기</p>
+            <p className="type-label">레시피 캡처 올리기</p>
             <p className="type-caption text-fg-neutral-tertiary mt-0.5">
               최대 3장 · 재료와 조리 순서가 보이도록 업로드
             </p>
