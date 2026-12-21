@@ -93,7 +93,7 @@ export function FeedbackSheet({ open, onOpenChange }: Props) {
       >
         {/* Header */}
         <div className="flex items-center justify-between px-5 pt-5 pb-0 shrink-0">
-          <DialogTitle className="type-label text-fg-neutral-primary">의견 남기기</DialogTitle>
+          <DialogTitle className="text-fg-neutral-primary">의견 남기기</DialogTitle>
           <DialogDescription className="sr-only">서비스 의견 입력</DialogDescription>
           <Button
             variant="ghost"
