@@ -94,11 +94,11 @@ export default function UploadPage() {
       <div className="w-full px-page-x flex-1 flex flex-col pt-[calc(1.25rem+env(safe-area-inset-top))] pb-[calc(1.25rem+env(safe-area-inset-bottom))]">
         {/* Hero */}
         <div className={cn(
-          "mb-7 [@media(min-height:900px)]:mb-9",
+          "mb-7 [@media(max-width:639px)_and_(min-height:900px)]:mb-9",
           "[@media(max-width:639px)_and_(max-height:750px)]:mb-2",
         )}>
           <div className={cn(
-            "flex items-center justify-between mb-7 [@media(min-height:900px)]:mb-8",
+            "flex items-center justify-between mb-7 [@media(max-width:639px)_and_(min-height:900px)]:mb-8",
             "[@media(max-width:639px)_and_(max-height:750px)]:mb-3",
           )}>
             <Image src="/bappit.svg" alt="bappit" width={73} height={20} priority />
@@ -121,7 +121,7 @@ export default function UploadPage() {
 
         {/* A: Before / After */}
         <div className={cn(
-          "mb-3 [@media(min-height:900px)]:mb-4",
+          "mb-3 [@media(max-width:639px)_and_(min-height:900px)]:mb-4",
           "[@media(max-width:639px)_and_(max-height:750px)]:mb-2",
           "flex items-start gap-0",
         )}>
@@ -130,7 +130,7 @@ export default function UploadPage() {
             <div className={cn(
               "relative rounded-lg overflow-hidden bg-bg-neutral-muted",
               "h-[155px]",
-              "[@media(min-height:900px)]:h-[200px]",
+              "[@media(max-width:639px)_and_(min-height:900px)]:h-[200px]",
               "[@media(max-width:639px)_and_(max-height:750px)]:h-[105px]",
             )}>
               <Image src="/image/before.png" alt="Before 레시피" fill className="object-contain" />
@@ -141,7 +141,7 @@ export default function UploadPage() {
             <div className={cn(
               "flex items-center",
               "h-[155px]",
-              "[@media(min-height:900px)]:h-[200px]",
+              "[@media(max-width:639px)_and_(min-height:900px)]:h-[200px]",
               "[@media(max-width:639px)_and_(max-height:750px)]:h-[105px]",
             )}>
               <ChevronRight className="w-4 h-4 text-fg-neutral-tertiary" />
@@ -152,7 +152,7 @@ export default function UploadPage() {
             <div className={cn(
               "relative rounded-lg overflow-hidden bg-bg-neutral-muted",
               "h-[155px]",
-              "[@media(min-height:900px)]:h-[200px]",
+              "[@media(max-width:639px)_and_(min-height:900px)]:h-[200px]",
               "[@media(max-width:639px)_and_(max-height:750px)]:h-[105px]",
             )}>
               <Image src="/image/after.png" alt="After 레시피" fill className="object-contain" />
@@ -182,7 +182,7 @@ export default function UploadPage() {
           onClick={() => { trackEvent("Upload Picker Opened", {}); inputRef.current?.click(); }}
           className={cn(
             "w-full border-2 border-dashed rounded-xl flex flex-col items-center gap-3 transition-colors",
-            "py-10 [@media(min-height:900px)]:py-16",
+            "py-10 [@media(max-width:639px)_and_(min-height:900px)]:py-16",
             "[@media(max-width:639px)_and_(max-height:750px)]:py-4",
             "bg-bg-brand-weak/80 border-stroke-brand-weak hover:bg-bg-brand-weak active:bg-bg-brand-weak",
           )}
