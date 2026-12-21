@@ -93,7 +93,7 @@ export default function UploadPage() {
     <div className="min-h-dvh flex flex-col">
       <div className="sm:max-w-content-max mx-auto w-full px-page-x flex-1 flex flex-col pt-[calc(1.25rem+env(safe-area-inset-top))] pb-[calc(1.25rem+env(safe-area-inset-bottom))]">
         {/* Hero */}
-        <div className="mb-8 [@media(min-height:900px)]:mb-9">
+        <div className="mb-7 [@media(min-height:900px)]:mb-9">
           <div className="flex items-center justify-between mb-7 [@media(min-height:900px)]:mb-8">
             <Image src="/bappit.svg" alt="bappit" width={73} height={20} priority />
             <Button
@@ -106,7 +106,7 @@ export default function UploadPage() {
             </Button>
           </div>
           <h1 className="type-title-1 text-fg-neutral-primary">
-            캡처만 해둔 레시피, <br />내 재료에 맞게.
+            캡처만 해둔 레시피, 내 재료에 맞게!
           </h1>
           <p className="mt-1 type-body-1 text-fg-neutral-secondary">
             없는 재료는 대체하고, 한눈에 볼 수 있게 정리해요.
@@ -171,7 +171,7 @@ export default function UploadPage() {
           className={cn(
             "w-full border-2 border-dashed rounded-xl flex flex-col items-center gap-3 transition-colors",
             // 업로드 내부 패딩: 24px mobile / 28px desktop
-            "py-12 [@media(min-height:900px)]:py-16",
+            "py-10 [@media(min-height:900px)]:py-16",
             "bg-bg-brand-weak/80 border-stroke-brand-weak hover:bg-bg-brand-weak active:bg-bg-brand-weak",
           )}
         >
