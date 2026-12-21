@@ -45,6 +45,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           "sm:w-[min(393px,calc((100dvh-48px)*393/852))]",
           "sm:min-w-[360px]",
           "sm:overflow-y-auto",
+          "sm:rounded-2xl",
         )}>
           <MixpanelPageTracker />
           {children}
