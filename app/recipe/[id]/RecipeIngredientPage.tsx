@@ -279,28 +279,28 @@ function unresolvedMessage(ingName: string): string {
 
 function StatusBadge({ ds, isEssential }: { ds: IngredientDisplayState; isEssential: boolean }) {
   if (isEssential || ds === "essential_missing") {
-    return <Badge variant="essential" className="type-caption-strong rounded-full whitespace-nowrap">필수 재료</Badge>;
+    return <Badge variant="essential" className="rounded-full">필수 재료</Badge>;
   }
   if (ds === "substitute_unconfirmed" || ds === "substitute_have") {
-    return <Badge variant="substitute" className="type-caption-strong rounded-full whitespace-nowrap">대체 가능</Badge>;
+    return <Badge variant="substitute" className="rounded-full">대체 가능</Badge>;
   }
   if (ds === "substitute_omitted") {
-    return <Badge variant="optional" className="type-caption-strong rounded-full whitespace-nowrap">없어도 무방</Badge>;
+    return <Badge variant="optional" className="rounded-full">없어도 무방</Badge>;
   }
   if (ds === "substitute_required" || ds === "failed") {
-    return <Badge variant="replacement_needed" className="type-caption-strong rounded-full whitespace-nowrap">대체재 필요</Badge>;
+    return <Badge variant="replacement_needed" className="rounded-full">대체재 필요</Badge>;
   }
   if (ds === "substitute_uncertain") {
-    return <Badge variant="uncertain" className="type-caption-strong rounded-full whitespace-nowrap">판단 불가</Badge>;
+    return <Badge variant="uncertain" className="rounded-full">판단 불가</Badge>;
   }
   if (ds === "optional" || ds === "optional_fallback") {
-    return <Badge variant="optional" className="type-caption-strong rounded-full whitespace-nowrap">없어도 무방</Badge>;
+    return <Badge variant="optional" className="rounded-full">없어도 무방</Badge>;
   }
   if (ds === "method_change" || ds === "method_change_fallback") {
-    return <Badge variant="method_change" className="type-caption-strong rounded-full whitespace-nowrap">조리법 변경</Badge>;
+    return <Badge variant="method_change" className="rounded-full">조리법 변경</Badge>;
   }
   if (ds === "uncertain") {
-    return <Badge variant="uncertain" className="type-caption-strong rounded-full whitespace-nowrap">판단 불가</Badge>;
+    return <Badge variant="uncertain" className="rounded-full">판단 불가</Badge>;
   }
   return null;
 }
@@ -840,7 +840,7 @@ export default function RecipeIngredientPage({ recipeId }: { recipeId: string })
   if (!state) {
     return (
       <div className="min-h-dvh flex items-center justify-center">
-        <Spinner className="size-6 text-fg-neutral" />
+        <Spinner className="size-6 text-fg-neutral-primary" />
       </div>
     );
   }
@@ -848,7 +848,7 @@ export default function RecipeIngredientPage({ recipeId }: { recipeId: string })
   return (
     <div className="min-h-dvh flex flex-col">
       {/* Original image fullscreen overlay */}
-      {showOriginal && state.imageDataUrl && (
+      {showOriginal && (state.imageDataUrl || state.inputType === "sample") && (
         <div
           className="fixed inset-y-0 left-1/2 -translate-x-1/2 w-full sm:max-w-content-max z-50 bg-bg-layer-overlay flex items-center justify-center"
           onClick={() => setShowOriginal(false)}
@@ -861,7 +861,11 @@ export default function RecipeIngredientPage({ recipeId }: { recipeId: string })
             <X className="w-5 h-5" />
           </button>
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={state.imageDataUrl} alt="원본 레시피" className="max-w-full max-h-full object-contain" />
+          <img
+            src={state.imageDataUrl ?? "/image/원팬 나폴리탄.png"}
+            alt="원본 레시피"
+            className="max-w-full max-h-full object-contain"
+          />
         </div>
       )}
 
@@ -869,7 +873,7 @@ export default function RecipeIngredientPage({ recipeId }: { recipeId: string })
       <div ref={headerRef} className="sticky top-0 z-20 bg-bg-layer-floating px-page-x py-4 pt-[calc(1rem+env(safe-area-inset-top))] flex items-center gap-3">
         <button
           onClick={() => router.back()}
-          className="text-fg-neutral hover:text-fg-neutral transition-colors"
+          className="text-fg-neutral-primary hover:text-fg-neutral-primary transition-colors"
           aria-label="뒤로"
         >
           <ChevronLeft className="w-6 h-6" />
@@ -885,11 +889,11 @@ export default function RecipeIngredientPage({ recipeId }: { recipeId: string })
 
           {/* 불러온 레시피 */}
           <div className="flex items-center justify-between gap-3 px-4 py-3 min-h-12 rounded-lg bg-bg-neutral-muted mb-6">
-            <p className="type-label text-fg-neutral min-w-0 line-clamp-2">{state.extraction.title ?? "레시피"}</p>
-            {state.imageDataUrl && (
+            <p className="type-label text-fg-neutral-primary min-w-0 line-clamp-2">{state.extraction.title ?? "레시피"}</p>
+            {(state.imageDataUrl || state.inputType === "sample") && (
               <button
                 onClick={() => setShowOriginal(true)}
-                className="shrink-0 whitespace-nowrap text-[12px] font-medium text-fg-neutral-muted hover:text-fg-neutral transition-colors"
+                className="shrink-0 whitespace-nowrap text-[12px] font-medium text-fg-neutral-secondary hover:text-fg-neutral-primary transition-colors"
               >
                 원본 보기
               </button>
@@ -898,10 +902,10 @@ export default function RecipeIngredientPage({ recipeId }: { recipeId: string })
 
           {/* 안내 문구 */}
           <div className="!mt-0 mb-5">
-            <h2 className="type-heading-1 text-fg-neutral">
+            <h2 className="type-heading-1 text-fg-neutral-primary">
               없는 재료를 골라주세요.
             </h2>
-            <p className="mt-0.5 type-body-2 text-fg-neutral-muted">
+            <p className="mt-1 type-body-2 text-fg-neutral-secondary">
               선택한 재료를 대체하거나 빼도 되는지 알려드려요.
             </p>
           </div>
@@ -931,10 +935,10 @@ export default function RecipeIngredientPage({ recipeId }: { recipeId: string })
 
 
                 <div className="flex items-center justify-between mb-3">
-                  <span className="type-label text-fg-neutral">없는 재료 {excluded.length}개</span>
+                  <span className="type-label text-fg-neutral-primary">없는 재료 {excluded.length}개</span>
                   <button
                     onClick={resetAll}
-                    className="type-caption text-fg-neutral-subtle hover:text-fg-neutral transition-colors"
+                    className="type-caption text-fg-neutral-tertiary hover:text-fg-neutral-primary transition-colors"
                   >
                     초기화
                   </button>
@@ -968,12 +972,12 @@ export default function RecipeIngredientPage({ recipeId }: { recipeId: string })
                           <div className="flex flex-wrap items-baseline gap-x-1.5 gap-y-0.5">
                             <span className={cn(
                               "type-label",
-                              isBaseStrikethrough(ds) && "line-through text-fg-neutral-subtle"
+                              isBaseStrikethrough(ds) && "line-through text-fg-neutral-tertiary"
                             )}>
                               {ing.name}
                             </span>
                             <span className={cn(
-                              "type-caption text-fg-neutral-subtle",
+                              "type-caption text-fg-neutral-tertiary",
                               isBaseStrikethrough(ds) && "line-through"
                             )}>
                               {formatIngredientAmount(ing.amount, ing.suggested_amount)}
@@ -1018,7 +1022,7 @@ export default function RecipeIngredientPage({ recipeId }: { recipeId: string })
       >
         <div>
           {ctaHint && (
-            <p className="mb-2 type-caption text-fg-neutral-muted text-center whitespace-pre-line">{ctaHint}</p>
+            <p className="mb-2 type-caption text-fg-neutral-secondary text-center whitespace-pre-line">{ctaHint}</p>
           )}
           <RecipeIngredientCtaButtons
             showPersonalized={showPersonalized}
@@ -1068,9 +1072,9 @@ function InlineVerdictSection({
     return (
       <div className="space-y-2">
         {conflictReason && (
-          <p className="type-caption text-fg-neutral-muted">{conflictReason}</p>
+          <p className="type-caption text-fg-neutral-secondary">{conflictReason}</p>
         )}
-        <p className="type-body- text-fg-neutral whitespace-pre-line">
+        <p className="type-body- text-fg-neutral-primary whitespace-pre-line">
           {toLines(note ?? "없어도 완성할 수 있어요.")}
         </p>
       </div>
@@ -1084,16 +1088,16 @@ function InlineVerdictSection({
       : filteredVerdict.tool?.name ?? null;
     return (
       <div className="space-y-2">
-        <p className="type-body-2 text-fg-neutral flex items-start gap-1.5">
-          <ArrowLeftRight className="w-4 h-4 text-fg-neutral-subtle shrink-0 mt-0.5" />
+        <p className="type-body-2 text-fg-neutral-primary flex items-start gap-1.5">
+          <ArrowLeftRight className="w-4 h-4 text-fg-neutral-tertiary shrink-0 mt-0.5" />
           <span className="whitespace-pre-line">{toLines(filteredVerdict.reason)}</span>
         </p>
         {filteredVerdict.taste_note && (
-          <p className="type-body-2 text-fg-neutral whitespace-pre-line">{toLines(filteredVerdict.taste_note)}</p>
+          <p className="type-body-2 text-fg-neutral-primary whitespace-pre-line">{toLines(filteredVerdict.taste_note)}</p>
         )}
         {toolName && (
-          <p className="type-body-2 text-fg-neutral-muted">
-            이 방법에는 <span className="type-label text-fg-neutral">{toolName}</span>{iGa(toolName)} 필요해요.
+          <p className="type-body-2 text-fg-neutral-secondary">
+            이 방법에는 <span className="type-label text-fg-neutral-primary">{toolName}</span>{iGa(toolName)} 필요해요.
           </p>
         )}
       </div>
@@ -1105,10 +1109,10 @@ function InlineVerdictSection({
     return (
       <div className="space-y-2">
         {conflictReason && (
-          <p className="type-caption text-fg-neutral-muted">{conflictReason}</p>
+          <p className="type-caption text-fg-neutral-secondary">{conflictReason}</p>
         )}
-        <p className="type-body-2 text-fg-neutral flex items-start gap-1.5">
-          <ArrowLeftRight className="w-4 h-4 text-fg-neutral-subtle shrink-0 mt-0.5" />
+        <p className="type-body-2 text-fg-neutral-primary flex items-start gap-1.5">
+          <ArrowLeftRight className="w-4 h-4 text-fg-neutral-tertiary shrink-0 mt-0.5" />
           <span className="whitespace-pre-line">{toLines(fallback)}</span>
         </p>
       </div>
@@ -1118,8 +1122,8 @@ function InlineVerdictSection({
   if (displayState === "uncertain") {
     return (
       <div className="space-y-2">
-        {conflictReason && <p className="type-caption text-fg-neutral-muted">{conflictReason}</p>}
-        <p className="type-body-2 text-fg-neutral whitespace-pre-line">
+        {conflictReason && <p className="type-caption text-fg-neutral-secondary">{conflictReason}</p>}
+        <p className="type-body-2 text-fg-neutral-primary whitespace-pre-line">
           {toLines(filteredVerdict?.reason ?? "대체 및 생략 가능 여부를 판단할 수 없어요.")}
         </p>
       </div>
@@ -1147,23 +1151,23 @@ function InlineVerdictSection({
       <div>
         {/* 충돌 이유 (후보가 변경된 경우) */}
         {conflictReason && (
-          <p className="mb-2 type-caption text-fg-neutral-muted">{conflictReason}</p>
+          <p className="mb-2 type-caption text-fg-neutral-secondary">{conflictReason}</p>
         )}
 
         {/* 대체 재료: CornerDownRight + 재료명·수량 */}
         <div className="flex items-start gap-1">
-          <CornerDownRight className="w-4 h-4 text-fg-neutral-subtle shrink-0 mt-1" />
+          <CornerDownRight className="w-4 h-4 text-fg-neutral-tertiary shrink-0 mt-1" />
           <div className="flex flex-wrap items-baseline gap-x-1.5 gap-y-0.5">
             {reps.map((r, i) => (
               <span key={i} className="whitespace-nowrap">
-                {i > 0 && <span className="type-body-3 text-fg-neutral-subtle mr-1">+</span>}
+                {i > 0 && <span className="type-body-3 text-fg-neutral-tertiary mr-1">+</span>}
                 <span className={cn(
                   "type-heading-2",
-                  isSubstituteUnavailable && "text-fg-neutral-subtle"
+                  isSubstituteUnavailable && "text-fg-neutral-tertiary"
                 )}>
                   {r.name}
                 </span>
-                <span className="type-body-2 text-fg-neutral-subtle ml-1">{formatIngredientAmount(r.amount)}</span>
+                <span className="type-body-2 text-fg-neutral-tertiary ml-1">{formatIngredientAmount(r.amount)}</span>
               </span>
             ))}
           </div>
@@ -1177,25 +1181,25 @@ function InlineVerdictSection({
         )}
 
         {displayState === "substitute_omitted" && (
-          <p className="mt-2 type-body-2 text-fg-neutral whitespace-pre-line">
+          <p className="mt-2 type-body-2 text-fg-neutral-primary whitespace-pre-line">
             {toLines(ing.substitute_info?.omit_note ?? "대체 재료 없이 생략해도 만들 수 있어요.")}
           </p>
         )}
 
         {displayState === "substitute_required" && (
-          <p className="mt-2 type-body-2 text-fg-neutral whitespace-pre-line">
+          <p className="mt-2 type-body-2 text-fg-neutral-primary whitespace-pre-line">
             {toLines(ing.importance_reason ?? "대체 재료 없이 생략하면 요리의 완성도가 크게 떨어져요.")}
           </p>
         )}
 
         {displayState === "substitute_uncertain" && (
-          <p className="mt-2 type-body-2 text-fg-neutral-muted whitespace-pre-line">
+          <p className="mt-2 type-body-2 text-fg-neutral-secondary whitespace-pre-line">
             생략 가능 여부를 판단할 수 없어 원래 재료가 필요해요.
           </p>
         )}
 
         {/* 보유 여부 질문 + 있어요/없어요 선택 버튼 */}
-        <p id={`unconfirmed-${ing.id}`} className="mt-4 type-caption-strong text-fg-neutral-subtle">{questionText}</p>
+        <p id={`unconfirmed-${ing.id}`} className="mt-4 type-caption-strong text-fg-neutral-tertiary">{questionText}</p>
         <SelectionButtonGroup
           className="mt-2"
           value={status === "have" ? "have" : status === "dont_have" ? "dont_have" : null}
@@ -1210,9 +1214,9 @@ function InlineVerdictSection({
     return (
       <div className="space-y-2">
         {conflictReason && (
-          <p className="type-caption text-fg-neutral-muted">{conflictReason}</p>
+          <p className="type-caption text-fg-neutral-secondary">{conflictReason}</p>
         )}
-        <p className="type-body-2 text-fg-neutral whitespace-pre-line">
+        <p className="type-body-2 text-fg-neutral-primary whitespace-pre-line">
           {unresolvedMessage(ing.name)}
         </p>
       </div>

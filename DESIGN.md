@@ -8,9 +8,9 @@ colors:
   bg-neutral-weak: "#EDEDED"
   bg-neutral-solid: "#D9D9D9"
   bg-layer-overlay: "#000000"
-  fg-neutral: "#202020"
-  fg-neutral-muted: "#5D5D5D"
-  fg-neutral-subtle: "#777777"
+  fg-neutral-primary: "#202020"
+  fg-neutral-secondary: "#5D5D5D"
+  fg-neutral-tertiary: "#777777"
   fg-on-brand-solid: "#FFFFFF"
   stroke-neutral-muted: "#EDEDED"
   stroke-focus-ring: "#777777"
@@ -20,14 +20,14 @@ colors:
   stroke-brand-solid: "#171717"
   stroke-brand-weak: "#B88A00"
   bg-brand-weak-pressed: "#F4E9B6"
-  bg-positive-weak: "#D8EFCB"
-  fg-positive-contrast: "#2A3A1E"
+  bg-positive-weak: "#EAF5E5"
+  fg-positive-contrast: "#506B3D"
   bg-warning-weak: "#FFF8D6"
-  fg-warning-contrast: "#3A3414"
-  bg-critical-weak: "#FFD9D6"
-  fg-critical-contrast: "#4B2A27"
-  bg-informative-weak: "#D6E8FA"
-  fg-informative-contrast: "#20364D"
+  fg-warning-contrast: "#827032"
+  bg-critical-weak: "#FCE8E5"
+  fg-critical-contrast: "#88504B"
+  bg-informative-weak: "#E8F3FC"
+  fg-informative-contrast: "#3F658C"
   bg-layer-basement: "#F5F5F5"
   bg-layer-floating: "#FFFFFF"
   fg-on-layer-overlay: "#FFFFFF"
@@ -119,10 +119,10 @@ components:
     backgroundColor: "{colors.bg-brand-solid} / 85%"
   button-secondary:
     backgroundColor: "{colors.bg-neutral-muted}"
-    textColor: "{colors.fg-neutral}"
+    textColor: "{colors.fg-neutral-primary}"
     rounded: "{rounded.lg}"
   button-ghost:
-    textColor: "{colors.fg-neutral-subtle}"
+    textColor: "{colors.fg-neutral-tertiary}"
     rounded: "{rounded.xl}"
   button-destructive:
     backgroundColor: "{colors.bg-critical-weak}"
@@ -130,7 +130,7 @@ components:
     rounded: "{rounded.lg}"
   input:
     backgroundColor: "{colors.bg-layer-default}"
-    textColor: "{colors.fg-neutral}"
+    textColor: "{colors.fg-neutral-primary}"
     rounded: "{rounded.lg}"
     padding: 12px
   badge-essential:
@@ -144,7 +144,7 @@ components:
     textColor: "{colors.fg-positive-contrast}"
   badge-uncertain:
     backgroundColor: "{colors.bg-neutral-muted}"
-    textColor: "{colors.fg-neutral}"
+    textColor: "{colors.fg-neutral-primary}"
   badge-method-change:
     backgroundColor: "{colors.bg-informative-weak}"
     textColor: "{colors.fg-informative-contrast}"
@@ -215,9 +215,9 @@ Tailwind는 CSS 컬러 이름 앞에 적용 속성 접두사를 붙인다. 예�
 | `bg-neutral-muted` | Background | `palette-gray-100` | `#F5F5F5` | `bg-bg-neutral-muted` | 홈 예시·안내, 재료 칩 미선택 호버, 대체재 선택, 조리 순번, 판단 불가 배지 |
 | `bg-neutral-weak` | Background | `palette-gray-200` | `#E9E9E9` | `bg-bg-neutral-weak` | 선택 행, 레시피 탭 및 입력 배경 |
 | `bg-neutral-solid` | Background | `palette-gray-300` | `#D4D4D4` | `bg-bg-neutral-solid` | 레시피 하단의 재료 선택 바꾸기, 다른 레시피 올리기, 기존 레시피대로 정리하기 버튼 |
-| `fg-neutral` | Foreground | `palette-gray-800` | `#171717` | `text-fg-neutral` | 본문, 타이틀, 주요 아이콘 |
-| `fg-neutral-muted` | Foreground | `palette-gray-600` | `#555555` | `text-fg-neutral-muted` | 보조 설명, 변경 사항 카드의 레이블 및 조리 안내 |
-| `fg-neutral-subtle` | Foreground | `palette-gray-500` | `#6F6F6F` | `text-fg-neutral-subtle` | 흰색·Gray 100 표면의 재료 수량, 레시피 메타데이터, 안내 |
+| `fg-neutral-primary` | Foreground | `palette-gray-800` | `#171717` | `text-fg-neutral-primary` | 본문, 타이틀, 주요 아이콘 |
+| `fg-neutral-secondary` | Foreground | `palette-gray-600` | `#555555` | `text-fg-neutral-secondary` | 보조 설명, 변경 사항 카드의 레이블 및 조리 안내 |
+| `fg-neutral-tertiary` | Foreground | `palette-gray-500` | `#6F6F6F` | `text-fg-neutral-tertiary` | 흰색·Gray 100 표면의 재료 수량, 레시피 메타데이터, 안내 |
 | `stroke-neutral-muted` | Stroke | `palette-gray-200` | `#E9E9E9` | `border-stroke-neutral-muted` | 재료 칩 미선택 테두리, 레시피 카드 섹션, 변경 사항 카드, 하단 CTA 영역 구분 |
 | `stroke-focus-ring` | Stroke | `palette-gray-500` | `#6F6F6F` | `border-stroke-focus-ring` | Button, 입력 요소, 재료 칩 및 대체재 선택의 키보드 포커스 |
 | `stroke-neutral-weak` | Stroke | `palette-gray-500` | `#6F6F6F` | `border-stroke-neutral-weak` | 텍스트 입력과 아웃라인 버튼 식별 외곽선 |
@@ -238,29 +238,29 @@ Tailwind는 CSS 컬러 이름 앞에 적용 속성 접두사를 붙인다. 예�
 
 | Semantic Token | Property | Primitive | HEX | Tailwind | 서비스 사용처 |
 |---|---|---|---|---|---|
-| `bg-positive-weak` | Background | `palette-green-200` | `#D8EFCB` | `bg-bg-positive-weak` | 없어도 무방 배경 |
-| `fg-positive-contrast` | Foreground | `palette-green-900` | `#2A3A1E` | `text-fg-positive-contrast` | 없어도 무방 텍스트 |
+| `bg-positive-weak` | Background | `palette-green-100` | `#EAF5E5` | `bg-bg-positive-weak` | 없어도 무방 배경 |
+| `fg-positive-contrast` | Foreground | `palette-green-700` | `#506B3D` | `text-fg-positive-contrast` | 없어도 무방 텍스트 |
 
 #### Warning
 
 | Semantic Token | Property | Primitive | HEX | Tailwind | 서비스 사용처 |
 |---|---|---|---|---|---|
-| `bg-warning-weak` | Background | `palette-amber-200` | `#FFF8D6` | `bg-bg-warning-weak` | 대체 가능 배경 |
-| `fg-warning-contrast` | Foreground | `palette-amber-900` | `#3A3414` | `text-fg-warning-contrast` | 대체 가능 텍스트 |
+| `bg-warning-weak` | Background | `palette-amber-100` | `#FFF8D6` | `bg-bg-warning-weak` | 대체 가능 배경 |
+| `fg-warning-contrast` | Foreground | `palette-amber-700` | `#827032` | `text-fg-warning-contrast` | 대체 가능 텍스트 |
 
 #### Critical
 
 | Semantic Token | Property | Primitive | HEX | Tailwind | 서비스 사용처 |
 |---|---|---|---|---|---|
-| `bg-critical-weak` | Background | `palette-red-200` | `#FFD9D6` | `bg-bg-critical-weak` | 필수 재료 배지와 이미지 저장 오류 안내 배경 |
-| `fg-critical-contrast` | Foreground | `palette-red-900` | `#4B2A27` | `text-fg-critical-contrast` | 필수 재료 텍스트, 이미지 저장 오류 문구 및 실패 토스트 아이콘 |
+| `bg-critical-weak` | Background | `palette-red-100` | `#FCE8E5` | `bg-bg-critical-weak` | 필수 재료 배지와 이미지 저장 오류 안내 배경 |
+| `fg-critical-contrast` | Foreground | `palette-red-700` | `#88504B` | `text-fg-critical-contrast` | 필수 재료 텍스트, 이미지 저장 오류 문구 및 실패 토스트 아이콘 |
 
 #### Informative
 
 | Semantic Token | Property | Primitive | HEX | Tailwind | 서비스 사용처 |
 |---|---|---|---|---|---|
-| `bg-informative-weak` | Background | `palette-blue-200` | `#D6E8FA` | `bg-bg-informative-weak` | 조리법 변경 배경 |
-| `fg-informative-contrast` | Foreground | `palette-blue-900` | `#20364D` | `text-fg-informative-contrast` | 조리법 변경 텍스트 |
+| `bg-informative-weak` | Background | `palette-blue-100` | `#E8F3FC` | `bg-bg-informative-weak` | 조리법 변경 배경 |
+| `fg-informative-contrast` | Foreground | `palette-blue-700` | `#3F658C` | `text-fg-informative-contrast` | 조리법 변경 텍스트 |
 
 ### 마이그레이션 및 정리
 
@@ -272,8 +272,8 @@ Tailwind는 CSS 컬러 이름 앞에 적용 속성 접두사를 붙인다. 예�
 | `bg-layer-muted` | `bg-neutral-muted` / 화면 기반은 `bg-layer-basement` |
 | `bg-layer-solid-muted` | `bg-neutral-weak` |
 | `bg-layer-inverted` | `bg-layer-overlay` |
-| `fg-neutral-solid` | `fg-neutral` |
-| `fg-neutral-weak` | `fg-neutral-subtle` |
+| `fg-neutral-solid` | `fg-neutral-primary` |
+| `fg-neutral-weak` | `fg-neutral-tertiary` |
 | `fg-neutral-inverted` | `fg-on-brand-solid` / 뷰어에서는 `fg-on-layer-overlay` |
 | `stroke-neutral-solid-focused` | `stroke-focus-ring` |
 | `bg-brand-subtle` | `bg-brand-weak` |
@@ -302,7 +302,7 @@ Semantic Token은 29개에서 26개로 줄었다. 앱과 Storybook은 각 Role �
 | `bg-neutral-subtle` | `bg-neutral-muted` | 판단 불가 배경에 기존 Gray 100을 사용한다. 배경은 `#F3F4F6`에서 `#F5F5F5`로 조정되며 중복 Primitive를 제거한다. |
 | `fg-positive` | `fg-positive-muted` | 요약 카드의 레이블과 조리 안내를 같은 보조 텍스트 색으로 맞춘다. 레이블 굵기와 크기로 위계를 유지한다. |
 
-변경 사항 카드는 결과를 설명하는 보조 영역이다. 레이블과 조리 안내는 `fg-positive-muted`에서 `fg-neutral-muted`(Gray 600)로, 내부 구분선은 `stroke-positive-muted`에서 `stroke-neutral-muted`(Gray 200)로 통합했다. 긍정 판정 배지는 `fg-positive-contrast`를 사용한다.
+변경 사항 카드는 결과를 설명하는 보조 영역이다. 레이블과 조리 안내는 `fg-positive-muted`에서 `fg-neutral-secondary`(Gray 600)로, 내부 구분선은 `stroke-positive-muted`에서 `stroke-neutral-muted`(Gray 200)로 통합했다. 긍정 판정 배지는 `fg-positive-contrast`를 사용한다.
 
 `palette-recipe-summary-detail`과 `palette-recipe-summary-divider`를 제거했다. Primitive는 Gray·Amber·Green·Red·Blue의 계열과 밝기 단계로만 정의하며, 기존 46개 단계형 HEX를 유지한다.
 
@@ -345,8 +345,11 @@ Semantic Token은 29개에서 26개로 줄었다. 앱과 Storybook은 각 Role �
 
 아이콘 라이브러리로 **Lucide React**(`lucide-react`)만 사용한다.
 
-- 크기: `w-4 h-4`(16px) 기본, 강조 요소는 `w-5 h-5`(20px)
-- 색상: `text-fg-neutral`(강조) / `text-fg-neutral-muted`(보조) / `text-fg-neutral-subtle`(낮은 중요도 보조 아이콘) / `text-fg-neutral`(shadcn 연동), 맥락에 따라 시맨틱 컬러 사용
+- 크기: 3단계 — S `w-4 h-4`(16px) · M `w-5 h-5`(20px) · L `w-6 h-6`(24px)
+  - **S (16px):** 인라인 아이콘, 보조 액션, 버튼 내부 기본
+  - **M (20px):** 강조 액션, 네비게이션, SelectionButtonGroup
+  - **L (24px):** 업로드 등 주요 CTA 내부, 로딩 스피너(전체화면)
+- 색상: `text-fg-neutral-primary`(강조) / `text-fg-neutral-secondary`(보조) / `text-fg-neutral-tertiary`(낮은 중요도 보조 아이콘) / `text-fg-neutral-primary`(shadcn 연동), 맥락에 따라 시맨틱 컬러 사용
 - 굵기: 기본 `stroke-width="2"` 유지 (Lucide 기본값)
 - 다른 아이콘 라이브러리 혼용 금지
 
@@ -405,7 +408,7 @@ Semantic Token은 29개에서 26개로 줄었다. 앱과 Storybook은 각 Role �
 
 **Brand:** Primary 배경, Primary-foreground 텍스트, `rounded-lg`(16px) 형태. 한 화면의 가장 중요한 단일 액션에만 사용. 하단 고정 CTA 영역의 메인 버튼이 여기 해당한다.
 
-**Secondary:** `bg-neutral-muted` 배경과 `fg-neutral` 텍스트를 사용한다. Primary CTA와 함께 배치하는 보조 액션에 사용한다.
+**Secondary:** `bg-neutral-muted` 배경과 `fg-neutral-primary` 텍스트를 사용한다. Primary CTA와 함께 배치하는 보조 액션에 사용한다.
 
 **Ghost:** 배경을 채우지 않는 낮은 강조도의 액션에 사용한다.
 
@@ -416,7 +419,7 @@ Semantic Token은 29개에서 26개로 줄었다. 앱과 Storybook은 각 Role �
 - CTA: 공통 `Button`의 `loading` / `loadingText` 사용. Spinner 20px + 텍스트, `gap-2`(8px), 그룹 중앙 정렬, `fg-inverse`, 기존 블랙 배경 유지.
 - 로딩 버튼은 disabled로 중복 클릭을 막고 `disabled:opacity-100`으로 흐려지지 않게 한다. 기존 너비·높이·위치는 유지한다. 일반 disabled는 기존 opacity를 유지한다.
 - 문구: 맞춤 정리 `정리 중…`, 이미지 저장 `이미지 저장 중…`. 실제 작업 상태에 연결하고 완료·실패 시 해제한다.
-- Toast: `components/ui/sonner.tsx` 공통 Toaster의 loading 아이콘에 20px Spinner와 `text-fg-neutral`를 적용한다. 기존 문구·간격·배경·패딩·반경·shadow·위치를 유지한다.
+- Toast: `components/ui/sonner.tsx` 공통 Toaster의 loading 아이콘에 20px Spinner와 `text-fg-neutral-primary`를 적용한다. 기존 문구·간격·배경·패딩·반경·shadow·위치를 유지한다.
 - 서비스·디자인 시스템·Storybook에서 동일한 Spinner, Button, Toaster를 참조한다.
 
 ### Badge
@@ -429,7 +432,7 @@ Semantic Token은 29개에서 26개로 줄었다. 앱과 Storybook은 각 Role �
 | 대체재 필요 | `bg-critical-weak` | `fg-critical-contrast` |
 | 조리법 변경 | `bg-informative-weak` | `fg-informative-contrast` |
 
-판단 불가는 `bg-neutral-muted`과 `fg-neutral`을 사용한다. 네 상태 배지의 텍스트 대비는 9.73:1 이상이다.
+판단 불가는 `bg-neutral-muted`과 `fg-neutral-primary`을 사용한다. 네 상태 배지의 텍스트 대비는 9.73:1 이상이다.
 
 ### Ingredient Chip
 
@@ -437,9 +440,9 @@ Semantic Token은 29개에서 26개로 줄었다. 앱과 Storybook은 각 Role �
 
 - **크기 고정 원칙:** 선택(Selected) / 미선택(Default) 양쪽에 `border`(1px)를 항상 적용한다. 테두리 색만 전환하여 레이아웃 시프트를 방지한다.
 - **상태별 변경 항목:** 배경색·테두리 색·수량 텍스트 컬러만 전환한다. padding, font-size, font-weight, line-height, border-width, 크기 관련 transform은 불변.
-- **Default:** `bg-bg-layer-default border border-stroke-neutral-muted text-fg-neutral hover:bg-bg-neutral-muted active:bg-bg-neutral-weak` — 흰색 배경, 연한 테두리
-- **Selected:** `bg-bg-brand-weak border border-stroke-brand-weak text-fg-neutral active:bg-bg-brand-weak-pressed` — Butter 배경, 앰버 포인트 테두리
-- **수량 텍스트:** `type-body-2` (14px/400). Default → `text-fg-neutral-subtle`, Selected → `text-fg-neutral-muted`
+- **Default:** `bg-bg-layer-default border border-stroke-neutral-muted text-fg-neutral-primary hover:bg-bg-neutral-muted active:bg-bg-neutral-weak` — 흰색 배경, 연한 테두리
+- **Selected:** `bg-bg-brand-weak border border-stroke-brand-weak text-fg-neutral-primary active:bg-bg-brand-weak-pressed` — Butter 배경, 앰버 포인트 테두리
+- **수량 텍스트:** `type-body-2` (14px/400). Default → `text-fg-neutral-tertiary`, Selected → `text-fg-neutral-secondary`
 
 ### SelectionButtonGroup
 
@@ -456,8 +459,8 @@ Semantic Token은 29개에서 26개로 줄었다. 앱과 Storybook은 각 Role �
 
 | 상태 | 배경 | 테두리 | 텍스트·아이콘 |
 |---|---|---|---|
-| Default (미선택) | `bg-bg-neutral-muted` | `border-2 border-transparent` | `text-fg-neutral-muted` (#555555) |
-| Selected (선택됨) | `bg-bg-neutral-muted` | `border-2 border-stroke-brand-solid` (#171717) | `text-fg-neutral` (#171717) |
+| Default (미선택) | `bg-bg-neutral-muted` | `border-2 border-transparent` | `text-fg-neutral-secondary` (#555555) |
+| Selected (선택됨) | `bg-bg-neutral-muted` | `border-2 border-stroke-brand-solid` (#171717) | `text-fg-neutral-primary` (#171717) |
 | Pressed (누르는 순간) | `active:bg-bg-neutral-muted/70` | 선택 상태에 따라 유지 | 선택 상태에 따라 유지 |
 
 **레이아웃 시프트 방지:** Default / Selected 양쪽에 `border-2`를 항상 적용한다. 미선택에는 `border-transparent`로 테두리를 숨기고, 선택 시 `border-stroke-brand-solid`로 전환한다.
@@ -468,7 +471,7 @@ Semantic Token은 29개에서 26개로 줄었다. 앱과 Storybook은 각 Role �
 - 다른 버튼을 선택하면 기존 선택 자동 해제
 
 **컨텍스트 연동 — 취소선:**
-- VerdictCard 헤더의 기존 재료 `type-heading-3` 텍스트와 수량은, `substitute_have` / `substitute_omitted` / `optional` / `optional_fallback` / `method_change` / `method_change_fallback` 상태에서 `line-through text-fg-neutral-subtle`로 처리된다. `substitute_required`에서는 원래 재료를 취소선 없이 표시한다.
+- VerdictCard 헤더의 기존 재료 `type-heading-3` 텍스트와 수량은, `substitute_have` / `substitute_omitted` / `optional` / `optional_fallback` / `method_change` / `method_change_fallback` 상태에서 `line-through text-fg-neutral-tertiary`로 처리된다. `substitute_required`에서는 원래 재료를 취소선 없이 표시한다.
 - 배지와 취소선의 역할 분리: 배지는 AI의 재료 판정 결과를 표시하고, 취소선은 사용자의 '있어요' 선택 상태를 표시한다. '있어요'를 선택해도 배지는 '대체 가능'을 유지한다.
 - `substitute_omitted`, `substitute_required`, `substitute_uncertain`에서는 추천 대체 재료를 보조 Foreground로 표시하고, 보유 선택을 유지해 응답을 변경할 수 있게 한다.
 - `substitute_omitted`는 생략 안내를, `substitute_required`는 대체재가 필요한 이유를 표시한다. 둘 다 원래 대체 설명을 반복하지 않는다.
@@ -491,6 +494,13 @@ Semantic Token은 29개에서 26개로 줄었다. 앱과 Storybook은 각 Role �
 
 `stroke-neutral-weak` 1px, `rounded-lg`, `h-9` 기본 높이, `px-3 py-1` 패딩. Focus 상태에서 ring(`--stroke-focus-ring` 토큰) 3px 표시. Textarea도 동일 스타일(`rounded-lg`, `px-3 py-3`, auto-height).
 
+**Textarea 글자 수 표시:** `showCount` prop으로 활성화. `maxLength` prop이 있으면 `현재/최대` 형식, 없으면 `현재` 숫자만 표시. 위치는 Textarea 외부 하단 우측, `type-caption text-fg-neutral-tertiary`. 최대 글자 수 도달 시 `text-fg-warning-contrast`로 전환.
+
+| Prop | 타입 | 설명 |
+|---|---|---|
+| `showCount` | `boolean` | 글자 수 표시 여부 |
+| `maxLength` | `number` | 최대 글자 수 (HTML maxlength 연동) |
+
 ### Recipe Card
 
 PNG 내보내기 대상이 되는 카드는 Tailwind 클래스 대신 인라인 `style`로 색상을 지정한다(html2canvas 렌더링 호환). 배경 `#F5F5F5`, 구분선 `#E9E9E9`, 섹션 레이블/번호 `#3D3D3D`.
@@ -499,6 +509,6 @@ PNG 내보내기 대상이 되는 카드는 Tailwind 클래스 대신 인라인 
 
 - **Do** Brand 버튼(`variant="brand"`)은 한 화면에 하나만 배치한다. 같은 화면에 두 개의 primary 액션이 필요하면 하나를 Secondary(`variant="secondary"`)로 낮춘다.
 - **Don't** Verdict 판정 뱃지(amber·red·green)를 primary/muted 계열로 교체하지 않는다. 색이 의미를 전달하는 유일한 시맨틱 컬러다.
-- **Do** 모든 텍스트–배경 조합에서 WCAG AA 대비율(일반 텍스트 4.5:1, 큰 텍스트 3:1)을 준수한다. `fg-neutral`와 `bg-layer-default`의 대비는 약 17.93:1이다.
+- **Do** 모든 텍스트–배경 조합에서 WCAG AA 대비율(일반 텍스트 4.5:1, 큰 텍스트 3:1)을 준수한다. `fg-neutral-primary`와 `bg-layer-default`의 대비는 약 17.93:1이다.
 - **Don't** 하단 고정 CTA 바 외부에 Brand 버튼을 중복 배치하지 않는다. 스크롤 중인 본문 안에 같은 액션의 버튼을 한 번 더 넣지 않는다.
 - **Do** 재료 목록, 조리 단계처럼 반복 아이템이 많은 뷰에서는 Label Caps(`text-xs font-bold tracking-widest uppercase`)로 섹션을 먼저 선언하고 목록을 시작한다.

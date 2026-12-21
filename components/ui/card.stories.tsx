@@ -41,7 +41,7 @@ export const Default: Story = {
         <CardDescription>구수하고 깊은 맛의 한국 전통 된장찌개</CardDescription>
       </CardHeader>
       <CardContent>
-        <p className="text-fg-neutral-subtle text-sm">두부, 애호박, 된장, 멸치육수를 넣고 10분간 끓입니다.</p>
+        <p className="text-fg-neutral-tertiary text-sm">두부, 애호박, 된장, 멸치육수를 넣고 10분간 끓입니다.</p>
       </CardContent>
     </Card>
   ),
@@ -56,7 +56,7 @@ export const WithFooter: Story = {
         <CardDescription>구수하고 깊은 맛의 한국 전통 된장찌개</CardDescription>
       </CardHeader>
       <CardContent>
-        <p className="text-fg-neutral-subtle text-sm">두부, 애호박, 된장, 멸치육수를 넣고 10분간 끓입니다.</p>
+        <p className="text-fg-neutral-tertiary text-sm">두부, 애호박, 된장, 멸치육수를 넣고 10분간 끓입니다.</p>
       </CardContent>
       <CardFooter className="border-t gap-2">
         <Button variant="secondary" size="sm" className="flex-1">취소</Button>
@@ -78,7 +78,7 @@ export const WithAction: Story = {
         </CardAction>
       </CardHeader>
       <CardContent>
-        <p className="text-fg-neutral-subtle text-sm">두부, 애호박, 된장, 멸치육수를 넣고 10분간 끓입니다.</p>
+        <p className="text-fg-neutral-tertiary text-sm">두부, 애호박, 된장, 멸치육수를 넣고 10분간 끓입니다.</p>
       </CardContent>
     </Card>
   ),
@@ -92,7 +92,7 @@ export const SizeSm: Story = {
         <CardTitle>간단 메모</CardTitle>
       </CardHeader>
       <CardContent>
-        <p className="text-fg-neutral-subtle text-sm">컴팩트한 카드 레이아웃입니다.</p>
+        <p className="text-fg-neutral-tertiary text-sm">컴팩트한 카드 레이아웃입니다.</p>
       </CardContent>
     </Card>
   ),

@@ -31,3 +31,6 @@ Thumbs.db
 
 # Storybook
 storybook-static/
+
+# Local feedback data
+data/feedback.jsonl

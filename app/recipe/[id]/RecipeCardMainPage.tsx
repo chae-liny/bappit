@@ -102,19 +102,19 @@ function ChangeSummaryCard({ state }: { state: RecipeState }) {
 
   return (
     <div className="rounded-lg p-4 bg-bg-brand-weak flex flex-wrap items-center gap-2">
-      <span className="type-caption text-fg-neutral-muted shrink-0">바꾼 재료</span>
+      <span className="type-caption text-fg-neutral-secondary shrink-0">바꾼 재료</span>
       <div className="flex flex-wrap gap-1 max-w-full flex-[0_0_auto]">
         {allItems.map((item, i) => (
           <span
             key={i}
             className="inline-flex max-w-full min-w-0 flex-wrap items-baseline gap-x-1 rounded-sm bg-bg-layer-default px-2 py-1"
           >
-            <span className="type-caption-strong text-fg-neutral">{item.from}</span>
-            <span className="type-caption-strong text-fg-neutral-subtle">→</span>
+            <span className="type-caption-strong text-fg-neutral-primary">{item.from}</span>
+            <span className="type-caption-strong text-fg-neutral-tertiary">→</span>
             {item.toParts.map((part, j) => (
               <Fragment key={j}>
-                {j > 0 && <span className="type-caption-strong text-fg-neutral-subtle">+</span>}
-                <span className="type-caption-strong text-fg-neutral">{part}</span>
+                {j > 0 && <span className="type-caption-strong text-fg-neutral-tertiary">+</span>}
+                <span className="type-caption-strong text-fg-neutral-primary">{part}</span>
               </Fragment>
             ))}
           </span>
@@ -188,18 +188,18 @@ function RecipeCardDisplay({
         <div className="flex items-center gap-4">
           <span className="text-4xl leading-none shrink-0">{dishEmoji}</span>
           <div className="min-w-0">
-            <h2 className="type-heading-1 text-fg-neutral">{title}</h2>
+            <h2 className="type-heading-1 text-fg-neutral-primary">{title}</h2>
             {(cookTime || serving) && (
               <div className="flex flex-wrap gap-3 mt-0.5">
                 {cookTime && (
-                  <span className="type-caption text-fg-neutral-subtle flex items-center gap-1">
-                    <Clock className="w-3 h-3 shrink-0" />
+                  <span className="type-caption text-fg-neutral-tertiary flex items-center gap-1">
+                    <Clock className="w-4 h-4 shrink-0" />
                     {cookTime}
                   </span>
                 )}
                 {serving && (
-                  <span className="type-caption text-fg-neutral-subtle flex items-center gap-1">
-                    <User className="w-3 h-3 shrink-0" />
+                  <span className="type-caption text-fg-neutral-tertiary flex items-center gap-1">
+                    <User className="w-4 h-4 shrink-0" />
                     {serving}
                   </span>
                 )}
@@ -211,7 +211,7 @@ function RecipeCardDisplay({
 
       {/* 02. 재료 준비 */}
       <div className="p-4 border-b border-stroke-neutral-muted">
-        <p className="type-caption-strong mb-2 text-fg-neutral-subtle">
+        <p className="type-caption-strong mb-2 text-fg-neutral-tertiary">
           재료
         </p>
         {keyIngredients.length > 0 ? (
@@ -238,9 +238,9 @@ function RecipeCardDisplay({
                   <div key={i} className="flex items-center justify-between gap-2 min-w-0">
                     <div className="flex items-center gap-1.5 min-w-0">
                       {ing.emoji && <span className="text-sm shrink-0">{ing.emoji}</span>}
-                      <span className="type-recipe-ingredient text-fg-neutral">{ing.name}</span>
+                      <span className="type-recipe-ingredient text-fg-neutral-primary">{ing.name}</span>
                     </div>
-                    <span className="type-caption shrink-0 tabular-nums text-fg-neutral-subtle">
+                    <span className="type-caption shrink-0 tabular-nums text-fg-neutral-tertiary">
                       {formatIngredientAmount(ing.amount, ing.suggested_amount)}
                     </span>
                   </div>
@@ -254,9 +254,9 @@ function RecipeCardDisplay({
               <div key={i} className="flex items-center justify-between gap-2 min-w-0">
                 <div className="flex items-center gap-1.5 min-w-0">
                   {ing.emoji && <span className="text-sm shrink-0">{ing.emoji}</span>}
-                  <span className="type-label text-fg-neutral">{ing.name}</span>
+                  <span className="type-label text-fg-neutral-primary">{ing.name}</span>
                 </div>
-                <span className="type-caption shrink-0 tabular-nums text-fg-neutral-muted">
+                <span className="type-caption shrink-0 tabular-nums text-fg-neutral-secondary">
                   {formatIngredientAmount(ing.amount, ing.suggested_amount)}
                 </span>
               </div>
@@ -267,16 +267,16 @@ function RecipeCardDisplay({
 
       {/* 03. 조리 순서 */}
       <div className="p-4 border-b border-stroke-neutral-muted">
-        <p className="type-caption-strong mb-2 text-fg-neutral-subtle">
+        <p className="type-caption-strong mb-2 text-fg-neutral-tertiary">
           조리 방법
         </p>
         <ol className="space-y-1.5">
           {steps.map((step, i) => (
             <li key={i} className="flex gap-1.5 type-recipe-body">
-              <span className="shrink-0 w-4 h-4 rounded-full bg-bg-neutral-muted text-fg-neutral-subtle type-caption-strong flex items-center justify-center my-0.5">
+              <span className="shrink-0 w-4 h-4 rounded-full bg-bg-neutral-muted text-fg-neutral-tertiary type-caption-strong flex items-center justify-center my-0.5">
                 {i + 1}
               </span>
-              <span className="text-fg-neutral">
+              <span className="text-fg-neutral-primary">
                 {(() => { const s = normalizeUnitDisplay(step); return s.endsWith(".") ? s : `${s}.`; })()}
               </span>
             </li>
@@ -288,12 +288,12 @@ function RecipeCardDisplay({
       {/* 05. 팁 (tips만) */}
       {tips.length > 0 && (
         <div className="px-4 pt-4 pb-0">
-          <p className="type-caption-strong mb-2 text-fg-neutral-subtle">
+          <p className="type-caption-strong mb-2 text-fg-neutral-tertiary">
             팁
           </p>
           <div className="space-y-1">
             {tips.map((tip, i) => (
-              <p key={i} className="type-caption text-fg-neutral">
+              <p key={i} className="type-caption text-fg-neutral-primary">
                 - {tip}
               </p>
             ))}
@@ -303,10 +303,10 @@ function RecipeCardDisplay({
 
       {notes?.length > 0 && (
         <div className="px-4 pt-4 pb-0">
-          <p className="type-caption-strong mb-2 text-fg-neutral-subtle">참고 사항</p>
+          <p className="type-caption-strong mb-2 text-fg-neutral-tertiary">참고 사항</p>
           <div className="space-y-1">
             {notes.map((note, i) => (
-              <p key={i} className="type-caption text-fg-neutral">· {note}</p>
+              <p key={i} className="type-caption text-fg-neutral-primary">· {note}</p>
             ))}
           </div>
         </div>
@@ -315,7 +315,7 @@ function RecipeCardDisplay({
       {/* 06. 하단 정보 */}
       <div className="p-4 flex items-center justify-between">
         {extraction.source ? (
-          <p className="type-caption truncate pr-4 text-fg-neutral-subtle">
+          <p className="type-caption truncate pr-4 text-fg-neutral-tertiary">
             출처 {extraction.source}
           </p>
         ) : (
@@ -509,7 +509,7 @@ export default function RecipeCardMainPage({ recipeId }: { recipeId: string }) {
   if (!state) {
     return (
       <div className="min-h-dvh flex items-center justify-center">
-        <Spinner className="size-6 text-fg-neutral" />
+        <Spinner className="size-6 text-fg-neutral-primary" />
       </div>
     );
   }
@@ -520,7 +520,7 @@ export default function RecipeCardMainPage({ recipeId }: { recipeId: string }) {
       <div className="sticky top-0 z-20 px-page-x py-4 pt-[calc(1rem+env(safe-area-inset-top))] flex items-center gap-3 bg-bg-layer-default">
         <button
           onClick={() => router.back()}
-          className="text-fg-neutral-muted hover:text-fg-neutral transition-colors"
+          className="text-fg-neutral-secondary hover:text-fg-neutral-primary transition-colors"
         >
           <ChevronLeft className="w-6 h-6" />
         </button>
@@ -553,7 +553,7 @@ export default function RecipeCardMainPage({ recipeId }: { recipeId: string }) {
               onClick={() => handleTabChange("original")}
               className={cn(
                 "relative z-10 flex-1 py-1.5 type-label text-center transition-colors duration-200",
-                activeTab === "original" ? "text-fg-neutral" : "text-fg-neutral-muted"
+                activeTab === "original" ? "text-fg-neutral-primary" : "text-fg-neutral-secondary"
               )}
             >
               기존 레시피
@@ -562,7 +562,7 @@ export default function RecipeCardMainPage({ recipeId }: { recipeId: string }) {
               onClick={() => handleTabChange("personalized")}
               className={cn(
                 "relative z-10 flex-1 py-1.5 type-label text-center transition-colors duration-200",
-                activeTab === "personalized" ? "text-fg-neutral" : "text-fg-neutral-muted"
+                activeTab === "personalized" ? "text-fg-neutral-primary" : "text-fg-neutral-secondary"
               )}
             >
               맞춤 레시피

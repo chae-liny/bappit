@@ -34,7 +34,7 @@ export default function DemoPage() {
 
   return (
     <div className="min-h-dvh flex items-center justify-center">
-      <Spinner className="size-6 text-fg-neutral" />
+      <Spinner className="size-6 text-fg-neutral-primary" />
     </div>
   );
 }

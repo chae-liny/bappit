@@ -64,6 +64,30 @@ export const Error: Story = {
   },
 };
 
+export const ShowCount: Story = {
+  name: "Show Count (글자 수 표시)",
+  args: { showCount: true, defaultValue: "입력 중인 텍스트" },
+  parameters: {
+    docs: {
+      description: {
+        story: "`showCount`: 글자 수 우측 표시. `maxLength` 없으면 현재 수만, 있으면 `현재/최대` 형식.",
+      },
+    },
+  },
+};
+
+export const ShowCountWithMax: Story = {
+  name: "Show Count + maxLength",
+  args: { showCount: true, maxLength: 100, defaultValue: "최대 100자까지 입력할 수 있습니다." },
+  parameters: {
+    docs: {
+      description: {
+        story: "`maxLength` 도달 시 카운트 색상이 `text-fg-warning-contrast`로 전환됩니다.",
+      },
+    },
+  },
+};
+
 export const WithLabel: Story = {
   name: "With Label",
   render: (args) => (

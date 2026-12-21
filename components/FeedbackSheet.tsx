@@ -1,0 +1,146 @@
+"use client";
+
+import { useCallback, useEffect, useRef, useState } from "react";
+import { X } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Textarea } from "@/components/ui/textarea";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { toast } from "sonner";
+import { cn } from "@/lib/utils";
+import { trackMixpanelOnly } from "@/lib/analytics";
+
+const MAX_CHARS = 500;
+
+type Props = {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+};
+
+export function FeedbackSheet({ open, onOpenChange }: Props) {
+  const [text, setText] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState("");
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
+
+  const canSend = text.trim().length > 0 && !submitting;
+
+  const keepInputVisible = useCallback(() => {
+    window.requestAnimationFrame(() => {
+      const input = textareaRef.current;
+      if (!input || document.activeElement !== input) return;
+      input.scrollIntoView({ block: "nearest", behavior: "smooth" });
+    });
+  }, []);
+
+  useEffect(() => {
+    const vp = window.visualViewport;
+    vp?.addEventListener("resize", keepInputVisible);
+    return () => vp?.removeEventListener("resize", keepInputVisible);
+  }, [keepInputVisible]);
+
+  useEffect(() => {
+    if (!open) {
+      const t = setTimeout(() => {
+        setText("");
+        setError("");
+      }, 300);
+      return () => clearTimeout(t);
+    }
+  }, [open]);
+
+  async function handleSubmit() {
+    const trimmed = text.trim();
+    if (!trimmed || submitting) return;
+    setSubmitting(true);
+    setError("");
+    try {
+      const res = await fetch("/api/feedback", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ text: trimmed, source: "home" }),
+      });
+      if (!res.ok) throw new Error();
+      trackMixpanelOnly("Service Feedback Submitted", { opinion_length: trimmed.length });
+      onOpenChange(false);
+      toast("소중한 의견 감사합니다.");
+    } catch {
+      setError("의견을 보내지 못했어요. 다시 시도해 주세요.");
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent
+        showCloseButton={false}
+        className={cn(
+          "flex flex-col gap-0 p-0 overflow-hidden",
+          // 모바일: Bottom Sheet
+          "max-sm:top-auto max-sm:bottom-0 max-sm:left-0 max-sm:right-0",
+          "max-sm:w-full max-sm:max-w-full max-sm:max-h-[85dvh]",
+          "max-sm:translate-x-0 max-sm:translate-y-0",
+          "max-sm:rounded-b-none",
+          // 모바일 애니메이션 (slide-up)
+          "max-sm:data-open:zoom-in-100 max-sm:data-open:slide-in-from-bottom-4",
+          "max-sm:data-closed:zoom-out-100 max-sm:data-closed:slide-out-to-bottom-4",
+        )}
+      >
+        {/* Header */}
+        <div className="flex items-center justify-between px-5 pt-5 pb-0 shrink-0">
+          <DialogTitle className="type-label text-fg-neutral-primary">의견 남기기</DialogTitle>
+          <DialogDescription className="sr-only">서비스 의견 입력</DialogDescription>
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            aria-label="닫기"
+            onClick={() => onOpenChange(false)}
+            className="-mr-1 shrink-0"
+          >
+            <X className="size-4" />
+          </Button>
+        </div>
+
+        {/* Body */}
+        <div className="flex-1 overflow-y-auto px-5 py-2 min-h-0">
+          <Textarea
+            ref={textareaRef}
+            value={text}
+            onChange={(e) => {
+              setText(e.target.value.slice(0, MAX_CHARS));
+              setError("");
+            }}
+            onFocus={keepInputVisible}
+            onInput={keepInputVisible}
+            placeholder="밥핏을 사용하면서 불편했던 점이나 필요한 기능을 알려주세요."
+            aria-label="서비스 의견"
+            className="type-caption min-h-32"
+            showCount
+            maxLength={MAX_CHARS}
+          />
+          {error && (
+            <p className="type-caption text-fg-critical-contrast mt-1 min-h-5" role="alert">{error}</p>
+          )}
+        </div>
+
+        {/* Footer */}
+        <div className="shrink-0 px-6 pt-2 pb-6 max-sm:pb-[calc(1.5rem+env(safe-area-inset-bottom))]">
+          <Button
+            size="lg"
+            className="w-full"
+            disabled={!canSend}
+            loading={submitting}
+            onClick={handleSubmit}
+          >
+            보내기
+          </Button>
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}

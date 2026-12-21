@@ -15,7 +15,7 @@ export function SemanticColors() {
           {colorNaming.map(([name, description]) => (
             <div key={name} className="type-body-2">
               <dt className="inline font-semibold">{name}</dt>{" "}
-              <dd className="inline text-fg-neutral-muted">{description}</dd>
+              <dd className="inline text-fg-neutral-secondary">{description}</dd>
             </div>
           ))}
         </dl>
@@ -30,15 +30,15 @@ export function SemanticColors() {
             return (
               <div key={property} className="space-y-2">
                 <h4 className="type-label">
-                  {property} <span className="type-caption text-fg-neutral-muted">· {description}</span>
+                  {property} <span className="type-caption text-fg-neutral-secondary">· {description}</span>
                 </h4>
                 {group.map(({ name, ref, hex, utility, usage }) => (
                   <div key={name} className="flex items-center gap-3">
                     <div className="size-8 shrink-0 rounded border border-stroke-neutral-muted" style={{ backgroundColor: `var(--${name})` }} />
                     <div className="min-w-0">
                       <p className="type-label break-words font-mono">{name}</p>
-                      <p className="type-caption text-fg-neutral-muted">{ref} · {hex}</p>
-                      <p className="type-caption text-fg-neutral-muted"><code>{utility}</code> · {usage}</p>
+                      <p className="type-caption text-fg-neutral-secondary">{ref} · {hex}</p>
+                      <p className="type-caption text-fg-neutral-secondary"><code>{utility}</code> · {usage}</p>
                     </div>
                   </div>
                 ))}

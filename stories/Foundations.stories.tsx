@@ -6,6 +6,7 @@ import {
   RadiusScale,
   SpacingScale,
   ShadowScale,
+  IconScale,
 } from "./FoundationsComponents";
 
 const meta: Meta = {
@@ -82,6 +83,19 @@ export const Spacing: Story = {
   ),
 };
 
+export const Icons: Story = {
+  name: "Icons",
+  render: () => (
+    <div>
+      <h2 style={{ fontSize: 18, fontWeight: 700, marginBottom: 4 }}>Icons</h2>
+      <p style={{ fontSize: 13, color: "#888", marginBottom: 24 }}>
+        Lucide React 전용 · 3단계 사이즈 토큰 — S 16px · M 20px · L 24px
+      </p>
+      <IconScale />
+    </div>
+  ),
+};
+
 export const Shadow: Story = {
   name: "Shadow",
   render: () => (
@@ -104,7 +118,7 @@ export const RecipeCardDividers: Story = {
       <div className="px-6 py-5 border-b border-stroke-neutral-muted type-label">재료</div>
       <div className="px-6 py-5 border-b border-stroke-neutral-muted type-label">조리 방법</div>
       <div className="px-6 py-5 border-b border-stroke-neutral-muted type-label">팁</div>
-      <div className="px-6 py-4 type-caption text-fg-neutral-muted">출처 · bappit</div>
+      <div className="px-6 py-4 type-caption text-fg-neutral-secondary">출처 · bappit</div>
     </div>
   ),
 };

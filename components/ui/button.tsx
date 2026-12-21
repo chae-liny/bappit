@@ -11,14 +11,14 @@ const buttonVariants = cva(
       variant: {
         default: "bg-bg-brand-solid text-fg-on-brand-solid hover:bg-bg-brand-solid/80",
         secondary:
-          "bg-bg-neutral-muted text-fg-neutral hover:bg-[color-mix(in_oklch,var(--bg-neutral-muted),var(--fg-neutral)_5%)] aria-expanded:bg-bg-neutral-muted aria-expanded:text-fg-neutral",
+          "bg-bg-neutral-muted text-fg-neutral-primary hover:bg-[color-mix(in_oklch,var(--bg-neutral-muted),var(--fg-neutral-primary)_5%)] aria-expanded:bg-bg-neutral-muted aria-expanded:text-fg-neutral-primary",
         outline:
-          "bg-bg-layer-default border-stroke-neutral-muted text-fg-neutral hover:bg-bg-neutral-muted",
+          "bg-bg-layer-default border-stroke-neutral-muted text-fg-neutral-primary hover:bg-bg-neutral-muted",
         ghost:
-          "hover:bg-bg-neutral-muted hover:text-fg-neutral aria-expanded:bg-bg-neutral-muted aria-expanded:text-fg-neutral dark:hover:bg-bg-neutral-muted/50",
+          "hover:bg-bg-neutral-muted hover:text-fg-neutral-primary aria-expanded:bg-bg-neutral-muted aria-expanded:text-fg-neutral-primary dark:hover:bg-bg-neutral-muted/50",
         destructive:
           "bg-bg-critical-weak text-fg-critical-contrast hover:bg-bg-critical-weak/80",
-        link: "text-fg-neutral underline-offset-4 hover:underline",
+        link: "text-fg-neutral-primary underline-offset-4 hover:underline",
         brand: "bg-bg-brand-solid text-fg-on-brand-solid hover:bg-bg-brand-solid-pressed active:bg-bg-brand-solid-pressed",
       },
       size: {

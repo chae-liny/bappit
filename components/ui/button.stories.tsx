@@ -136,10 +136,10 @@ export const AllSizes: Story = {
             <Button variant="brand" size={size}>
               {size}
             </Button>
-            <span className="text-xs text-fg-neutral-subtle">
+            <span className="text-xs text-fg-neutral-tertiary">
               {size === "xs" ? "28px" : size === "sm" ? "32px" : size === "md" ? "40px" : "48px"}
             </span>
-            <span className="text-xs text-fg-neutral-subtle">
+            <span className="text-xs text-fg-neutral-tertiary">
               {size === "xs" ? "rounded-sm" : size === "sm" ? "rounded-sm" : size === "md" ? "rounded-md" : "rounded-lg"}
             </span>
           </div>

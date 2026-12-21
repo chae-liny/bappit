@@ -31,7 +31,7 @@ function Controlled({ initial }: { initial: SelectionValue | null }) {
   const [value, setValue] = useState<SelectionValue | null>(initial);
   return (
     <div className="max-w-sm space-y-2">
-      <p className="type-caption text-fg-neutral-muted mb-3">
+      <p className="type-caption text-fg-neutral-secondary mb-3">
         선택값: <code>{value ?? "null (미선택)"}</code>
       </p>
       <SelectionButtonGroup value={value} onChange={setValue} />
@@ -59,15 +59,15 @@ export const InteractiveToggle: Story = {
   render: () => (
     <div className="max-w-sm space-y-6">
       <div>
-        <p className="type-caption-strong text-fg-neutral-muted mb-1">쪽파가 있나요?</p>
+        <p className="type-caption-strong text-fg-neutral-secondary mb-1">쪽파가 있나요?</p>
         <Controlled initial={null} />
       </div>
       <div>
-        <p className="type-caption-strong text-fg-neutral-muted mb-1">간장이 있나요?</p>
+        <p className="type-caption-strong text-fg-neutral-secondary mb-1">간장이 있나요?</p>
         <Controlled initial="have" />
       </div>
       <div>
-        <p className="type-caption-strong text-fg-neutral-muted mb-1">올리브유가 있나요?</p>
+        <p className="type-caption-strong text-fg-neutral-secondary mb-1">올리브유가 있나요?</p>
         <Controlled initial="dont_have" />
       </div>
     </div>
@@ -100,7 +100,7 @@ function InVerdictCardDemo({
         <div>
           {badge}
           <div className="mt-3 flex flex-wrap items-baseline gap-x-1.5 gap-y-0.5">
-            <span className={isStrike ? "type-heading-3 line-through text-fg-neutral-subtle" : "type-heading-3"}>
+            <span className={isStrike ? "type-heading-3 line-through text-fg-neutral-tertiary" : "type-heading-3"}>
               올리브유
             </span>
           </div>
@@ -108,9 +108,9 @@ function InVerdictCardDemo({
 
         {/* 대체 재료 */}
         <div className="flex items-start gap-2">
-          <span className="text-fg-neutral-subtle mt-1">↳</span>
+          <span className="text-fg-neutral-tertiary mt-1">↳</span>
           <div className="flex flex-wrap items-baseline gap-x-1.5">
-            <span className={repDim ? "type-heading-3 text-fg-neutral-subtle" : "type-heading-3"}>
+            <span className={repDim ? "type-heading-3 text-fg-neutral-tertiary" : "type-heading-3"}>
               식용유
             </span>
           </div>
@@ -118,18 +118,18 @@ function InVerdictCardDemo({
 
         {/* 보유 여부 질문 */}
         <div>
-          <p className="type-caption-strong text-fg-neutral mb-2">위 재료가 모두 있나요?</p>
+          <p className="type-caption-strong text-fg-neutral-primary mb-2">위 재료가 모두 있나요?</p>
           <SelectionButtonGroup value={haveStatus} onChange={setHaveStatus} />
         </div>
 
         {resolution === "omit" && (
-          <p className="type-body-2 text-fg-neutral">대체 재료가 없어도 생략할 수 있어요. 감칠맛은 조금 줄어들 수 있어요.</p>
+          <p className="type-body-2 text-fg-neutral-primary">대체 재료가 없어도 생략할 수 있어요. 감칠맛은 조금 줄어들 수 있어요.</p>
         )}
         {resolution === "unresolvable" && (
-          <p className="type-body-2 text-fg-neutral">대체 재료 없이 생략하면 요리의 완성도가 크게 떨어져요.</p>
+          <p className="type-body-2 text-fg-neutral-primary">대체 재료 없이 생략하면 요리의 완성도가 크게 떨어져요.</p>
         )}
         {resolution === "uncertain" && (
-          <p className="type-body-2 text-fg-neutral-muted">생략 가능 여부를 판단할 수 없어 원래 재료가 필요해요.</p>
+          <p className="type-body-2 text-fg-neutral-secondary">생략 가능 여부를 판단할 수 없어 원래 재료가 필요해요.</p>
         )}
 
         <RecipeIngredientCtaButtons
@@ -139,7 +139,7 @@ function InVerdictCardDemo({
           onUseOriginal={() => { }}
         />
 
-        <p className="type-caption text-fg-neutral-subtle">
+        <p className="type-caption text-fg-neutral-tertiary">
           상태: {resolution}
         </p>
       </div>

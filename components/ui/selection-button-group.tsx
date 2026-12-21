@@ -35,8 +35,8 @@ export function SelectionButtonGroup({ value, onChange, className, isHighlighted
         className={cn(
           "flex-1 type-label transition-colors select-none border-0 focus-visible:border-0",
           value === "have"
-            ? "bg-bg-layer-default hover:bg-bg-layer-default active:bg-bg-layer-default shadow-[inset_0_0_0_2px_var(--stroke-brand-solid)] text-fg-neutral"
-            : "text-fg-neutral-muted active:bg-bg-neutral-muted/70",
+            ? "bg-bg-layer-default hover:bg-bg-layer-default active:bg-bg-layer-default shadow-[inset_0_0_0_2px_var(--stroke-brand-solid)] text-fg-neutral-primary"
+            : "text-fg-neutral-secondary active:bg-bg-neutral-muted/70",
           pulseClass
         )}
       >
@@ -53,8 +53,8 @@ export function SelectionButtonGroup({ value, onChange, className, isHighlighted
         className={cn(
           "flex-1 type-label transition-colors select-none border-0 focus-visible:border-0",
           value === "dont_have"
-            ? "bg-bg-layer-default hover:bg-bg-layer-default active:bg-bg-layer-default shadow-[inset_0_0_0_2px_var(--stroke-brand-solid)] text-fg-neutral"
-            : "text-fg-neutral-muted active:bg-bg-neutral-muted/70",
+            ? "bg-bg-layer-default hover:bg-bg-layer-default active:bg-bg-layer-default shadow-[inset_0_0_0_2px_var(--stroke-brand-solid)] text-fg-neutral-primary"
+            : "text-fg-neutral-secondary active:bg-bg-neutral-muted/70",
           pulseClass
         )}
       >

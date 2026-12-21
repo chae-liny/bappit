@@ -35,7 +35,7 @@ import {
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <section className="space-y-4">
-      <h2 className="text-xs font-bold tracking-widest uppercase text-fg-neutral-muted border-b border-stroke-neutral-muted pb-2">
+      <h2 className="text-xs font-bold tracking-widest uppercase text-fg-neutral-secondary border-b border-stroke-neutral-muted pb-2">
         {title}
       </h2>
       {children}
@@ -46,7 +46,7 @@ function Section({ title, children }: { title: string; children: React.ReactNode
 function Row({ label, children }: { label?: string; children: React.ReactNode }) {
   return (
     <div className="space-y-1.5">
-      {label && <p className="text-xs text-fg-neutral-muted">{label}</p>}
+      {label && <p className="text-xs text-fg-neutral-secondary">{label}</p>}
       <div className="flex flex-wrap items-center gap-2">{children}</div>
     </div>
   );
@@ -65,9 +65,9 @@ export default function DesignSystemPage() {
 
         {/* Header */}
         <div>
-          <p className="text-xs font-bold tracking-widest uppercase text-fg-neutral-muted mb-1">밥핏 · Design System</p>
+          <p className="text-xs font-bold tracking-widest uppercase text-fg-neutral-secondary mb-1">밥핏 · Design System</p>
           <h1 className="type-title-1">Design System</h1>
-          <p className="type-body-2 text-fg-neutral-muted mt-1">
+          <p className="type-body-2 text-fg-neutral-secondary mt-1">
             Warm Stone · Pretendard Variable · shadcn/ui
           </p>
         </div>
@@ -145,7 +145,7 @@ export default function DesignSystemPage() {
         <Section title="Spinner">
           <Row label="16px 기본 · 20px CTA / Toast · Foreground 상속">
             <Spinner />
-            <Spinner className="size-5 text-fg-neutral-muted" />
+            <Spinner className="size-5 text-fg-neutral-secondary" />
           </Row>
         </Section>
 
@@ -223,6 +223,12 @@ export default function DesignSystemPage() {
           <Row label="Error · stroke-critical">
             <Textarea aria-invalid="true" defaultValue="잘못된 내용" className="max-w-xs" />
           </Row>
+          <Row label="showCount (최대 글자 수 없음)">
+            <Textarea showCount defaultValue="현재 글자 수만 표시" className="max-w-xs" />
+          </Row>
+          <Row label="showCount + maxLength={100}">
+            <Textarea showCount maxLength={100} defaultValue="최대 글자 수와 함께 표시" className="max-w-xs" />
+          </Row>
         </Section>
 
         {/* ── Card ── */}
@@ -234,7 +240,7 @@ export default function DesignSystemPage() {
                 <CardDescription>냉장고 속 김치로 뚝딱 만드는 한 끼</CardDescription>
               </CardHeader>
               <CardContent>
-                <p className="text-sm text-fg-neutral-muted">
+                <p className="text-sm text-fg-neutral-secondary">
                   재료: 밥, 김치, 햄, 달걀, 참기름, 간장, 대파, 식용유
                 </p>
               </CardContent>
@@ -293,11 +299,11 @@ export default function DesignSystemPage() {
                 </DialogHeader>
                 <div className="space-y-3">
                   <div className="space-y-1.5">
-                    <label className="text-xs font-medium text-fg-neutral-muted">재료명</label>
+                    <label className="text-xs font-medium text-fg-neutral-secondary">재료명</label>
                     <Input placeholder="예: 햄, 김치, 달걀…" />
                   </div>
                   <div className="space-y-1.5">
-                    <label className="text-xs font-medium text-fg-neutral-muted">수량</label>
+                    <label className="text-xs font-medium text-fg-neutral-secondary">수량</label>
                     <Input placeholder="예: 80g, 1개, 1/2컵…" />
                   </div>
                 </div>
@@ -333,7 +339,7 @@ export default function DesignSystemPage() {
                       <Badge variant={item.verdict}>{item.label}</Badge>
                       <div>
                         <p className="text-sm font-medium">{item.name}</p>
-                        <p className="text-xs text-fg-neutral-muted">{item.desc}</p>
+                        <p className="text-xs text-fg-neutral-secondary">{item.desc}</p>
                       </div>
                     </div>
                   ))}
@@ -365,7 +371,7 @@ export default function DesignSystemPage() {
                 <div className={`w-16 h-10 bg-bg-brand-solid shrink-0 ${cls}`} />
                 <div className="flex-1 min-w-0">
                   <p className="text-sm font-medium font-mono">{token}</p>
-                  <p className="text-xs text-fg-neutral-muted">{value} · {usage}</p>
+                  <p className="text-xs text-fg-neutral-secondary">{value} · {usage}</p>
                 </div>
               </div>
             ))}
@@ -373,7 +379,7 @@ export default function DesignSystemPage() {
 
           <div className="mt-4
            space-y-2">
-            <p className="text-xs text-fg-neutral-muted">Component mapping</p>
+            <p className="text-xs text-fg-neutral-secondary">Component mapping</p>
             <div className="flex flex-wrap gap-2">
               <Button variant="brand" size="lg">Brand (lg · 16px)</Button>
               <Button variant="secondary" size="sm">Secondary sm (md · 12px)</Button>
@@ -382,7 +388,7 @@ export default function DesignSystemPage() {
             <div className="flex flex-wrap gap-2 items-center">
               <Badge variant="default">badge (sm · 8px)</Badge>
               <Badge variant="essential">essential</Badge>
-              <span className="px-3 py-1 rounded-full bg-bg-neutral-muted text-xs text-fg-neutral-muted">chip / full</span>
+              <span className="px-3 py-1 rounded-full bg-bg-neutral-muted text-xs text-fg-neutral-secondary">chip / full</span>
             </div>
           </div>
         </Section>
@@ -405,8 +411,8 @@ export default function DesignSystemPage() {
               ].map(({ step, hex }) => (
                 <div key={step} className="flex items-center gap-3">
                   <div className="w-8 h-8 rounded shrink-0 border border-stroke-neutral-muted" style={{ backgroundColor: hex }} />
-                  <span className="type-label font-mono text-fg-neutral w-16">gray-{step}</span>
-                  <span className="type-body-2 font-mono text-fg-neutral-muted">{hex}</span>
+                  <span className="type-label font-mono text-fg-neutral-primary w-16">gray-{step}</span>
+                  <span className="type-body-2 font-mono text-fg-neutral-secondary">{hex}</span>
                 </div>
               ))}
             </div>
@@ -417,8 +423,8 @@ export default function DesignSystemPage() {
                 {stops.map(({ step, hex }) => (
                   <div key={step} className="flex items-center gap-3">
                     <div className="size-8 rounded shrink-0 border border-stroke-neutral-muted" style={{ backgroundColor: `var(--palette-${family}-${step})` }} />
-                    <span className="type-label font-mono text-fg-neutral w-24">{family}-{step}</span>
-                    <span className="type-body-2 font-mono text-fg-neutral-muted">{hex}</span>
+                    <span className="type-label font-mono text-fg-neutral-primary w-24">{family}-{step}</span>
+                    <span className="type-body-2 font-mono text-fg-neutral-secondary">{hex}</span>
                   </div>
                 ))}
               </div>
@@ -442,12 +448,12 @@ export default function DesignSystemPage() {
               { label: "type-body-1 — 400/16px 긴 설명", cls: "type-body-1", sample: "없거나 못 먹는 재료만 선택해 주세요." },
               { label: "type-body-2 — 400/14px 재료·단계 본문", cls: "type-body-2", sample: "재료를 손질하고 적당한 크기로 자릅니다." },
               { label: "type-label — 600/14px 버튼·레이블", cls: "type-label", sample: "없어요 · 못 먹어요" },
-              { label: "type-caption — 400/12px 보조 설명", cls: "type-caption text-fg-neutral-muted", sample: "출처: 밥핏 레시피 데이터베이스" },
+              { label: "type-caption — 400/12px 보조 설명", cls: "type-caption text-fg-neutral-secondary", sample: "출처: 밥핏 레시피 데이터베이스" },
               { label: "type-caption-strong — 600/12px 강조 캡션", cls: "type-caption-strong", sample: "JPEG · PNG · WebP · 최대 5MB" },
-              { label: "Label Caps — xs/bold/widest/uppercase 섹션 레이블", cls: "text-xs font-bold tracking-widest uppercase text-fg-neutral-muted", sample: "재료" },
+              { label: "Label Caps — xs/bold/widest/uppercase 섹션 레이블", cls: "text-xs font-bold tracking-widest uppercase text-fg-neutral-secondary", sample: "재료" },
             ].map(({ label, cls, sample }) => (
               <div key={label}>
-                <p className="text-xs text-fg-neutral-muted mb-0.5">{label}</p>
+                <p className="text-xs text-fg-neutral-secondary mb-0.5">{label}</p>
                 <p className={cls}>{sample}</p>
               </div>
             ))}
@@ -493,16 +499,16 @@ export default function DesignSystemPage() {
                   style={{ boxShadow: shadow }}
                 />
                 <div className="flex-1 min-w-0 space-y-1">
-                  <p className="type-label font-mono text-fg-neutral">{token}</p>
-                  <p className="type-caption font-mono text-fg-neutral-subtle">{cssVar}</p>
+                  <p className="type-label font-mono text-fg-neutral-primary">{token}</p>
+                  <p className="type-caption font-mono text-fg-neutral-tertiary">{cssVar}</p>
                   <div className="flex flex-wrap gap-x-4 gap-y-0.5 mt-1">
-                    <span className="type-caption text-fg-neutral-muted">X: {x}px</span>
-                    <span className="type-caption text-fg-neutral-muted">Y: {y}px</span>
-                    <span className="type-caption text-fg-neutral-muted">Blur: {blur}px</span>
-                    <span className="type-caption text-fg-neutral-muted">Spread: {spread}px</span>
-                    <span className="type-caption text-fg-neutral-muted">Color: palette-gray-900 · {opacity}</span>
+                    <span className="type-caption text-fg-neutral-secondary">X: {x}px</span>
+                    <span className="type-caption text-fg-neutral-secondary">Y: {y}px</span>
+                    <span className="type-caption text-fg-neutral-secondary">Blur: {blur}px</span>
+                    <span className="type-caption text-fg-neutral-secondary">Spread: {spread}px</span>
+                    <span className="type-caption text-fg-neutral-secondary">Color: palette-gray-900 · {opacity}</span>
                   </div>
-                  <p className="type-caption text-fg-neutral-muted">{usage}</p>
+                  <p className="type-caption text-fg-neutral-secondary">{usage}</p>
                 </div>
               </div>
             ))}

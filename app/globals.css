@@ -21,9 +21,10 @@
   --color-bg-neutral-weak: var(--bg-neutral-weak);
   --color-bg-neutral-solid: var(--bg-neutral-solid);
   --color-bg-layer-overlay: var(--bg-layer-overlay);
-  --color-fg-neutral: var(--fg-neutral);
-  --color-fg-neutral-muted: var(--fg-neutral-muted);
-  --color-fg-neutral-subtle: var(--fg-neutral-subtle);
+  --color-fg-neutral-primary: var(--fg-neutral-primary);
+  --color-fg-neutral-secondary: var(--fg-neutral-secondary);
+  --color-fg-neutral-tertiary: var(--fg-neutral-tertiary);
+  --color-fg-neutral-disabled: var(--fg-neutral-disabled);
   --color-fg-on-brand-solid: var(--fg-on-brand-solid);
   --color-stroke-neutral-muted: var(--stroke-neutral-muted);
   --color-stroke-focus-ring: var(--stroke-focus-ring);
@@ -104,7 +105,7 @@
   /* ── Spacing extras (DESIGN.md) ── */
   --spacing-page-x:      20px;  /* px-page-x, mx-page-x … */
   --spacing-bottom-bar:  72px;  /* h-bottom-bar, pb-bottom-bar … */
-  --spacing-content-max: 393px; /* max-w-content-max */
+  --spacing-content-max: 460px; /* max-w-content-max */
 
   /* ── Font ── */
   /* Next.js injects --font-sans via next/font; this default kicks in for Storybook */
@@ -279,9 +280,10 @@
     --bg-neutral-weak: var(--palette-gray-200);
     --bg-neutral-solid: var(--palette-gray-300);
     --bg-layer-overlay: var(--palette-gray-900);
-    --fg-neutral: var(--palette-gray-800);
-    --fg-neutral-muted: var(--palette-gray-600);
-    --fg-neutral-subtle: var(--palette-gray-500);
+    --fg-neutral-primary: var(--palette-gray-900);
+    --fg-neutral-secondary: var(--palette-gray-700);
+    --fg-neutral-tertiary: var(--palette-gray-500);
+    --fg-neutral-disabled: var(--palette-gray-400);
     --fg-on-brand-solid: var(--palette-gray-00);
     --stroke-neutral-muted: var(--palette-gray-200);
     --stroke-focus-ring: var(--palette-gray-500);
@@ -289,17 +291,17 @@
     --bg-brand-solid-pressed: var(--palette-gray-900);
     --bg-brand-weak: var(--palette-amber-100);
     --stroke-brand-solid: var(--palette-gray-800);
-    --stroke-brand-weak: var(--palette-amber-300);
+    --stroke-brand-weak: var(--palette-amber-400);
     --bg-brand-weak-pressed: var(--palette-amber-200);
     --bg-positive-weak: var(--palette-green-100);
-    --fg-positive-contrast: var(--palette-green-800);
+    --fg-positive-contrast: var(--palette-green-700);
     --bg-warning-weak: var(--palette-amber-100);
-    --fg-warning-contrast: var(--palette-amber-800);
+    --fg-warning-contrast: var(--palette-amber-700);
     --bg-critical-weak: var(--palette-red-100);
-    --fg-critical-contrast: var(--palette-red-800);
+    --fg-critical-contrast: var(--palette-red-700);
     --stroke-critical: var(--palette-red-vivid);
     --bg-informative-weak: var(--palette-blue-100);
-    --fg-informative-contrast: var(--palette-blue-800);
+    --fg-informative-contrast: var(--palette-blue-700);
     --bg-layer-basement: var(--palette-gray-100);
     --bg-layer-floating: var(--palette-gray-00);
     --fg-on-layer-overlay: var(--palette-gray-00);
@@ -307,19 +309,19 @@
 
     /* shadcn compatibility aliases */
     --background: var(--bg-layer-default);
-    --foreground: var(--fg-neutral);
+    --foreground: var(--fg-neutral-primary);
     --card: var(--bg-layer-default);
-    --card-foreground: var(--fg-neutral);
+    --card-foreground: var(--fg-neutral-primary);
     --popover: var(--bg-layer-floating);
-    --popover-foreground: var(--fg-neutral);
+    --popover-foreground: var(--fg-neutral-primary);
     --primary: var(--bg-brand-solid);
     --primary-foreground: var(--fg-on-brand-solid);
     --secondary: var(--bg-neutral-muted);
-    --secondary-foreground: var(--fg-neutral);
+    --secondary-foreground: var(--fg-neutral-primary);
     --muted: var(--bg-neutral-muted);
-    --muted-foreground: var(--fg-neutral-subtle);
+    --muted-foreground: var(--fg-neutral-tertiary);
     --accent: var(--bg-neutral-muted);
-    --accent-foreground: var(--fg-neutral);
+    --accent-foreground: var(--fg-neutral-primary);
     --border: var(--stroke-neutral-muted);
     --input: var(--stroke-neutral-weak);
     --ring: var(--stroke-focus-ring);
@@ -332,7 +334,7 @@
     --chart-5:  oklch(0.268 0.007 34.298);
     --radius:   1rem;
     --sidebar:                       var(--palette-gray-00);     /* #FFFFFF — stone-100 → gray-00 */
-    --sidebar-foreground:            var(--fg-neutral);
+    --sidebar-foreground:            var(--fg-neutral-primary);
     --sidebar-primary:               var(--bg-brand-solid);
     --sidebar-primary-foreground:    var(--fg-on-brand-solid);
     --sidebar-accent:                var(--bg-neutral-muted);
@@ -344,10 +346,10 @@
   .dark {
     --bg-brand-solid: oklch(0.923 0.003 48.717);
     --fg-on-brand-solid: oklch(0.216 0.006 56.043);
-    --fg-neutral: oklch(0.985 0.001 106.423);
+    --fg-neutral-primary: oklch(0.985 0.001 106.423);
     --bg-layer-default: oklch(0.147 0.004 49.25);
     --bg-neutral-muted: oklch(0.268 0.007 34.298);
-    --fg-neutral-subtle: oklch(0.709 0.01 56.259);
+    --fg-neutral-tertiary: oklch(0.709 0.01 56.259);
     --stroke-neutral-muted: oklch(1 0 0 / 10%);
     --stroke-focus-ring: oklch(0.553 0.013 58.071);
 
@@ -374,7 +376,7 @@
 
   body {
     background-color: var(--bg-layer-default);
-    color: var(--fg-neutral);
+    color: var(--fg-neutral-primary);
     font-family: var(--font-sans), -apple-system, BlinkMacSystemFont,
       "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif;
     -webkit-font-smoothing: antialiased;

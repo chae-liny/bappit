@@ -1,5 +1,6 @@
 import { SemanticColors } from "@/components/SemanticColors";
 import { pastelPalette } from "@/lib/color-palette";
+import { ChevronRight, Download, ArrowLeftRight, X, ChevronLeft, Plus } from "lucide-react";
 
 /* ───────────────────────────────────────────────────────────────
  * Foundations display helpers — Storybook 전용, 프로덕션 빌드 제외
@@ -205,6 +206,65 @@ const shadows = [
     value: "0 8px 32px 0 rgba(0,0,0,0.16)",
   },
 ];
+
+const iconSizes = [
+  {
+    name: "S",
+    px: "16px",
+    cls: "w-4 h-4",
+    usage: "인라인 아이콘, 보조 액션, 버튼 내부 기본",
+    icons: [ChevronRight, Download, ArrowLeftRight, X],
+    labels: ["ChevronRight", "Download", "ArrowLeftRight", "X"],
+  },
+  {
+    name: "M",
+    px: "20px",
+    cls: "w-5 h-5",
+    usage: "강조 액션, 네비게이션, SelectionButtonGroup",
+    icons: [ChevronLeft, ChevronRight, X],
+    labels: ["ChevronLeft", "ChevronRight", "X"],
+  },
+  {
+    name: "L",
+    px: "24px",
+    cls: "w-6 h-6",
+    usage: "주요 CTA 내부, 전체화면 로딩 스피너",
+    icons: [Plus],
+    labels: ["Plus"],
+  },
+];
+
+export function IconScale() {
+  return (
+    <div style={{ display: "flex", flexDirection: "column" as const, gap: 12, padding: "16px 0" }}>
+      {iconSizes.map(({ name, px, cls, usage, icons, labels }) => (
+        <div key={name} style={{ display: "flex", alignItems: "center", gap: 24, padding: "16px", background: "#F5F5F5", borderRadius: 12 }}>
+          <div style={{ width: 40, textAlign: "center" as const, flexShrink: 0 }}>
+            <div style={{ fontSize: 18, fontWeight: 700, color: "#202020" }}>{name}</div>
+            <div style={{ fontSize: 11, color: "#888", fontFamily: "monospace" }}>{px}</div>
+          </div>
+          <div style={{ display: "flex", gap: 12, alignItems: "center", flexShrink: 0 }}>
+            {icons.map((Icon, i) => (
+              <div key={labels[i]} style={{ display: "flex", flexDirection: "column" as const, alignItems: "center", gap: 4 }}>
+                <div style={{ width: 36, height: 36, background: "#FFFFFF", borderRadius: 8, display: "flex", alignItems: "center", justifyContent: "center" }}>
+                  <Icon style={{ width: px, height: px, color: "#202020" }} strokeWidth={2} />
+                </div>
+                <div style={{ fontSize: 9, color: "#ABABAB", fontFamily: "monospace" }}>{labels[i]}</div>
+              </div>
+            ))}
+          </div>
+          <div style={{ flex: 1, borderLeft: "1px solid #E5E5E5", paddingLeft: 20 }}>
+            <div style={{ fontSize: 12, fontWeight: 600, color: "#333", fontFamily: "monospace", marginBottom: 4 }}>{cls}</div>
+            <div style={{ fontSize: 11, color: "#777" }}>{usage}</div>
+          </div>
+        </div>
+      ))}
+      <div style={{ fontSize: 11, color: "#ABABAB", marginTop: 4 }}>
+        색상: text-fg-neutral-primary (강조) · text-fg-neutral-secondary (보조) · text-fg-neutral-tertiary (낮은 중요도) &nbsp;·&nbsp; strokeWidth: 2 고정
+      </div>
+    </div>
+  );
+}
 
 export function ShadowScale() {
   return (

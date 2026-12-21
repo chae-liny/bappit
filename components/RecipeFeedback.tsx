@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { RefObject } from "react";
-import { ThumbsDown, ThumbsUp } from "lucide-react";
+import { ArrowUp, ThumbsDown, ThumbsUp } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { trackMixpanelOnly } from "@/lib/analytics";
@@ -105,9 +105,9 @@ export function RecipeFeedback({
   }
 
   return (
-    <section ref={sectionRef} className="mt-6 bg-bg-layer-default p-4 flex flex-col items-center" aria-label="레시피 피드백">
-      <p className="type-label text-fg-neutral mb-3 text-center">이 레시피가 도움이 됐나요?</p>
-      <div className="flex justify-center gap-2">
+    <section ref={sectionRef} className="mt-6 bg-bg-layer-default p-0" aria-label="레시피 피드백">
+      <p className="type-label text-fg-neutral-primary mb-3">이 레시피가 도움이 됐나요?</p>
+      <div className="flex gap-2">
         {([
           { value: "positive", label: "도움 됐어요", Icon: ThumbsUp },
           { value: "negative", label: "아쉬워요", Icon: ThumbsDown },
@@ -134,10 +134,10 @@ export function RecipeFeedback({
               setSubmitted(false);
             }}
             className={cn(
-              "w-auto shrink-0 whitespace-nowrap border-0 focus-visible:border-0 gap-2",
+              "min-w-0 flex-1 border-0 focus-visible:border-0 gap-2",
               rating === value
-                ? "bg-bg-layer-default text-fg-neutral hover:bg-bg-layer-default active:bg-bg-layer-default shadow-[inset_0_0_0_2px_var(--stroke-brand-solid)]"
-                : "bg-bg-neutral-muted text-fg-neutral-muted"
+                ? "bg-bg-layer-default text-fg-neutral-primary hover:bg-bg-layer-default active:bg-bg-layer-default shadow-[inset_0_0_0_2px_var(--stroke-brand-solid)]"
+                : "bg-bg-neutral-muted text-fg-neutral-secondary"
             )}
           >
             <Icon className="size-4" aria-hidden="true" />
@@ -146,9 +146,9 @@ export function RecipeFeedback({
         ))}
       </div>
       {rating && (submitted ? (
-        <p className="mt-3 type-body-2 text-fg-neutral-muted" role="status">의견을 남겨주셔서 감사해요.</p>
+        <p className="mt-3 type-body-2 text-fg-neutral-secondary" role="status">의견을 남겨주셔서 감사해요.</p>
       ) : (
-        <div className="mt-3 w-full overflow-hidden rounded-lg border border-stroke-neutral-muted bg-bg-layer-default transition-all focus-within:border-stroke-brand-weak focus-within:ring-[4px] focus-within:ring-bg-brand-weak">
+        <div className="relative mt-3">
           <Textarea
             ref={textareaRef}
             value={opinion}
@@ -157,19 +157,19 @@ export function RecipeFeedback({
             onInput={keepInputVisible}
             placeholder={rating === "positive" ? "어떤 점이 좋았나요?" : "어떤 점이 아쉬웠나요?"}
             aria-label="레시피 의견"
-            className="min-w-0 rounded-none border-0 bg-transparent outline-none focus:ring-0 focus:outline-none type-body-2"
+            className="min-w-0 bg-bg-layer-default pr-16 focus:pr-[63px] type-body-2"
           />
-          <div className="flex justify-end px-3 pb-3">
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              disabled={!canSend}
-              onClick={() => void submitOpinion()}
-            >
-              보내기
-            </Button>
-          </div>
+          <Button
+            type="button"
+            variant={canSend ? "brand" : "secondary"}
+            size="icon"
+            aria-label="의견 보내기"
+            disabled={!canSend}
+            onClick={() => void submitOpinion()}
+            className={cn("absolute right-2 bottom-2.5", !canSend && "text-fg-neutral-secondary")}
+          >
+            <ArrowUp className="size-4" aria-hidden="true" />
+          </Button>
         </div>
       ))}
     </section>

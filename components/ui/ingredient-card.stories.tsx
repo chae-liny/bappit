@@ -68,7 +68,7 @@ export const LayoutConsistency: Story = {
   name: "레이아웃 일관성 — 이모지 유무 혼재",
   render: () => (
     <div className="space-y-4 max-w-xs">
-      <p className="text-xs text-fg-neutral-muted">모든 카드 높이가 동일해야 합니다</p>
+      <p className="text-xs text-fg-neutral-secondary">모든 카드 높이가 동일해야 합니다</p>
       <div className="grid grid-cols-3 gap-2">
         <IngredientCard ing={{ name: "밥", amount: "2공기", emoji: "🍚", is_key_ingredient: true }} />
         <IngredientCard ing={{ name: "김치", amount: "150g", emoji: null, is_key_ingredient: true }} />

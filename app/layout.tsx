@@ -29,7 +29,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="ko" className={cn("font-sans", pretendard.variable)}>
       <body className="bg-bg-neutral-solid min-h-dvh">
-        <div className="w-full sm:max-w-content-max mx-auto bg-bg-layer-default min-h-dvh sm:min-h-[calc(100dvh/1.221)] relative zoom-desktop">
+        <div className="w-full sm:max-w-content-max mx-auto bg-bg-layer-default min-h-dvh relative">
           <MixpanelPageTracker />
           {children}
           <Toaster />
