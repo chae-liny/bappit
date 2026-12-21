@@ -1,18 +1,1 @@
-import * as React from "react"
-import { cn } from "cn"
-
-function Input({ className, type, ...props }: React.ComponentProps<"input">) {
-  return (
-    <input
-      type={type}
-      data-slot="input"
-      className={cn(
-      "h-9 w-full min-w-0 rounded-lg border border-stroke-neutral-weak bg-bg-neutral-weak/30 px-3 py-1 text-base transition-colors outline-none file:inline-flex file:h-7 file:border-0 file:bg-transparent file:text-sm file:font-medium file:text-fg-neutral placeholder:text-fg-neutral-subtle focus-visible:border-stroke-focus-ring focus-visible:ring-[3px] focus-visible:ring-stroke-focus-ring disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-stroke-neutral-weak md:text-sm",
-        className
-      )}
-      {...props}
-    />
-  )
-}
-
-export { Input }
+export { TextField as Input } from "./text-field"

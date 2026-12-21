@@ -9,7 +9,7 @@ const meta: Meta<typeof Button> = {
   argTypes: {
     variant: {
       control: "select",
-      options: ["default", "brand", "secondary", "ghost", "destructive", "link"],
+      options: ["default", "brand", "secondary", "outline", "ghost", "destructive", "link"],
     },
     size: {
       control: "select",
@@ -37,6 +37,17 @@ export const Brand: Story = {
 
 export const Secondary: Story = {
   args: { variant: "secondary", children: "기존 레시피대로 정리하기" },
+};
+
+export const Outline: Story = {
+  args: { variant: "outline", children: "취소" },
+  parameters: {
+    docs: {
+      description: {
+        story: "흰 배경(`bg-layer-default`) + 연한 회색 테두리(`stroke-neutral-muted`). 카드·오버레이 위에 얹히는 보조 액션에 사용합니다.",
+      },
+    },
+  },
 };
 
 export const Ghost: Story = {
@@ -103,7 +114,7 @@ export const AllVariants: Story = {
   name: "All Variants",
   render: () => (
     <div className="flex flex-wrap gap-3 p-4">
-      {(["default", "brand", "secondary", "ghost", "destructive", "link"] as const).map(
+      {(["default", "brand", "secondary", "outline", "ghost", "destructive", "link"] as const).map(
         (variant) => (
           <Button key={variant} variant={variant}>
             {variant}

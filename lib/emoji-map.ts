@@ -70,6 +70,11 @@ const INGREDIENT_EXACT: Record<string, string> = {
   "블루베리": "🫐",
   "체리": "🍒",
 
+  // 케첩
+  "케첩": "🥫", "케찹": "🥫",
+  "토마토케첩": "🥫", "토마토 케첩": "🥫",
+  "ketchup": "🥫", "catsup": "🥫",
+
   // 한국 식재료
   "김치": "🥬",
   "두부": "🥣",   // 적절한 이모지 없음 → fallback
@@ -99,6 +104,8 @@ const CONTAINS_MAP: Array<{ keyword: string; emoji: string }> = [
   { keyword: "쇠고기", emoji: "🥩" },
   { keyword: "달걀", emoji: "🥚" },
   { keyword: "계란", emoji: "🥚" },
+  { keyword: "케첩", emoji: "🥫" },
+  { keyword: "케찹", emoji: "🥫" },
   { keyword: "토마토", emoji: "🍅" },
   { keyword: "감자", emoji: "🥔" },
   { keyword: "고구마", emoji: "🍠" },

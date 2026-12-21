@@ -12,6 +12,8 @@ const buttonVariants = cva(
         default: "bg-bg-brand-solid text-fg-on-brand-solid hover:bg-bg-brand-solid/80",
         secondary:
           "bg-bg-neutral-muted text-fg-neutral hover:bg-[color-mix(in_oklch,var(--bg-neutral-muted),var(--fg-neutral)_5%)] aria-expanded:bg-bg-neutral-muted aria-expanded:text-fg-neutral",
+        outline:
+          "bg-bg-layer-default border-stroke-neutral-muted text-fg-neutral hover:bg-bg-neutral-muted",
         ghost:
           "hover:bg-bg-neutral-muted hover:text-fg-neutral aria-expanded:bg-bg-neutral-muted aria-expanded:text-fg-neutral dark:hover:bg-bg-neutral-muted/50",
         destructive:

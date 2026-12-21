@@ -353,6 +353,8 @@ export default function RecipeIngredientPage({ recipeId }: { recipeId: string })
     trackEvent("Ingredient Review Viewed", {
       ingredient_count: loaded.extraction.ingredients.length,
       recipe_id: recipeId,
+      journey_id: loaded.journeyId,
+      input_type: loaded.inputType ?? "image",
     });
   }, [recipeId, router]);
 
@@ -687,18 +689,21 @@ export default function RecipeIngredientPage({ recipeId }: { recipeId: string })
       verdictId: verdictIdResult,
       verdictSource: "basic",
     });
-    trackEvent("Basic Recipe Saved", { recipe_id: recipeId, excluded_count: excluded.length });
-    router.push(`/recipe/${recipeId}/card?tab=original`);
+    trackEvent("Basic Recipe Saved", { recipe_id: recipeId, excluded_count: excluded.length, journey_id: state?.journeyId, input_type: state?.inputType ?? "image" });
+    router.push(`/recipe/${recipeId}/card?tab=original&from=generation`);
   }
 
   async function goPersonalized() {
     if (personalizedDisabled || !showPersonalized || isPersonalizing) return;
 
     const attemptId = crypto.randomUUID();
+    const personalizationStart = Date.now();
     trackEvent("Personalization Requested", {
       excluded_count: excluded.length,
       attempt_id: attemptId,
       recipe_id: recipeId,
+      journey_id: state?.journeyId,
+      input_type: state?.inputType ?? "image",
     });
 
     setIsPersonalizing(true);
@@ -723,9 +728,13 @@ export default function RecipeIngredientPage({ recipeId }: { recipeId: string })
           trackEvent("Recipe Personalized", {
             excluded_count: excluded.length,
             recipe_id: recipeId,
+            journey_id: state?.journeyId,
+            input_type: state?.inputType ?? "image",
             from_cache: true,
+            attempt_id: attemptId,
+            personalization_duration_ms: Date.now() - personalizationStart,
           });
-          router.push(`/recipe/${recipeId}/card?tab=personalized`);
+          router.push(`/recipe/${recipeId}/card?tab=personalized&from=generation`);
           return;
         }
       }
@@ -748,10 +757,14 @@ export default function RecipeIngredientPage({ recipeId }: { recipeId: string })
         trackEvent("Recipe Personalized", {
           excluded_count: excluded.length,
           recipe_id: recipeId,
+          journey_id: state?.journeyId,
+          input_type: state?.inputType ?? "image",
           from_cache: false,
           source: "demo",
+          attempt_id: attemptId,
+          personalization_duration_ms: Date.now() - personalizationStart,
         });
-        router.push(`/recipe/${recipeId}/card?tab=personalized`);
+        router.push(`/recipe/${recipeId}/card?tab=personalized&from=generation`);
         return;
       }
 
@@ -780,7 +793,7 @@ export default function RecipeIngredientPage({ recipeId }: { recipeId: string })
         } else if (errorCode === "quota_exceeded") {
           errorMsg = "무료 사용 한도를 초과했어요. 잠시 후 다시 시도해 주세요.";
         }
-        trackEvent("Personalization Failed", { error_code: errorCode, attempt_id: attemptId, recipe_id: recipeId });
+        trackEvent("Personalization Failed", { error_code: errorCode, attempt_id: attemptId, recipe_id: recipeId, journey_id: state?.journeyId, input_type: state?.inputType ?? "image" });
         toast.error(errorMsg);
         return;
       }
@@ -807,11 +820,15 @@ export default function RecipeIngredientPage({ recipeId }: { recipeId: string })
         omitted_count: omitted,
         method_changed_count: methodChanged,
         recipe_id: recipeId,
+        journey_id: state?.journeyId,
+        input_type: state?.inputType ?? "image",
         from_cache: false,
+        attempt_id: attemptId,
+        personalization_duration_ms: Date.now() - personalizationStart,
       });
-      router.push(`/recipe/${recipeId}/card?tab=personalized`);
+      router.push(`/recipe/${recipeId}/card?tab=personalized&from=generation`);
     } catch {
-      trackEvent("Personalization Failed", { error_code: "network_error", attempt_id: attemptId, recipe_id: recipeId });
+      trackEvent("Personalization Failed", { error_code: "network_error", attempt_id: attemptId, recipe_id: recipeId, journey_id: state?.journeyId, input_type: state?.inputType ?? "image" });
       toast.error("레시피를 정리하지 못했어요. 다시 시도해 주세요.");
     } finally {
       setIsPersonalizing(false);
@@ -869,12 +886,14 @@ export default function RecipeIngredientPage({ recipeId }: { recipeId: string })
           {/* 불러온 레시피 */}
           <div className="flex items-center justify-between gap-3 px-4 py-3 min-h-12 rounded-lg bg-bg-neutral-muted mb-6">
             <p className="type-label text-fg-neutral min-w-0 line-clamp-2">{state.extraction.title ?? "레시피"}</p>
-            <button
-              onClick={() => setShowOriginal(true)}
-              className="shrink-0 whitespace-nowrap text-[12px] font-medium text-fg-neutral-muted hover:text-fg-neutral transition-colors"
-            >
-              원본 보기
-            </button>
+            {state.imageDataUrl && (
+              <button
+                onClick={() => setShowOriginal(true)}
+                className="shrink-0 whitespace-nowrap text-[12px] font-medium text-fg-neutral-muted hover:text-fg-neutral transition-colors"
+              >
+                원본 보기
+              </button>
+            )}
           </div>
 
           {/* 안내 문구 */}
@@ -886,6 +905,7 @@ export default function RecipeIngredientPage({ recipeId }: { recipeId: string })
               선택한 재료를 대체하거나 빼도 되는지 알려드려요.
             </p>
           </div>
+
 
           {/* 재료 태그 그리드 */}
           <div className="!mt-0 flex flex-col gap-5 flex-1">

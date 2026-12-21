@@ -13,14 +13,14 @@ type PaletteStop = { step: string; hex: string; isNew?: boolean };
 
 const gray: PaletteStop[] = [
   { step: "00",  hex: "#FFFFFF" },
-  { step: "100", hex: "#F2F2F2", isNew: true },
-  { step: "200", hex: "#E9E9E9", isNew: true },
-  { step: "300", hex: "#D4D4D4", isNew: true },
-  { step: "400", hex: "#A3A3A3", isNew: true },
-  { step: "500", hex: "#6F6F6F" },
-  { step: "600", hex: "#555555" },
-  { step: "700", hex: "#3D3D3D", isNew: true },
-  { step: "800", hex: "#171717" },
+  { step: "100", hex: "#F5F5F5", isNew: true },
+  { step: "200", hex: "#EDEDED", isNew: true },
+  { step: "300", hex: "#D9D9D9", isNew: true },
+  { step: "400", hex: "#ABABAB", isNew: true },
+  { step: "500", hex: "#777777" },
+  { step: "600", hex: "#5D5D5D" },
+  { step: "700", hex: "#454545", isNew: true },
+  { step: "800", hex: "#202020" },
   { step: "900", hex: "#000000" },
 ];
 
@@ -210,17 +210,17 @@ export function ShadowScale() {
   return (
     <div style={{ display: "flex", flexDirection: "column" as const, gap: 20, padding: "16px 0" }}>
       {shadows.map(({ name, cssVar, x, y, blur, spread, opacity, usage, value }) => (
-        <div key={name} style={{ display: "flex", alignItems: "center", gap: 24, padding: "16px", background: "#F2F2F2", borderRadius: 12 }}>
+        <div key={name} style={{ display: "flex", alignItems: "center", gap: 24, padding: "16px", background: "#F5F5F5", borderRadius: 12 }}>
           <div style={{ width: 72, height: 56, background: "#FFFFFF", borderRadius: 10, boxShadow: value, flexShrink: 0 }} />
           <div style={{ flex: 1 }}>
-            <div style={{ fontSize: 13, fontWeight: 600, fontFamily: "monospace", color: "#171717", marginBottom: 2 }}>{name}</div>
-            <div style={{ fontSize: 11, fontFamily: "monospace", color: "#A3A3A3", marginBottom: 6 }}>{cssVar}</div>
+            <div style={{ fontSize: 13, fontWeight: 600, fontFamily: "monospace", color: "#202020", marginBottom: 2 }}>{name}</div>
+            <div style={{ fontSize: 11, fontFamily: "monospace", color: "#ABABAB", marginBottom: 6 }}>{cssVar}</div>
             <div style={{ display: "flex", flexWrap: "wrap" as const, gap: "2px 16px", marginBottom: 4 }}>
               {[`X: ${x}px`, `Y: ${y}px`, `Blur: ${blur}px`, `Spread: ${spread}px`, `Color: palette-gray-900 · ${opacity}`].map((s) => (
                 <span key={s} style={{ fontSize: 11, color: "#555", fontFamily: "monospace" }}>{s}</span>
               ))}
             </div>
-            <div style={{ fontSize: 11, color: "#6F6F6F" }}>{usage}</div>
+            <div style={{ fontSize: 11, color: "#777777" }}>{usage}</div>
           </div>
         </div>
       ))}

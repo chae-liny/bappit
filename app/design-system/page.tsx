@@ -393,14 +393,14 @@ export default function DesignSystemPage() {
             <div className="w-full space-y-1">
               {[
                 { step: "00", hex: "#FFFFFF" },
-                { step: "100", hex: "#F2F2F2" },
-                { step: "200", hex: "#E9E9E9" },
-                { step: "300", hex: "#D4D4D4" },
-                { step: "400", hex: "#A3A3A3" },
-                { step: "500", hex: "#6F6F6F" },
-                { step: "600", hex: "#555555" },
-                { step: "700", hex: "#3D3D3D" },
-                { step: "800", hex: "#171717" },
+                { step: "100", hex: "#F5F5F5" },
+                { step: "200", hex: "#EDEDED" },
+                { step: "300", hex: "#D9D9D9" },
+                { step: "400", hex: "#ABABAB" },
+                { step: "500", hex: "#777777" },
+                { step: "600", hex: "#5D5D5D" },
+                { step: "700", hex: "#454545" },
+                { step: "800", hex: "#202020" },
                 { step: "900", hex: "#000000" },
               ].map(({ step, hex }) => (
                 <div key={step} className="flex items-center gap-3">

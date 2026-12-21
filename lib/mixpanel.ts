@@ -5,6 +5,20 @@ import type { Mixpanel } from "mixpanel-browser";
 let instance: Mixpanel | null = null;
 let initPromise: Promise<Mixpanel | null> | null = null;
 
+function detectEnvironment(): string {
+  // Vercel 빌드 시 주입되는 환경 변수를 우선 사용
+  const vercelEnv = process.env.NEXT_PUBLIC_VERCEL_ENV;
+  if (vercelEnv === "production") return "production";
+  if (vercelEnv === "preview") return "preview";
+  if (vercelEnv === "development") return "development";
+  // 로컬 호스트 폴백
+  if (typeof window === "undefined") return "unknown";
+  const { hostname } = window.location;
+  if (hostname === "localhost" || hostname === "127.0.0.1") return "development";
+  if (hostname.endsWith(".vercel.app")) return "preview";
+  return "production";
+}
+
 async function getInitializedMixpanel(): Promise<Mixpanel | null> {
   if (instance) return instance;
   if (initPromise) return initPromise;
@@ -20,12 +34,17 @@ async function getInitializedMixpanel(): Promise<Mixpanel | null> {
       persistence: "localStorage",
       debug: process.env.NODE_ENV === "development",
     });
-    const env =
-      window.location.hostname === "localhost" ||
-      window.location.hostname === "127.0.0.1"
-        ? "development"
-        : "production";
-    mixpanel.register({ environment: env });
+
+    const env = detectEnvironment();
+    // NEXT_PUBLIC_VERCEL_GIT_COMMIT_SHA: Vercel이 빌드 시 자동 주입 (로컬은 "local")
+    const commitSha = process.env.NEXT_PUBLIC_VERCEL_GIT_COMMIT_SHA;
+    const app_version = commitSha ? commitSha.slice(0, 7) : "local";
+
+    // is_internal: localStorage에 "bappit_internal=true"를 직접 설정한 기기만 true
+    // 실제 사용자를 자동으로 internal로 분류하지 않음
+    const is_internal = window.localStorage.getItem("bappit_internal") === "true";
+
+    mixpanel.register({ environment: env, app_version, tracking_version: "2", is_internal });
     instance = mixpanel;
     return mixpanel;
   })();

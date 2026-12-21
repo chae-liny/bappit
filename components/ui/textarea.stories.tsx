@@ -29,7 +29,7 @@ export const Default: Story = {
   parameters: {
     docs: {
       description: {
-        story: "기본 상태의 1px 테두리는 `stroke-neutral-muted`를 사용합니다.",
+        story: "기본 상태: 배경 `bg-layer-default`(흰색), 1px 테두리 `stroke-neutral-muted`.",
       },
     },
   },
@@ -41,7 +41,7 @@ export const Focused: Story = {
   parameters: {
     docs: {
       description: {
-        story: "포커스 상태의 테두리는 `stroke-brand-solid` 2px을 사용하며 별도 링은 표시하지 않습니다.",
+        story: "포커스 상태: 테두리 `stroke-brand-weak` 1px + 외곽 링 `bg-brand-weak` 4px.",
       },
     },
   },

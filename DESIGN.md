@@ -5,16 +5,16 @@ description: Korean recipe personalization mobile web app — clean neutral gray
 colors:
   bg-layer-default: "#FFFFFF"
   bg-neutral-muted: "#F5F5F5"
-  bg-neutral-weak: "#E9E9E9"
-  bg-neutral-solid: "#D4D4D4"
+  bg-neutral-weak: "#EDEDED"
+  bg-neutral-solid: "#D9D9D9"
   bg-layer-overlay: "#000000"
-  fg-neutral: "#171717"
-  fg-neutral-muted: "#555555"
-  fg-neutral-subtle: "#6F6F6F"
+  fg-neutral: "#202020"
+  fg-neutral-muted: "#5D5D5D"
+  fg-neutral-subtle: "#777777"
   fg-on-brand-solid: "#FFFFFF"
-  stroke-neutral-muted: "#E9E9E9"
-  stroke-focus-ring: "#6F6F6F"
-  bg-brand-solid: "#171717"
+  stroke-neutral-muted: "#EDEDED"
+  stroke-focus-ring: "#777777"
+  bg-brand-solid: "#202020"
   bg-brand-solid-pressed: "#000000"
   bg-brand-weak: "#FFF8D6"
   stroke-brand-solid: "#171717"
@@ -31,7 +31,7 @@ colors:
   bg-layer-basement: "#F5F5F5"
   bg-layer-floating: "#FFFFFF"
   fg-on-layer-overlay: "#FFFFFF"
-  stroke-neutral-weak: "#6F6F6F"
+  stroke-neutral-weak: "#777777"
 typography:
   title-1:
     fontFamily: Pretendard Variable

@@ -217,14 +217,14 @@
 
     /* Gray — neutral 10단계(00–900) */
     --palette-gray-00:  #FFFFFF;
-    --palette-gray-100: #F2F2F2;
-    --palette-gray-200: #E9E9E9;
-    --palette-gray-300: #D4D4D4;
-    --palette-gray-400: #A3A3A3;
-    --palette-gray-500: #6F6F6F;    /* fg-tertiary */
-    --palette-gray-600: #555555;    /* fg-secondary */
-    --palette-gray-700: #3D3D3D;
-    --palette-gray-800: #171717;    /* brand-primary */
+    --palette-gray-100: #F5F5F5;
+    --palette-gray-200: #EDEDED;
+    --palette-gray-300: #D9D9D9;
+    --palette-gray-400: #ABABAB;
+    --palette-gray-500: #777777;    /* fg-tertiary */
+    --palette-gray-600: #5D5D5D;    /* fg-secondary */
+    --palette-gray-700: #454545;
+    --palette-gray-800: #202020;    /* brand-primary */
     --palette-gray-900: #000000;    /* brand-pressed */
 
     /* Red — 9단계(100–900) */

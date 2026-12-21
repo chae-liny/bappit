@@ -10,7 +10,7 @@ import { saveRecipe } from "@/lib/recipe-store";
 import { trackEvent } from "@/lib/analytics";
 import { hashFile, hashText } from "@/lib/input-hash";
 import { getCachedExtraction, setCachedExtraction } from "@/lib/extraction-cache";
-import { findDemoRecipeByHash } from "@/lib/demo-recipes";
+import { findDemoRecipeByHash, SAMPLE_RECIPE_NAPOLITANA } from "@/lib/demo-recipes";
 import { COOKING_STEPS_VERSION, isCriticalStepIssue, isStepArray, stepStyleIssues } from "@/lib/cooking-steps";
 import { cn } from "@/lib/utils";
 
@@ -21,6 +21,8 @@ const LOADING_TEXTS = [
   "재료와 조리 방법을 정리하고 있어요.",
   "레시피를 준비하고 있어요.",
 ];
+const SAMPLE_LOADING_TEXT = "샘플 레시피를 불러오고 있어요.";
+const SAMPLE_MIN_DURATION_MS = 1300; // 샘플: 최소 노출 시간 (1.2~1.5s)
 const TEXT_INTERVAL_MS = 3000;
 
 async function compressImage(file: File): Promise<string> {
@@ -63,29 +65,31 @@ export default function AnalyzingPage({ recipeId }: { recipeId: string }) {
   const retryCount = useRef(0);
   const lastErrorCode = useRef("extraction_failed");
   const autoRetryTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const extractionAttemptId = useRef("");
 
   const previewUrls = pending?.previewUrls ?? [];
   const files = pending?.files ?? [];
   const inputType = pending?.inputType ?? "image";
+  const journeyId = pending?.journeyId ?? "";
 
   const [slideIdx, setSlideIdx] = useState(0);
   const [hasError, setHasError] = useState(false);
 
   // Show initial loading toast and cycle message every 3s
   useEffect(() => {
-    toast.loading(LOADING_TEXTS[0], { id: TOAST_ID });
+    toast.loading(inputType === "sample" ? SAMPLE_LOADING_TEXT : LOADING_TEXTS[0], { id: TOAST_ID });
     return () => { toast.dismiss(TOAST_ID); };
-  }, []);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
-    if (hasError) return;
+    if (hasError || inputType === "sample") return;
     let idx = 0;
     const id = setInterval(() => {
       idx = (idx + 1) % LOADING_TEXTS.length;
       toast.loading(LOADING_TEXTS[idx], { id: TOAST_ID });
     }, TEXT_INTERVAL_MS);
     return () => clearInterval(id);
-  }, [hasError]);
+  }, [hasError, inputType]);
 
   const handleRetry = useCallback(() => {
     setHasError(false);
@@ -94,21 +98,22 @@ export default function AnalyzingPage({ recipeId }: { recipeId: string }) {
   }, []);
 
   const handleGoHome = useCallback(() => {
-    trackEvent("Analysis Exit Clicked", { fail_reason: lastErrorCode.current, recipe_id: recipeId });
+    trackEvent("Analysis Exit Clicked", { fail_reason: lastErrorCode.current, recipe_id: recipeId, journey_id: journeyId });
     toast.dismiss(TOAST_ID);
     clearPendingUpload();
     router.replace("/");
-  }, [router, recipeId]);
+  }, [router, recipeId, journeyId]);
 
   const runAnalysis = useCallback(async () => {
     if (analysisStarted.current) return;
     analysisStarted.current = true;
+    extractionAttemptId.current = crypto.randomUUID();
 
     const ctrl = new AbortController();
     abortRef.current = ctrl;
+    const clientStart = Date.now();
 
     try {
-      const clientStart = Date.now();
 
       // 입력 해시 계산 (원본 파일 기준 — 캐시 키 일관성 보장)
       let inputHash: string | null = null;
@@ -120,6 +125,39 @@ export default function AnalyzingPage({ recipeId }: { recipeId: string }) {
         }
       } catch {
         // 해시 실패 시 캐시 미사용으로 계속 진행
+      }
+
+      // 샘플 체험 흐름: AI API 호출 없이 정적 데이터 사용
+      if (inputType === "sample") {
+        const sampleImagePath = pending?.sampleImagePath ?? "/image/원팬 나폴리탄.png";
+        const startTime = Date.now();
+        let imageDataUrl: string | undefined;
+        try {
+          const res = await fetch(sampleImagePath, { signal: ctrl.signal });
+          const blob = await res.blob();
+          imageDataUrl = await new Promise<string>((resolve, reject) => {
+            const reader = new FileReader();
+            reader.onload = () => resolve(reader.result as string);
+            reader.onerror = reject;
+            reader.readAsDataURL(blob);
+          });
+        } catch (err) {
+          if ((err as Error)?.name === "AbortError") return;
+          // 이미지 로드 실패 시 imageDataUrl 없이 계속 진행
+        }
+        // 최소 노출 시간 보장
+        const elapsed = Date.now() - startTime;
+        if (elapsed < SAMPLE_MIN_DURATION_MS) {
+          await new Promise<void>((resolve) => {
+            const timer = setTimeout(resolve, SAMPLE_MIN_DURATION_MS - elapsed);
+            ctrl.signal.addEventListener("abort", () => { clearTimeout(timer); resolve(); }, { once: true });
+          });
+          if (ctrl.signal.aborted) return;
+        }
+        saveRecipe({ recipeId, journeyId: journeyId || undefined, inputType: "sample", imageDataUrl, extraction: SAMPLE_RECIPE_NAPOLITANA, excluded: [], replacementStatus: {} });
+        clearPendingUpload();
+        router.replace(`/recipe/${recipeId}`);
+        return;
       }
 
       // 이미지 압축 (화면 표시용 + API 전송용 겸용)
@@ -144,10 +182,15 @@ export default function AnalyzingPage({ recipeId }: { recipeId: string }) {
             status: demo.extraction.status,
             ingredient_count: demo.extraction.ingredients?.length ?? 0,
             recipe_id: recipeId,
+            journey_id: journeyId,
             from_cache: false,
             source: "demo",
+            input_type: inputType,
+            image_count: inputType === "image" ? files.length : 0,
+            attempt_id: extractionAttemptId.current,
+            analysis_duration_ms: Date.now() - clientStart,
           });
-          saveRecipe({ recipeId, imageDataUrl, inputHash, extraction: demo.extraction, excluded: [], replacementStatus: {} });
+          saveRecipe({ recipeId, journeyId: journeyId || undefined, inputType: inputType as "image" | "text", imageDataUrl, inputHash, extraction: demo.extraction, excluded: [], replacementStatus: {} });
           clearPendingUpload();
           router.replace(`/recipe/${recipeId}`);
           return;
@@ -166,9 +209,14 @@ export default function AnalyzingPage({ recipeId }: { recipeId: string }) {
             status: cached.status,
             ingredient_count: cached.ingredients?.length ?? 0,
             recipe_id: recipeId,
+            journey_id: journeyId,
             from_cache: true,
+            input_type: inputType,
+            image_count: inputType === "image" ? files.length : 0,
+            attempt_id: extractionAttemptId.current,
+            analysis_duration_ms: Date.now() - clientStart,
           });
-          saveRecipe({ recipeId, imageDataUrl, inputHash, extraction: cached, excluded: [], replacementStatus: {} });
+          saveRecipe({ recipeId, journeyId: journeyId || undefined, inputType: inputType as "image" | "text", imageDataUrl, inputHash, extraction: cached, excluded: [], replacementStatus: {} });
           clearPendingUpload();
           router.replace(`/recipe/${recipeId}`);
           return;
@@ -217,10 +265,15 @@ export default function AnalyzingPage({ recipeId }: { recipeId: string }) {
         status: extraction.status,
         ingredient_count: extraction.ingredients?.length ?? 0,
         recipe_id: recipeId,
+        journey_id: journeyId,
         from_cache: false,
+        input_type: inputType,
+        image_count: inputType === "image" ? files.length : 0,
+        attempt_id: extractionAttemptId.current,
+        analysis_duration_ms: Date.now() - clientStart,
       });
 
-      saveRecipe({ recipeId, imageDataUrl, inputHash: inputHash ?? undefined, extraction, excluded: [], replacementStatus: {} });
+      saveRecipe({ recipeId, journeyId: journeyId || undefined, inputType: inputType as "image" | "text", imageDataUrl, inputHash: inputHash ?? undefined, extraction, excluded: [], replacementStatus: {} });
       clearPendingUpload();
       router.replace(`/recipe/${recipeId}`);
     } catch (err) {
@@ -234,10 +287,10 @@ export default function AnalyzingPage({ recipeId }: { recipeId: string }) {
       // (서버 3회 재시도로도 해소되지 않은 과부하 대응)
       if (errorCode === "service_unavailable" && retryCount.current === 0) {
         toast.loading("AI 서비스가 혼잡해요. 잠시 후 자동으로 다시 시도할게요.", { id: TOAST_ID });
-        trackEvent("Recipe Extracted", { success: false, recipe_id: recipeId, fail_reason: errorCode });
+        trackEvent("Recipe Extracted", { success: false, recipe_id: recipeId, journey_id: journeyId, fail_reason: errorCode, input_type: inputType, image_count: inputType === "image" ? files.length : 0, attempt_id: extractionAttemptId.current, analysis_duration_ms: Date.now() - clientStart });
         autoRetryTimerRef.current = setTimeout(() => {
           retryCount.current += 1;
-          trackEvent("Analysis Retried", { fail_reason: errorCode, attempt: retryCount.current, recipe_id: recipeId, auto: true });
+          trackEvent("Analysis Retried", { fail_reason: errorCode, attempt: retryCount.current, recipe_id: recipeId, journey_id: journeyId, auto: true, prev_attempt_id: extractionAttemptId.current });
           runAnalysis();
         }, AUTO_RETRY_AFTER_MS);
         return;
@@ -278,6 +331,8 @@ export default function AnalyzingPage({ recipeId }: { recipeId: string }) {
                   fail_reason: errorCode,
                   attempt: retryCount.current,
                   recipe_id: recipeId,
+                  journey_id: journeyId,
+                  prev_attempt_id: extractionAttemptId.current,
                 });
                 handleRetry();
                 setTimeout(() => {
@@ -292,10 +347,15 @@ export default function AnalyzingPage({ recipeId }: { recipeId: string }) {
       trackEvent("Recipe Extracted", {
         success: false,
         recipe_id: recipeId,
+        journey_id: journeyId,
         fail_reason: errorCode,
+        input_type: inputType,
+        image_count: inputType === "image" ? files.length : 0,
+        attempt_id: extractionAttemptId.current,
+        analysis_duration_ms: Date.now() - clientStart,
       });
     }
-  }, [recipeId, files, inputType, pending, router, handleRetry, handleGoHome]);
+  }, [recipeId, journeyId, files, inputType, pending, router, handleRetry, handleGoHome]);
 
   useEffect(() => {
     if (!pending) { router.replace("/"); return; }

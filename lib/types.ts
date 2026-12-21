@@ -102,6 +102,8 @@ export type ReplacementStatus = "unconfirmed" | "have" | "dont_have";
 
 export interface RecipeState {
   recipeId: string;
+  journeyId?: string; // 한 분석 흐름(제출→결과→저장)을 연결하는 식별자
+  inputType?: "image" | "text" | "sample"; // 입력 방식 — 샘플 체험과 실제 업로드 구분
   imageDataUrl?: string;
   inputHash?: string; // 입력(이미지/텍스트) 해시 — verdict 캐시 키에 사용
   extraction: ExtractionResult;

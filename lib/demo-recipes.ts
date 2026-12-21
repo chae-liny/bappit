@@ -551,3 +551,9 @@ function _computeNapolitanaSteps(
 
   return rebuilt.filter((s) => s !== "");
 }
+
+// ─── 샘플 체험용 ─────────────────────────────────────────────────────────────
+
+/** 홈 화면 "샘플 레시피로 체험하기"에서 직접 사용하는 나폴리탄 추출 데이터 */
+export const SAMPLE_RECIPE_NAPOLITANA = NAPOLITANA_EXTRACTION;
+export const SAMPLE_RECIPE_ID = "one_pan_napolitan" as const;

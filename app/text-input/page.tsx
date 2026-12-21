@@ -6,6 +6,7 @@ import { ChevronLeft } from "lucide-react";
 import { setPendingUpload } from "@/lib/pending-upload";
 import { trackEvent } from "@/lib/analytics";
 import { Button } from "@/components/ui/button";
+import { Textarea } from "@/components/ui/textarea";
 
 const PLACEHOLDER = `예) 재료: 두부 반모, 대파 1대, 고추장 2큰술...
 
@@ -22,9 +23,10 @@ export default function TextInputPage() {
     if (!trimmed) return;
 
     const recipeId = crypto.randomUUID();
-    setPendingUpload({ recipeId, inputType: "text", text: trimmed });
+    const journeyId = crypto.randomUUID();
+    setPendingUpload({ recipeId, journeyId, inputType: "text", text: trimmed });
 
-    trackEvent("Recipe Submitted", { input_type: "text", recipe_id: recipeId });
+    trackEvent("Recipe Submitted", { input_type: "text", recipe_id: recipeId, journey_id: journeyId });
     router.push(`/analyzing/${recipeId}`);
   }
 
@@ -48,11 +50,11 @@ export default function TextInputPage() {
           </br>붙여넣거나 직접 입력해 주세요.
         </p>
 
-        <textarea
+        <Textarea
           value={text}
           onChange={(e) => setText(e.target.value)}
           placeholder={PLACEHOLDER}
-          className="flex-1 min-h-[280px] w-full rounded-lg bg-bg-neutral-muted border-2 border-stroke-neutral-weak px-4 py-3.5 type-body-1 text-fg-neutral placeholder:text-fg-neutral-subtle resize-none outline-none focus:border-stroke-focus-ring"
+          className="flex-1 min-h-[280px] type-body-1 text-fg-neutral"
           autoFocus
         />
 

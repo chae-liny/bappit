@@ -346,6 +346,10 @@ export default function RecipeCardMainPage({ recipeId }: { recipeId: string }) {
     searchParams.get("tab") === "personalized" ? "personalized" : "original";
   const [activeTab, setActiveTab] = useState<"original" | "personalized">(initialTab);
 
+  // URL ?from= 파라미터로 진입 경로 결정 (없으면 generation 기본값)
+  const entrySource: "generation" | "recipe_book" =
+    searchParams.get("from") === "recipe_book" ? "recipe_book" : "generation";
+
   // verdictSource === "personalized"일 때만 탭 노출 (기존 레시피대로 정리하기 경로는 탭 없음)
   const showTabs = state?.verdictSource === "personalized";
   const mode: "original" | "personalized" = showTabs ? activeTab : "original";
@@ -361,8 +365,11 @@ export default function RecipeCardMainPage({ recipeId }: { recipeId: string }) {
     trackEvent("Recipe Card Viewed", {
       recipe_id: recipeId,
       recipe_type: loaded.verdict ? "personalized" : "original",
+      entry_source: entrySource,
+      journey_id: loaded.journeyId,
+      input_type: loaded.inputType ?? "image",
     });
-  }, [recipeId, router]);
+  }, [recipeId, router, entrySource]);
 
   useEffect(() => {
     const cta = ctaRef.current;
@@ -393,7 +400,7 @@ export default function RecipeCardMainPage({ recipeId }: { recipeId: string }) {
     if (!cardRef.current || isExporting) return;
 
     const recipeType = showTabs && activeTab === "personalized" ? "personalized" : "original";
-    trackEvent("Recipe Export Requested", { recipe_type: recipeType, recipe_id: recipeId });
+    trackEvent("Recipe Export Requested", { recipe_type: recipeType, recipe_id: recipeId, input_type: state?.inputType ?? "image" });
 
     setIsExporting(true);
     setExportError(null);
@@ -458,11 +465,16 @@ export default function RecipeCardMainPage({ recipeId }: { recipeId: string }) {
           if (navigator.canShare({ files: [file] })) {
             await navigator.share({ files: [file], title: `${baseTitle} 레시피` });
             setHasExported(true);
-            trackEvent("Recipe Exported", { export_method: "share", recipe_type: recipeType, recipe_id: recipeId, pages: 1 });
+            trackEvent("Recipe Exported", { export_method: "share", recipe_type: recipeType, recipe_id: recipeId, entry_source: entrySource, journey_id: state?.journeyId, input_type: state?.inputType ?? "image", pages: 1 });
             return;
           }
-        } catch {
-          // 공유 실패 시 다운로드로 전환
+        } catch (shareErr) {
+          // 사용자가 공유 취소(AbortError)한 경우 다운로드로 넘어가지 않음
+          if (shareErr instanceof DOMException && shareErr.name === "AbortError") {
+            setIsExporting(false);
+            return;
+          }
+          // 그 외 share 실패(기능 미지원 등) → 다운로드로 전환
         }
       }
 
@@ -481,11 +493,14 @@ export default function RecipeCardMainPage({ recipeId }: { recipeId: string }) {
         export_method: "download",
         recipe_type: recipeType,
         recipe_id: recipeId,
+        entry_source: entrySource,
+        journey_id: state?.journeyId,
+        input_type: state?.inputType ?? "image",
         pages: pages.length,
       });
     } catch {
       setExportError("이미지를 저장하지 못했어요. 다시 시도해 주세요.");
-      trackEvent("Recipe Export Failed", { fail_reason: "export_error", recipe_type: recipeType, recipe_id: recipeId });
+      trackEvent("Recipe Export Failed", { fail_reason: "export_error", recipe_type: recipeType, recipe_id: recipeId, entry_source: entrySource, journey_id: state?.journeyId, input_type: state?.inputType ?? "image" });
     } finally {
       setIsExporting(false);
     }
@@ -576,6 +591,7 @@ export default function RecipeCardMainPage({ recipeId }: { recipeId: string }) {
           recipeId={recipeId}
           resultId={state.verdictId}
           recipeType={mode}
+          inputType={state.inputType}
           onSubmit={async () => true}
         />
 
