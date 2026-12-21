@@ -33,7 +33,7 @@ export default function DemoPage() {
   }, [router]);
 
   return (
-    <div className="min-h-dvh flex items-center justify-center">
+    <div className="min-h-dvh sm:min-h-full flex items-center justify-center">
       <Spinner className="size-6 text-fg-neutral-primary" />
     </div>
   );

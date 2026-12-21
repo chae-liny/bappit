@@ -90,7 +90,7 @@ export default function UploadPage() {
   }
 
   return (
-    <div className="min-h-dvh flex flex-col">
+    <div className="min-h-dvh sm:min-h-full flex flex-col">
       <div className="sm:max-w-content-max mx-auto w-full px-page-x flex-1 flex flex-col pt-[calc(1.25rem+env(safe-area-inset-top))] pb-[calc(1.25rem+env(safe-area-inset-bottom))]">
         {/* Hero */}
         <div className={cn(

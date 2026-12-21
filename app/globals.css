@@ -105,7 +105,7 @@
   /* ── Spacing extras (DESIGN.md) ── */
   --spacing-page-x:      20px;  /* px-page-x, mx-page-x … */
   --spacing-bottom-bar:  72px;  /* h-bottom-bar, pb-bottom-bar … */
-  --spacing-content-max: 460px; /* max-w-content-max */
+  --spacing-content-max: 393px; /* max-w-content-max */
 
   /* ── Font ── */
   /* Next.js injects --font-sans via next/font; this default kicks in for Storybook */

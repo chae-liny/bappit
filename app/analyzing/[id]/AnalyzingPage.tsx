@@ -385,7 +385,7 @@ export default function AnalyzingPage({ recipeId }: { recipeId: string }) {
   const isMulti = previewUrls.length > 1;
 
   return (
-    <div className="fixed inset-y-0 left-1/2 -translate-x-1/2 w-full sm:max-w-content-max bg-bg-layer-overlay">
+    <div className="fixed sm:absolute inset-y-0 sm:inset-0 left-1/2 sm:left-0 -translate-x-1/2 sm:translate-x-0 w-full sm:max-w-content-max bg-bg-layer-overlay">
       {hasImages ? (
         <div
           className="w-full h-full relative overflow-hidden select-none"

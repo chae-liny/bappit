@@ -839,18 +839,18 @@ export default function RecipeIngredientPage({ recipeId }: { recipeId: string })
 
   if (!state) {
     return (
-      <div className="min-h-dvh flex items-center justify-center">
+      <div className="min-h-dvh sm:min-h-full flex items-center justify-center">
         <Spinner className="size-6 text-fg-neutral-primary" />
       </div>
     );
   }
 
   return (
-    <div className="min-h-dvh flex flex-col">
+    <div className="min-h-dvh sm:min-h-full flex flex-col">
       {/* Original image fullscreen overlay */}
       {showOriginal && (state.imageDataUrl || state.inputType === "sample") && (
         <div
-          className="fixed inset-y-0 left-1/2 -translate-x-1/2 w-full sm:max-w-content-max z-50 bg-bg-layer-overlay flex items-center justify-center"
+          className="fixed sm:absolute inset-y-0 sm:inset-0 left-1/2 sm:left-0 -translate-x-1/2 sm:translate-x-0 w-full sm:max-w-content-max z-50 bg-bg-layer-overlay flex items-center justify-center"
           onClick={() => setShowOriginal(false)}
         >
           <button
@@ -1018,7 +1018,7 @@ export default function RecipeIngredientPage({ recipeId }: { recipeId: string })
       {/* Sticky CTA */}
       <div
         ref={ctaAreaRef}
-        className={cn("fixed bottom-0 left-1/2 -translate-x-1/2 w-full sm:max-w-content-max bg-bg-layer-default shadow-bottom px-page-x pb-[calc(1.25rem+env(safe-area-inset-bottom))]", ctaHint ? "pt-3" : "pt-5")}
+        className={cn("fixed sm:sticky bottom-0 left-1/2 sm:left-auto -translate-x-1/2 sm:translate-x-0 w-full sm:max-w-content-max bg-bg-layer-default shadow-bottom px-page-x pb-[calc(1.25rem+env(safe-area-inset-bottom))]", ctaHint ? "pt-3" : "pt-5")}
       >
         <div>
           {ctaHint && (

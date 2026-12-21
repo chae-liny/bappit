@@ -33,7 +33,7 @@ export default function TextInputPage() {
   }
 
   return (
-    <div className="h-dvh flex flex-col bg-bg-layer-default">
+    <div className="h-dvh sm:h-full flex flex-col bg-bg-layer-default">
       {/* Header */}
       <div className="shrink-0 bg-bg-layer-default/95 backdrop-blur-sm px-6 py-4 pt-[calc(1rem+env(safe-area-inset-top))] flex items-center gap-3">
         <button

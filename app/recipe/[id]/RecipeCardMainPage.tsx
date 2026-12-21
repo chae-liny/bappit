@@ -508,14 +508,14 @@ export default function RecipeCardMainPage({ recipeId }: { recipeId: string }) {
 
   if (!state) {
     return (
-      <div className="min-h-dvh flex items-center justify-center">
+      <div className="min-h-dvh sm:min-h-full flex items-center justify-center">
         <Spinner className="size-6 text-fg-neutral-primary" />
       </div>
     );
   }
 
   return (
-    <div className="min-h-dvh flex flex-col bg-bg-layer-default">
+    <div className="min-h-dvh sm:min-h-full flex flex-col bg-bg-layer-default">
       {/* Header */}
       <div className="sticky top-0 z-20 px-page-x py-4 pt-[calc(1rem+env(safe-area-inset-top))] flex items-center gap-3 bg-bg-layer-default">
         <button
@@ -598,7 +598,7 @@ export default function RecipeCardMainPage({ recipeId }: { recipeId: string }) {
       </div>
 
       {/* Sticky CTAs */}
-      <div ref={ctaRef} className="fixed bottom-0 left-1/2 -translate-x-1/2 w-full sm:max-w-content-max bg-bg-layer-default shadow-bottom px-page-x pt-3.5 pb-[calc(1.25rem+env(safe-area-inset-bottom))]">
+      <div ref={ctaRef} className="fixed sm:sticky bottom-0 left-1/2 sm:left-auto -translate-x-1/2 sm:translate-x-0 w-full sm:max-w-content-max bg-bg-layer-default shadow-bottom px-page-x pt-3.5 pb-[calc(1.25rem+env(safe-area-inset-bottom))]">
         <div className="space-y-2">
           <Button
             variant="brand"

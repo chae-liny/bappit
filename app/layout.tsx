@@ -28,8 +28,24 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="ko" className={cn("font-sans", pretendard.variable)}>
-      <body className="bg-bg-neutral-solid min-h-dvh">
-        <div className="w-full sm:max-w-content-max mx-auto bg-bg-layer-default min-h-dvh relative">
+      <body className={cn(
+        "bg-bg-neutral-solid min-h-dvh",
+        // 데스크톱: 가로/세로 중앙 정렬, 24px 여백
+        "sm:flex sm:items-center sm:justify-center sm:p-6",
+      )}>
+        <div className={cn(
+          "relative w-full bg-bg-layer-default",
+          // 모바일: 뷰포트 전체 높이
+          "min-h-dvh",
+          // 데스크톱: 393×852 폰 비율 컨테이너
+          // height = min(852px, viewport_height - 48px)
+          // width  = min(393px, height × 393/852) → 비율 유지, 최소 360px
+          "sm:min-h-0",
+          "sm:h-[min(852px,calc(100dvh-48px))]",
+          "sm:w-[min(393px,calc((100dvh-48px)*393/852))]",
+          "sm:min-w-[360px]",
+          "sm:overflow-y-auto",
+        )}>
           <MixpanelPageTracker />
           {children}
           <Toaster />
