@@ -93,8 +93,14 @@ export default function UploadPage() {
     <div className="min-h-dvh flex flex-col">
       <div className="sm:max-w-content-max mx-auto w-full px-page-x flex-1 flex flex-col pt-[calc(1.25rem+env(safe-area-inset-top))] pb-[calc(1.25rem+env(safe-area-inset-bottom))]">
         {/* Hero */}
-        <div className="mb-7 [@media(min-height:900px)]:mb-9">
-          <div className="flex items-center justify-between mb-7 [@media(min-height:900px)]:mb-8">
+        <div className={cn(
+          "mb-7 [@media(min-height:900px)]:mb-9",
+          "[@media(max-width:639px)_and_(max-height:750px)]:mb-2",
+        )}>
+          <div className={cn(
+            "flex items-center justify-between mb-7 [@media(min-height:900px)]:mb-8",
+            "[@media(max-width:639px)_and_(max-height:750px)]:mb-3",
+          )}>
             <Image src="/bappit.svg" alt="bappit" width={73} height={20} priority />
             <Button
               variant="ghost"
@@ -116,6 +122,7 @@ export default function UploadPage() {
         {/* A: Before / After */}
         <div className={cn(
           "mb-3 [@media(min-height:900px)]:mb-4",
+          "[@media(max-width:639px)_and_(max-height:750px)]:mb-2",
           "flex items-start gap-0",
         )}>
           <div className="flex-1 min-w-0">
@@ -125,6 +132,7 @@ export default function UploadPage() {
               "h-[155px] sm:h-[130px]",
               "max-sm:[@media(min-height:900px)]:h-[200px]",
               "[@media(min-width:640px)_and_(min-height:900px)]:h-[175px]",
+              "[@media(max-width:639px)_and_(max-height:750px)]:h-[105px]",
             )}>
               <Image src="/image/before.png" alt="Before 레시피" fill className="object-contain" />
             </div>
@@ -136,6 +144,7 @@ export default function UploadPage() {
               "h-[155px] sm:h-[130px]",
               "max-sm:[@media(min-height:900px)]:h-[200px]",
               "[@media(min-width:640px)_and_(min-height:900px)]:h-[175px]",
+              "[@media(max-width:639px)_and_(max-height:750px)]:h-[105px]",
             )}>
               <ChevronRight className="w-4 h-4 text-fg-neutral-tertiary" />
             </div>
@@ -147,6 +156,7 @@ export default function UploadPage() {
               "h-[155px] sm:h-[130px]",
               "max-sm:[@media(min-height:900px)]:h-[200px]",
               "[@media(min-width:640px)_and_(min-height:900px)]:h-[175px]",
+              "[@media(max-width:639px)_and_(max-height:750px)]:h-[105px]",
             )}>
               <Image src="/image/after.png" alt="After 레시피" fill className="object-contain" />
             </div>
@@ -154,15 +164,21 @@ export default function UploadPage() {
         </div>
 
         {/* A: 재료 대체 예시 */}
-        <div className="rounded-lg p-3 bg-bg-layer-basement">
+        <div className={cn(
+          "rounded-lg p-3 bg-bg-layer-basement",
+          "[@media(max-width:639px)_and_(max-height:750px)]:py-2",
+        )}>
           <p className="type-caption text-fg-neutral-secondary mb-0.5">없는 재료를 바꿔요</p>
           <p className="type-caption-strong text-fg-neutral-secondary">
             <span className="line-through text-fg-neutral-tertiary decoration-fg-neutral-disabled">굴소스</span> <span className="text-fg-neutral-tertiary font-normal">→</span> 진간장 + 멸치액젓 + 설탕
           </p>
         </div>
 
-        {/* Spacer A-B: 1:1 균등 배분, 최소 24px */}
-        <div className="flex-1 min-h-6" aria-hidden />
+        {/* Spacer A-B: 1:1 균등, 최소 24px (짧은 화면 16px) */}
+        <div className={cn(
+          "flex-1 min-h-6",
+          "[@media(max-width:639px)_and_(max-height:750px)]:min-h-4",
+        )} aria-hidden />
 
         {/* B: Upload area – primary CTA */}
         <button
@@ -170,6 +186,7 @@ export default function UploadPage() {
           className={cn(
             "w-full border-2 border-dashed rounded-xl flex flex-col items-center gap-3 transition-colors",
             "py-10 [@media(min-height:900px)]:py-16",
+            "[@media(max-width:639px)_and_(max-height:750px)]:py-4",
             "bg-bg-brand-weak/80 border-stroke-brand-weak hover:bg-bg-brand-weak active:bg-bg-brand-weak",
           )}
         >
@@ -188,14 +205,20 @@ export default function UploadPage() {
         <Button
           variant="outline"
           size="md"
-          className="mt-3 w-full"
+          className={cn(
+            "mt-3 w-full",
+            "[@media(max-width:639px)_and_(max-height:750px)]:mt-2",
+          )}
           onClick={() => router.push("/text-input")}
         >
           텍스트로 입력하기
         </Button>
 
-        {/* Spacer B-C: 1:1 균등 배분, 최소 24px */}
-        <div className="flex-1 min-h-6" aria-hidden />
+        {/* Spacer B-C: 1:1 균등, 최소 24px (짧은 화면 16px) */}
+        <div className={cn(
+          "flex-1 min-h-6",
+          "[@media(max-width:639px)_and_(max-height:750px)]:min-h-4",
+        )} aria-hidden />
 
         {/* C: Sample CTA */}
         <div className="flex flex-col items-center gap-2 pb-2">
