@@ -47,7 +47,7 @@ export default function TextInputPage() {
       </div>
 
       {/* Content */}
-      <div className="flex-1 min-h-0 sm:max-w-content-max mx-auto w-full px-page-x pt-5 flex flex-col">
+      <div className="flex-1 min-h-0 w-full px-page-x pt-5 flex flex-col">
         <p className="shrink-0 type-heading-2 mt-0 mb-4">
           재료와 조리 순서를 복사해<br />붙여넣거나 직접 입력해 주세요.
         </p>
@@ -66,7 +66,7 @@ export default function TextInputPage() {
       </div>
 
       {/* CTA */}
-      <div className="shrink-0 w-full sm:max-w-content-max mx-auto bg-bg-layer-default/95 backdrop-blur-sm shadow-bottom p-6 pb-[calc(1.5rem+env(safe-area-inset-bottom))]">
+      <div className="shrink-0 w-full bg-bg-layer-default/95 backdrop-blur-sm shadow-bottom p-6 pb-[calc(1.5rem+env(safe-area-inset-bottom))]">
         <Button
           variant="brand"
           size="lg"

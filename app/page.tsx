@@ -91,7 +91,7 @@ export default function UploadPage() {
 
   return (
     <div className="min-h-dvh sm:min-h-full flex flex-col">
-      <div className="sm:max-w-content-max mx-auto w-full px-page-x flex-1 flex flex-col pt-[calc(1.25rem+env(safe-area-inset-top))] pb-[calc(1.25rem+env(safe-area-inset-bottom))]">
+      <div className="w-full px-page-x flex-1 flex flex-col pt-[calc(1.25rem+env(safe-area-inset-top))] pb-[calc(1.25rem+env(safe-area-inset-bottom))]">
         {/* Hero */}
         <div className={cn(
           "mb-7 [@media(min-height:900px)]:mb-9",
@@ -129,9 +129,8 @@ export default function UploadPage() {
             <p className="type-caption text-fg-neutral-tertiary text-center mb-1">캡처한 레시피</p>
             <div className={cn(
               "relative rounded-lg overflow-hidden bg-bg-neutral-muted",
-              "h-[155px] sm:h-[130px]",
-              "max-sm:[@media(min-height:900px)]:h-[200px]",
-              "[@media(min-width:640px)_and_(min-height:900px)]:h-[175px]",
+              "h-[155px]",
+              "[@media(min-height:900px)]:h-[200px]",
               "[@media(max-width:639px)_and_(max-height:750px)]:h-[105px]",
             )}>
               <Image src="/image/before.png" alt="Before 레시피" fill className="object-contain" />
@@ -141,9 +140,8 @@ export default function UploadPage() {
             <div aria-hidden className="h-[1.125rem] mb-1" />
             <div className={cn(
               "flex items-center",
-              "h-[155px] sm:h-[130px]",
-              "max-sm:[@media(min-height:900px)]:h-[200px]",
-              "[@media(min-width:640px)_and_(min-height:900px)]:h-[175px]",
+              "h-[155px]",
+              "[@media(min-height:900px)]:h-[200px]",
               "[@media(max-width:639px)_and_(max-height:750px)]:h-[105px]",
             )}>
               <ChevronRight className="w-4 h-4 text-fg-neutral-tertiary" />
@@ -153,9 +151,8 @@ export default function UploadPage() {
             <p className="type-caption text-fg-neutral-tertiary text-center mb-1">내 재료로 정리</p>
             <div className={cn(
               "relative rounded-lg overflow-hidden bg-bg-neutral-muted",
-              "h-[155px] sm:h-[130px]",
-              "max-sm:[@media(min-height:900px)]:h-[200px]",
-              "[@media(min-width:640px)_and_(min-height:900px)]:h-[175px]",
+              "h-[155px]",
+              "[@media(min-height:900px)]:h-[200px]",
               "[@media(max-width:639px)_and_(max-height:750px)]:h-[105px]",
             )}>
               <Image src="/image/after.png" alt="After 레시피" fill className="object-contain" />

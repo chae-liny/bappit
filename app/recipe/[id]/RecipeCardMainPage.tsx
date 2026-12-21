@@ -529,7 +529,7 @@ export default function RecipeCardMainPage({ recipeId }: { recipeId: string }) {
         </h1>
       </div>
 
-      <div className="flex-1 sm:max-w-content-max mx-auto w-full px-page-x pt-2 pb-5" style={{ paddingBottom: bottomClearance }}>
+      <div className="flex-1 w-full px-page-x pt-2 pb-5" style={{ paddingBottom: bottomClearance }}>
         {exportError && (
           <div className="mb-4 p-3.5 rounded-lg bg-bg-critical-weak border border-transparent">
             <p className="type-caption text-fg-critical-contrast">{exportError}</p>
@@ -598,7 +598,7 @@ export default function RecipeCardMainPage({ recipeId }: { recipeId: string }) {
       </div>
 
       {/* Sticky CTAs */}
-      <div ref={ctaRef} className="fixed sm:sticky bottom-0 left-1/2 sm:left-auto -translate-x-1/2 sm:translate-x-0 w-full sm:max-w-content-max bg-bg-layer-default shadow-bottom px-page-x pt-3.5 pb-[calc(1.25rem+env(safe-area-inset-bottom))]">
+      <div ref={ctaRef} className="fixed sm:sticky bottom-0 left-1/2 sm:left-auto -translate-x-1/2 sm:translate-x-0 w-full bg-bg-layer-default shadow-bottom px-page-x pt-3.5 pb-[calc(1.25rem+env(safe-area-inset-bottom))]">
         <div className="space-y-2">
           <Button
             variant="brand"
