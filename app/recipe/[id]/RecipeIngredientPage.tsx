@@ -4,7 +4,7 @@ import { useState, useEffect, useCallback, useRef } from "react";
 import { Spinner } from "@/components/ui/spinner";
 import { useRouter } from "next/navigation";
 import {
-  ChevronLeft, X,
+  ChevronLeft, ChevronRight, X,
   ArrowLeftRight, CornerDownRight,
 } from "lucide-react";
 import { RecipeIngredientCtaButtons } from "@/components/RecipeIngredientCtaButtons";
@@ -12,6 +12,7 @@ import { Badge } from "@/components/ui/badge";
 import { Chip } from "@/components/ui/chip";
 import { SelectionButtonGroup } from "@/components/ui/selection-button-group";
 import { loadRecipe, saveRecipe } from "@/lib/recipe-store";
+import { getImageDataUrls } from "@/lib/image-store";
 import { buildVerdictCacheKey, getCachedVerdict, setCachedVerdict } from "@/lib/verdict-cache";
 import { Ingredient, SubstituteCandidate, ReplacementStatus, RecipeState, VerdictResult } from "@/lib/types";
 import { selectKeyIngredientIds, patchVerdictWithCanonical } from "@/lib/recipe-utils";
@@ -314,6 +315,8 @@ export default function RecipeIngredientPage({ recipeId }: { recipeId: string })
   const [ingredients, setIngredients] = useState<Ingredient[]>([]);
   const [excluded, setExcluded] = useState<string[]>([]);
   const [showOriginal, setShowOriginal] = useState(false);
+  const [originalImageIndex, setOriginalImageIndex] = useState(0);
+  const [imageDataUrls, setImageDataUrls] = useState<string[]>([]);
   const [replacementStatus, setReplacementStatus] = useState<Record<string, ReplacementStatus>>({});
   const [isPersonalizing, setIsPersonalizing] = useState(false);
   const [bottomCtaHeight, setBottomCtaHeight] = useState(160);
@@ -333,6 +336,14 @@ export default function RecipeIngredientPage({ recipeId }: { recipeId: string })
       return;
     }
     setState(loaded);
+    // in-memory store 우선 (현재 세션 직접 업로드 이미지, 다중 이미지 지원)
+    const stored = getImageDataUrls(recipeId);
+    if (stored.length > 0) {
+      setImageDataUrls(stored);
+    } else if (loaded.imageDataUrl) {
+      // sessionStorage에서 복원한 단일 이미지 (새로고침 등)
+      setImageDataUrls([loaded.imageDataUrl]);
+    }
     const rawIngredients = loaded.correctedIngredients ?? loaded.extraction.ingredients;
     const idIndex = (id: string) => parseInt(id.replace(/\D/g, "") || "9999", 10);
     const sortedIngredients = [...rawIngredients].sort((a, b) => {
@@ -848,7 +859,7 @@ export default function RecipeIngredientPage({ recipeId }: { recipeId: string })
   return (
     <div className="min-h-dvh sm:min-h-full flex flex-col">
       {/* Original image fullscreen overlay */}
-      {showOriginal && (state.imageDataUrl || state.inputType === "sample") && (
+      {showOriginal && (imageDataUrls.length > 0 || state.inputType === "sample") && (
         <div
           className="fixed sm:absolute inset-y-0 sm:inset-0 left-1/2 sm:left-0 -translate-x-1/2 sm:translate-x-0 w-full z-50 bg-bg-layer-overlay flex items-center justify-center"
           onClick={() => setShowOriginal(false)}
@@ -862,10 +873,40 @@ export default function RecipeIngredientPage({ recipeId }: { recipeId: string })
           </button>
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
-            src={state.imageDataUrl ?? "/image/원팬 나폴리탄.png"}
-            alt="원본 레시피"
+            src={imageDataUrls[originalImageIndex] ?? "/image/원팬 나폴리탄.png"}
+            alt={`원본 레시피 ${imageDataUrls.length > 1 ? `(${originalImageIndex + 1}/${imageDataUrls.length})` : ""}`}
             className="max-w-full max-h-full object-contain"
           />
+          {/* 다중 이미지 이동 버튼 */}
+          {imageDataUrls.length > 1 && (
+            <>
+              <button
+                className="absolute left-4 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-bg-layer-default/20 flex items-center justify-center text-fg-on-layer-overlay hover:bg-bg-layer-default/30 transition-colors disabled:opacity-30"
+                onClick={(e) => { e.stopPropagation(); setOriginalImageIndex((i) => Math.max(0, i - 1)); }}
+                disabled={originalImageIndex === 0}
+                aria-label="이전 이미지"
+              >
+                <ChevronLeft className="w-5 h-5" />
+              </button>
+              <button
+                className="absolute right-4 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-bg-layer-default/20 flex items-center justify-center text-fg-on-layer-overlay hover:bg-bg-layer-default/30 transition-colors disabled:opacity-30"
+                onClick={(e) => { e.stopPropagation(); setOriginalImageIndex((i) => Math.min(imageDataUrls.length - 1, i + 1)); }}
+                disabled={originalImageIndex === imageDataUrls.length - 1}
+                aria-label="다음 이미지"
+              >
+                <ChevronRight className="w-5 h-5" />
+              </button>
+              {/* 페이지 인디케이터 */}
+              <div className="absolute bottom-6 left-1/2 -translate-x-1/2 flex gap-1.5">
+                {imageDataUrls.map((_, i) => (
+                  <div
+                    key={i}
+                    className={cn("w-1.5 h-1.5 rounded-full transition-colors", i === originalImageIndex ? "bg-fg-on-layer-overlay" : "bg-fg-on-layer-overlay/40")}
+                  />
+                ))}
+              </div>
+            </>
+          )}
         </div>
       )}
 
@@ -890,9 +931,9 @@ export default function RecipeIngredientPage({ recipeId }: { recipeId: string })
           {/* 불러온 레시피 */}
           <div className="flex items-center justify-between gap-3 px-4 py-3 min-h-12 rounded-lg bg-bg-neutral-muted mb-6">
             <p className="type-label text-fg-neutral-primary min-w-0 line-clamp-2">{state.extraction.title ?? "레시피"}</p>
-            {(state.imageDataUrl || state.inputType === "sample") && (
+            {(imageDataUrls.length > 0 || state.inputType === "sample") && (
               <button
-                onClick={() => setShowOriginal(true)}
+                onClick={() => { setOriginalImageIndex(0); setShowOriginal(true); }}
                 className="shrink-0 whitespace-nowrap text-[12px] font-medium text-fg-neutral-secondary hover:text-fg-neutral-primary transition-colors"
               >
                 원본 보기
@@ -902,7 +943,7 @@ export default function RecipeIngredientPage({ recipeId }: { recipeId: string })
 
           {/* 안내 문구 */}
           <div className="!mt-0 mb-5">
-            <h2 className="type-heading-1 text-fg-neutral-primary">
+            <h2 className="type-heading-2 text-fg-neutral-primary">
               없는 재료를 골라주세요.
             </h2>
             <p className="mt-1 type-body-2 text-fg-neutral-secondary">
@@ -987,7 +1028,7 @@ export default function RecipeIngredientPage({ recipeId }: { recipeId: string })
 
                         {/* 카드 본문 */}
                         {isEssential && ing.importance_reason && (
-                          <p className="px-4 pb-4 pt-1 type-body-2">
+                          <p className="px-4 pb-4 pt-1 type-body-2 text-fg-neutral-secondary">
                             {toLines(ing.importance_reason)}
                           </p>
                         )}
@@ -1061,7 +1102,7 @@ function InlineVerdictSection({
 
   if (displayState === "optional") {
     return (
-      <p className="type-body-2 whitespace-pre-line">
+      <p className="type-body-2 text-fg-neutral-secondary whitespace-pre-line">
         {toLines(filteredVerdict?.reason ?? "")}
       </p>
     );
@@ -1074,7 +1115,7 @@ function InlineVerdictSection({
         {conflictReason && (
           <p className="type-caption text-fg-neutral-secondary">{conflictReason}</p>
         )}
-        <p className="type-body- text-fg-neutral-primary whitespace-pre-line">
+        <p className="type-body-2 text-fg-neutral-secondary whitespace-pre-line">
           {toLines(note ?? "없어도 완성할 수 있어요.")}
         </p>
       </div>
@@ -1088,12 +1129,12 @@ function InlineVerdictSection({
       : filteredVerdict.tool?.name ?? null;
     return (
       <div className="space-y-2">
-        <p className="type-body-2 text-fg-neutral-primary flex items-start gap-1.5">
+        <p className="type-body-2 text-fg-neutral-secondary flex items-start gap-1.5">
           <ArrowLeftRight className="w-4 h-4 text-fg-neutral-tertiary shrink-0 mt-0.5" />
           <span className="whitespace-pre-line">{toLines(filteredVerdict.reason)}</span>
         </p>
         {filteredVerdict.taste_note && (
-          <p className="type-body-2 text-fg-neutral-primary whitespace-pre-line">{toLines(filteredVerdict.taste_note)}</p>
+          <p className="type-body-2 text-fg-neutral-secondary whitespace-pre-line">{toLines(filteredVerdict.taste_note)}</p>
         )}
         {toolName && (
           <p className="type-body-2 text-fg-neutral-secondary">
@@ -1111,7 +1152,7 @@ function InlineVerdictSection({
         {conflictReason && (
           <p className="type-caption text-fg-neutral-secondary">{conflictReason}</p>
         )}
-        <p className="type-body-2 text-fg-neutral-primary flex items-start gap-1.5">
+        <p className="type-body-2 text-fg-neutral-secondary flex items-start gap-1.5">
           <ArrowLeftRight className="w-4 h-4 text-fg-neutral-tertiary shrink-0 mt-0.5" />
           <span className="whitespace-pre-line">{toLines(fallback)}</span>
         </p>
@@ -1123,7 +1164,7 @@ function InlineVerdictSection({
     return (
       <div className="space-y-2">
         {conflictReason && <p className="type-caption text-fg-neutral-secondary">{conflictReason}</p>}
-        <p className="type-body-2 text-fg-neutral-primary whitespace-pre-line">
+        <p className="type-body-2 text-fg-neutral-secondary whitespace-pre-line">
           {toLines(filteredVerdict?.reason ?? "대체 및 생략 가능 여부를 판단할 수 없어요.")}
         </p>
       </div>
@@ -1162,7 +1203,7 @@ function InlineVerdictSection({
               <span key={i} className="whitespace-nowrap">
                 {i > 0 && <span className="type-body-3 text-fg-neutral-tertiary mr-1">+</span>}
                 <span className={cn(
-                  "type-heading-2",
+                  "type-heading-3",
                   isSubstituteUnavailable && "text-fg-neutral-tertiary"
                 )}>
                   {r.name}
@@ -1175,25 +1216,25 @@ function InlineVerdictSection({
 
         {/* 대체 설명 */}
         {!isSubstituteUnavailable && description && (
-          <p className="mt-1 type-body-2 whitespace-pre-line">
+          <p className="mt-1 type-body-2 text-fg-neutral-secondary whitespace-pre-line">
             {toLines(description)}
           </p>
         )}
 
         {displayState === "substitute_omitted" && (
-          <p className="mt-2 type-body-2 text-fg-neutral-primary whitespace-pre-line">
+          <p className="mt-1 type-body-2 text-fg-neutral-secondary whitespace-pre-line">
             {toLines(ing.substitute_info?.omit_note ?? "대체 재료 없이 생략해도 만들 수 있어요.")}
           </p>
         )}
 
         {displayState === "substitute_required" && (
-          <p className="mt-2 type-body-2 text-fg-neutral-primary whitespace-pre-line">
+          <p className="mt-1 type-body-2 text-fg-neutral-secondary whitespace-pre-line">
             {toLines(ing.importance_reason ?? "대체 재료 없이 생략하면 요리의 완성도가 크게 떨어져요.")}
           </p>
         )}
 
         {displayState === "substitute_uncertain" && (
-          <p className="mt-2 type-body-2 text-fg-neutral-secondary whitespace-pre-line">
+          <p className="mt-1 type-body-2 text-fg-neutral-secondary whitespace-pre-line">
             생략 가능 여부를 판단할 수 없어 원래 재료가 필요해요.
           </p>
         )}
@@ -1216,7 +1257,7 @@ function InlineVerdictSection({
         {conflictReason && (
           <p className="type-caption text-fg-neutral-secondary">{conflictReason}</p>
         )}
-        <p className="type-body-2 text-fg-neutral-primary whitespace-pre-line">
+        <p className="type-body-2 text-fg-neutral-secondary whitespace-pre-line">
           {unresolvedMessage(ing.name)}
         </p>
       </div>

@@ -8,17 +8,18 @@ colors:
   bg-neutral-weak: "#EDEDED"
   bg-neutral-solid: "#D9D9D9"
   bg-layer-overlay: "#000000"
-  fg-neutral-primary: "#202020"
-  fg-neutral-secondary: "#5D5D5D"
-  fg-neutral-tertiary: "#777777"
+  fg-neutral-primary: "#000000"
+  fg-neutral-secondary: "#454545"
+  fg-neutral-tertiary: "#5D5D5D"
   fg-on-brand-solid: "#FFFFFF"
   stroke-neutral-muted: "#EDEDED"
+  stroke-neutral-subtle: "#D9D9D9"
   stroke-focus-ring: "#777777"
   bg-brand-solid: "#202020"
   bg-brand-solid-pressed: "#000000"
   bg-brand-weak: "#FFF8D6"
-  stroke-brand-solid: "#171717"
-  stroke-brand-weak: "#B88A00"
+  stroke-brand-solid: "#202020"
+  stroke-brand-weak: "#D6C66D"
   bg-brand-weak-pressed: "#F4E9B6"
   bg-positive-weak: "#EAF5E5"
   fg-positive-contrast: "#506B3D"
@@ -160,13 +161,13 @@ components:
 
 밥핏(Bappit)은 레시피 사진을 올리면 AI가 재료를 분석하고 사용자 맞춤 레시피 카드를 만들어주는 모바일 웹앱이다.
 
-UI는 **뉴트럴 그레이 팔레트**를 중심으로 한다. 오렌지나 강렬한 보조색 없이, 뉴트럴 블랙(#171717)과 화이트(#FFFFFF) 사이의 톤 대비만으로 계층을 구성한다. 차분하고 신뢰감 있는 인상을 주면서 콘텐츠(레시피 텍스트, 재료 목록)가 전면에 드러나도록 돕는 스타일이다.
+UI는 **뉴트럴 그레이 팔레트**를 중심으로 한다. 오렌지나 강렬한 보조색 없이, 뉴트럴 블랙(#202020)과 화이트(#FFFFFF) 사이의 톤 대비만으로 계층을 구성한다. 차분하고 신뢰감 있는 인상을 주면서 콘텐츠(레시피 텍스트, 재료 목록)가 전면에 드러나도록 돕는 스타일이다.
 
 타깃 사용자는 모바일에서 레시피 캡처를 자주 저장해두는 한국 사용자다. 기준 디자인 너비는 393px이다. 모바일은 기기 너비에 맞춰 유동적으로 표시하고, 데스크톱은 393px 너비의 단일 컬럼을 가운데 배치한다.
 
 ## Colors
 
-팔레트는 2레이어 토큰 구조(Atomic Palette → Semantic Token)로 구성된다. 포인트 컬러로 **Butter (#FFF8D6)** 한 가지를 사용한다.
+팔레트는 2레이어 토큰 구조(Atomic Palette → Semantic Token)로 구성된다. Yellow (#FFF8D6)를 브랜드 포인트 컬러로 사용하며, Charcoal (#202020)을 주요 CTA에 사용한다.
 
 ### Atomic Palette 변경 전후
 
@@ -194,45 +195,70 @@ UI는 **뉴트럴 그레이 팔레트**를 중심으로 한다. 오렌지나 강
 - **State** — pressed · 눌림 / focused · 포커스 / disabled · 비활성. 기본 상태는 생략한다. 현재 포커스 표시는 목적 기반 stroke-focus-ring을 사용하고, 비활성은 컴포넌트 opacity로 표현한다.
 - **Layer 및 on-** — basement · 기반 / default · 일반 표면 / floating · 떠 있는 표면. on-은 전경과 그 전경이 놓이는 배경을 연결한다.
 
-Tailwind는 CSS 컬러 이름 앞에 적용 속성 접두사를 붙인다. 예를 들어 `bg-warning-weak`의 배경 유틸리티는 `bg-bg-warning-weak`이다. 기본 배경과 플로팅 배경은 같은 흰색이어도 서로 다른 층으로 유지한다. Butter 포인트와 경고 배경도 같은 Amber 200을 별도로 참조한다.
+Tailwind는 CSS 컬러 이름 앞에 적용 속성 접두사를 붙인다. 예를 들어 `bg-warning-weak`의 배경 유틸리티는 `bg-bg-warning-weak`이다. 기본 배경과 플로팅 배경은 같은 흰색이어도 서로 다른 층으로 유지한다. 브랜드 Yellow(`bg-brand-weak`)와 경고 배경(`bg-warning-weak`)은 모두 `palette-amber-100`을 참조하지만 역할이 다르므로 별도로 유지한다.
 
 ### 사용 중인 역할과 참조
 
 #### Layer
 
+화면의 계층을 구분하고 콘텐츠를 담는 영역의 배경에 사용합니다. 페이지, 카드, 패널, 모달, 토스트 등 화면의 공간적 구조에 적용합니다.
+
 | Semantic Token | Property | Primitive | HEX | Tailwind | 서비스 사용처 |
 |---|---|---|---|---|---|
-| `bg-layer-default` | Background | `palette-gray-00` | `#FFFFFF` | `bg-bg-layer-default` | 앱 셸, 재료 판정 카드·하단 고정 CTA, 레시피 카드, 텍스트 입력 화면 |
-| `bg-layer-overlay` | Background | `palette-gray-900` | `#000000` | `bg-bg-layer-overlay` | 이미지 미리보기 및 다이얼로그 스크림 |
-| `bg-layer-basement` | Background | `palette-gray-100` | `#F5F5F5` | `bg-bg-layer-basement` | 재료 확인 화면의 선택 재료 요약·카드 그룹 배경, 레시피 카드 화면 기반 |
-| `bg-layer-floating` | Background | `palette-gray-00` | `#FFFFFF` | `bg-bg-layer-floating` | 재료 선택 다이얼로그·서비스 토스트 표면 |
 | `fg-on-layer-overlay` | Foreground | `palette-gray-00` | `#FFFFFF` | `text-fg-on-layer-overlay` | 이미지 뷰어의 닫기·페이지 이동·로딩 아이콘 |
+| `bg-layer-default` | Background | `palette-gray-00` | `#FFFFFF` | `bg-bg-layer-default` | 앱 셸, 기본 헤더, 레시피 카드, 텍스트 입력 화면, 재료 판정 카드 표면 |
+| `bg-layer-basement` | Background | `palette-gray-100` | `#F5F5F5` | `bg-bg-layer-basement` | 재료 확인 화면의 선택 재료 요약·카드 그룹 배경 |
+| `bg-layer-floating` | Background | `palette-gray-00` | `#FFFFFF` | `bg-bg-layer-floating` | 바텀시트, 다이얼로그, 토스트 |
+| `bg-layer-overlay` | Background | `palette-gray-900` | `#000000` | `bg-bg-layer-overlay` | 이미지 뷰어 배경, 다이얼로그 딤드 배경 |
 
 #### Neutral
 
+브랜드나 상태 의미 없이 일반 텍스트, 아이콘, 버튼, 칩, 배지, 입력 필드 및 테두리에 사용합니다. 개별 UI 요소의 정보 위계를 구분하고 시각적으로 강조할 때 사용합니다.
+
+**Foreground · 텍스트 및 아이콘**
+
 | Semantic Token | Property | Primitive | HEX | Tailwind | 서비스 사용처 |
 |---|---|---|---|---|---|
-| `bg-neutral-muted` | Background | `palette-gray-100` | `#F5F5F5` | `bg-bg-neutral-muted` | 홈 예시·안내, 재료 칩 미선택 호버, 대체재 선택, 조리 순번, 판단 불가 배지 |
-| `bg-neutral-weak` | Background | `palette-gray-200` | `#E9E9E9` | `bg-bg-neutral-weak` | 선택 행, 레시피 탭 및 입력 배경 |
-| `bg-neutral-solid` | Background | `palette-gray-300` | `#D4D4D4` | `bg-bg-neutral-solid` | 레시피 하단의 재료 선택 바꾸기, 다른 레시피 올리기, 기존 레시피대로 정리하기 버튼 |
-| `fg-neutral-primary` | Foreground | `palette-gray-800` | `#171717` | `text-fg-neutral-primary` | 본문, 타이틀, 주요 아이콘 |
-| `fg-neutral-secondary` | Foreground | `palette-gray-600` | `#555555` | `text-fg-neutral-secondary` | 보조 설명, 변경 사항 카드의 레이블 및 조리 안내 |
-| `fg-neutral-tertiary` | Foreground | `palette-gray-500` | `#6F6F6F` | `text-fg-neutral-tertiary` | 흰색·Gray 100 표면의 재료 수량, 레시피 메타데이터, 안내 |
-| `stroke-neutral-muted` | Stroke | `palette-gray-200` | `#E9E9E9` | `border-stroke-neutral-muted` | 재료 칩 미선택 테두리, 레시피 카드 섹션, 변경 사항 카드, 하단 CTA 영역 구분 |
-| `stroke-focus-ring` | Stroke | `palette-gray-500` | `#6F6F6F` | `border-stroke-focus-ring` | Button, 입력 요소, 재료 칩 및 대체재 선택의 키보드 포커스 |
-| `stroke-neutral-weak` | Stroke | `palette-gray-500` | `#6F6F6F` | `border-stroke-neutral-weak` | 텍스트 입력과 아웃라인 버튼 식별 외곽선 |
+| `fg-neutral-primary` | Foreground | `palette-gray-900` | `#000000` | `text-fg-neutral-primary` | 본문, 타이틀, 주요 아이콘 |
+| `fg-neutral-secondary` | Foreground | `palette-gray-700` | `#454545` | `text-fg-neutral-secondary` | 보조 설명, 변경 사항 카드의 레이블 및 조리 안내 |
+| `fg-neutral-tertiary` | Foreground | `palette-gray-600` | `#5D5D5D` | `text-fg-neutral-tertiary` | 재료 수량, 레시피 메타데이터, 플레이스홀더, 글자 수 카운터 |
+| `fg-neutral-disabled` | Foreground | `palette-gray-400` | `#ABABAB` | `text-fg-neutral-disabled` | 비활성 버튼의 텍스트 및 아이콘 |
+
+**Background · 배경**
+
+| Semantic Token | Property | Primitive | HEX | Tailwind | 서비스 사용처 |
+|---|---|---|---|---|---|
+| `bg-neutral-muted` | Background | `palette-gray-100` | `#F5F5F5` | `bg-bg-neutral-muted` | 조리 순서 숫자, 판단 불가 배지, 보조 정보 요소 |
+| `bg-neutral-weak` | Background | `palette-gray-200` | `#EDEDED` | `bg-bg-neutral-weak` | 재료 칩, 선택 행, 레시피 탭 및 입력 배경 |
+| `bg-neutral-solid` | Background | `palette-gray-300` | `#D9D9D9` | `bg-bg-neutral-solid` | 데스크톱 폰 컨테이너 외부 프레임 |
+
+**Stroke · 테두리 및 구분선**
+
+| Semantic Token | Property | Primitive | HEX | Tailwind | 서비스 사용처 |
+|---|---|---|---|---|---|
+| `stroke-neutral-muted` | Stroke | `palette-gray-200` | `#EDEDED` | `border-stroke-neutral-muted` | 재료 칩 미선택 테두리, 레시피 카드 섹션, 변경 사항 카드, 하단 CTA 영역 구분 |
+| `stroke-neutral-subtle` | Stroke | `palette-gray-300` | `#D9D9D9` | `border-stroke-neutral-subtle` | 아웃라인 버튼 외곽선 |
+| `stroke-neutral-weak` | Stroke | `palette-gray-500` | `#777777` | `border-stroke-neutral-weak` | 텍스트 입력 식별 외곽선 |
+
+**Interaction · 상호작용 상태**
+
+| Semantic Token | Property | Primitive | HEX | Tailwind | 서비스 사용처 |
+|---|---|---|---|---|---|
+| `stroke-focus-ring` | Stroke | `palette-gray-500` | `#777777` | `border-stroke-focus-ring` | Button, 입력 요소, 재료 칩 및 대체재 선택의 키보드 포커스 |
 
 #### Brand
+
+브랜드 아이덴티티를 표현하거나 주요 행동과 선택 상태를 강조할 때 사용합니다. Charcoal은 핵심 행동, Yellow는 브랜드 경험 및 선택 상태에 사용합니다.
 
 | Semantic Token | Property | Primitive | HEX | Tailwind | 서비스 사용처 |
 |---|---|---|---|---|---|
 | `fg-on-brand-solid` | Foreground | `palette-gray-00` | `#FFFFFF` | `text-fg-on-brand-solid` | 브랜드 CTA·로딩 아이콘, 홈 업로드 아이콘 |
-| `bg-brand-solid` | Background | `palette-gray-800` | `#171717` | `bg-bg-brand-solid` | 브랜드 CTA |
+| `bg-brand-solid` | Background | `palette-gray-800` | `#202020` | `bg-bg-brand-solid` | 브랜드 CTA |
 | `bg-brand-solid-pressed` | Background | `palette-gray-900` | `#000000` | `bg-bg-brand-solid-pressed` | 브랜드 CTA 누름 |
-| `bg-brand-weak` | Background | `palette-amber-200` | `#FFF8D6` | `bg-bg-brand-weak` | Butter 브랜드 포인트, 재료 칩 선택 상태 배경 |
+| `bg-brand-weak` | Background | `palette-amber-100` | `#FFF8D6` | `bg-bg-brand-weak` | 레시피 결과 화면 배경(헤더·본문·하단 CTA), 재료 칩 선택 상태 배경 |
 | `bg-brand-weak-pressed` | Background | `palette-amber-200` | `#F4E9B6` | `bg-bg-brand-weak-pressed` | 재료 칩 선택 상태 눌림 |
-| `stroke-brand-solid` | Stroke | `palette-gray-800` | `#171717` | `border-stroke-brand-solid` | 선택 컨트롤 테두리 |
-| `stroke-brand-weak` | Stroke | `palette-amber-300` | `#E8D990` | `border-stroke-brand-weak` | 재료 칩 선택 상태의 브랜드 포인트 테두리 |
+| `stroke-brand-solid` | Stroke | `palette-gray-800` | `#202020` | `border-stroke-brand-solid` | 선택 컨트롤 및 Textarea 포커스 테두리 |
+| `stroke-brand-weak` | Stroke | `palette-amber-400` | `#D6C66D` | `border-stroke-brand-weak` | 재료 칩 선택 상태의 브랜드 포인트 테두리 |
 
 #### Positive
 
@@ -295,18 +321,18 @@ Tailwind는 CSS 컬러 이름 앞에 적용 속성 접두사를 붙인다. 예�
 | `stroke-positive-subtle`, `stroke-critical-subtle`, `stroke-informative-subtle` | 삭제. 해당 서비스 배지는 테두리가 없음 |
 | `bg-critical-muted`, `bg-critical-contrast`, `stroke-critical-contrast` | 삭제. 미사용 예제의 전용 강조값을 기존 Critical 약한 배경과 공통 포커스 표시로 통합 |
 
-Semantic Token은 29개에서 26개로 줄었다. 앱과 Storybook은 각 Role 안에서 Foreground → Background → Stroke 순으로 사용 중인 그룹만 표시한다.
+현재 Semantic Token은 총 32개다. 앱과 Storybook은 각 Role 안에서 Foreground → Background → Stroke → Interaction 순으로 사용 중인 그룹만 표시한다.
 
 | 통합한 토큰 | 유지한 토큰 | 이유 |
 |---|---|---|
 | `bg-neutral-subtle` | `bg-neutral-muted` | 판단 불가 배경에 기존 Gray 100을 사용한다. 배경은 `#F3F4F6`에서 `#F5F5F5`로 조정되며 중복 Primitive를 제거한다. |
 | `fg-positive` | `fg-positive-muted` | 요약 카드의 레이블과 조리 안내를 같은 보조 텍스트 색으로 맞춘다. 레이블 굵기와 크기로 위계를 유지한다. |
 
-변경 사항 카드는 결과를 설명하는 보조 영역이다. 레이블과 조리 안내는 `fg-positive-muted`에서 `fg-neutral-secondary`(Gray 600)로, 내부 구분선은 `stroke-positive-muted`에서 `stroke-neutral-muted`(Gray 200)로 통합했다. 긍정 판정 배지는 `fg-positive-contrast`를 사용한다.
+변경 사항 카드는 결과를 설명하는 보조 영역이다. 레이블과 조리 안내는 `fg-positive-muted`에서 `fg-neutral-secondary`(Gray 700, #454545)로, 내부 구분선은 `stroke-positive-muted`에서 `stroke-neutral-muted`(Gray 200, #EDEDED)로 통합했다. 긍정 판정 배지는 `fg-positive-contrast`를 사용한다.
 
 `palette-recipe-summary-detail`과 `palette-recipe-summary-divider`를 제거했다. Primitive는 Gray·Amber·Green·Red·Blue의 계열과 밝기 단계로만 정의하며, 기존 46개 단계형 HEX를 유지한다.
 
-기존 붉은 오류색 `#E42939`는 흰색 위에서 4.49:1로 일반 텍스트 기준 4.5:1 미만이다. 오류 문구와 토스트 아이콘, 필수 배지는 Red 900의 `fg-critical-contrast`를 사용한다. 입력·아웃라인 외곽선과 포커스는 Gray 500을 쓴다. Gray 200 위 캡션은 Gray 600을 쓴다. 카드 외곽선과 섹션 구분선은 기존 옅은 색을 유지한다.
+기존 붉은 오류색 `#E42939`는 흰색 위에서 4.49:1로 일반 텍스트 기준 4.5:1 미만이다. 오류 문구와 토스트 아이콘, 필수 배지는 `fg-critical-contrast`(Red 700)를 사용한다. 입력·아웃라인 외곽선과 포커스는 Gray 500(`stroke-neutral-weak`, `stroke-focus-ring`)을 쓴다. 보조 텍스트는 Gray 600(`fg-neutral-tertiary`, #5D5D5D)으로 변경하여 WCAG AA(4.5:1) 대비를 충족한다. 카드 외곽선과 섹션 구분선은 기존 옅은 색을 유지한다.
 
 ## Typography
 
@@ -376,7 +402,7 @@ Semantic Token은 29개에서 26개로 줄었다. 앱과 Storybook은 각 Role �
 
 ### Elevation 계층 표현 방식
 
-1. **배경색 대비:** Background(#FFFFFF) ↔ Muted(#F5F5F5) ↔ Border(#E9E9E9)
+1. **배경색 대비:** Background(#FFFFFF) ↔ Muted(#F5F5F5) ↔ Border(#EDEDED)
 2. **테두리:** `border border-stroke-neutral-muted` 1px 솔리드 (섹션). 입력·아웃라인 컨트롤은 `stroke-neutral-weak`
 3. **Shadow:** 위 토큰 3종 — 계층적 고정 요소에만 사용
 
@@ -443,14 +469,14 @@ Semantic Token은 29개에서 26개로 줄었다. 앱과 Storybook은 각 Role �
 
 | 사이즈 | 용도 | 높이 | 패딩 | 텍스트 |
 |---|---|---|---|---|
-| `lg` (기본) | 재료 선택 화면 | `h-10` (40px) | `px-3.5` | `type-label` (14px/600) |
-| `md` | 피드백 바텀시트 칩 | `h-7` (28px) | `px-2.5` | `type-caption-strong` (12px/600) |
+| `lg` (기본) | 재료 선택 화면 | `h-9` (36px) | `px-3.5` | `type-label` (14px/600) |
+| `md` | 피드백 바텀시트 칩 | `h-8` (32px) | `px-2.5` | `type-caption-strong` (12px/600) |
 
 **공통 원칙:**
 - 선택(Selected) / 미선택(Default) 양쪽에 `border`(1px)를 항상 적용한다. 테두리 색만 전환하여 레이아웃 시프트를 방지한다.
 - 상태별 변경 항목: 배경색·테두리 색·수량 텍스트 컬러만 전환한다. padding, font-size, font-weight, line-height, border-width, 크기 관련 transform은 불변.
 - **Default:** `bg-bg-layer-default border border-stroke-neutral-muted text-fg-neutral-primary hover:bg-bg-neutral-muted active:bg-bg-neutral-weak` — 흰색 배경, 연한 테두리
-- **Selected:** `bg-bg-brand-weak border border-stroke-brand-weak text-fg-neutral-primary active:bg-bg-brand-weak-pressed` — Butter 배경, 앰버 포인트 테두리
+- **Selected:** `bg-bg-brand-weak border border-stroke-brand-weak text-fg-neutral-primary active:bg-bg-brand-weak-pressed` — 브랜드 Yellow 배경, 앰버 포인트 테두리
 - **수량 텍스트:** `lg` → `type-body-2` (14px/400), `md` → `type-caption` (12px/400). Default → `text-fg-neutral-tertiary`, Selected → `text-fg-neutral-secondary`
 
 선택한 재료 상세 영역은 `bg-layer-basement`, 각 재료 판정 카드는 `bg-layer-default` 표면에 표시한다. 하단 고정 CTA 컨테이너도 `bg-layer-default`를 사용한다.
@@ -460,7 +486,7 @@ Semantic Token은 29개에서 26개로 줄었다. 앱과 Storybook은 각 Role �
 대체 재료 카드(VerdictCard) 하단에서 "있어요 / 없어요" 보유 여부를 묻는 라디오 그룹 버튼이다. `components/ui/selection-button-group.tsx`의 `<SelectionButtonGroup>` 컴포넌트를 사용한다.
 
 - **레이아웃:** `flex gap-2`, 각 버튼 `flex-1` (1:1 비율 균등 분할)
-- **높이:** `h-12` (48px)
+- **높이:** `h-9` (36px)
 - **반경:** `rounded-md` (12px)
 - **아이콘 크기:** `w-5 h-5` (20px), `strokeWidth={2}`, 선택 여부와 무관하게 항상 표시
 - **아이콘 색상:** 모노크롬 — 상태별 텍스트 컬러를 그대로 따름 (green/red 없음)
@@ -470,8 +496,8 @@ Semantic Token은 29개에서 26개로 줄었다. 앱과 Storybook은 각 Role �
 
 | 상태 | 배경 | 테두리 | 텍스트·아이콘 |
 |---|---|---|---|
-| Default (미선택) | `bg-bg-neutral-muted` | `border-2 border-transparent` | `text-fg-neutral-secondary` (#555555) |
-| Selected (선택됨) | `bg-bg-neutral-muted` | `border-2 border-stroke-brand-solid` (#171717) | `text-fg-neutral-primary` (#171717) |
+| Default (미선택) | `bg-bg-neutral-muted` | `border-2 border-transparent` | `text-fg-neutral-secondary` (#454545) |
+| Selected (선택됨) | `bg-bg-neutral-muted` | `border-2 border-stroke-brand-solid` (#202020) | `text-fg-neutral-primary` (#000000) |
 | Pressed (누르는 순간) | `active:bg-bg-neutral-muted/70` | 선택 상태에 따라 유지 | 선택 상태에 따라 유지 |
 
 **레이아웃 시프트 방지:** Default / Selected 양쪽에 `border-2`를 항상 적용한다. 미선택에는 `border-transparent`로 테두리를 숨기고, 선택 시 `border-stroke-brand-solid`로 전환한다.
@@ -503,7 +529,7 @@ Semantic Token은 29개에서 26개로 줄었다. 앱과 Storybook은 각 Role �
 
 ### Input
 
-`stroke-neutral-weak` 1px, `rounded-lg`, `h-9` 기본 높이, `px-3 py-1` 패딩. Focus 상태에서 ring(`--stroke-focus-ring` 토큰) 3px 표시. Textarea도 동일 스타일(`rounded-lg`, `px-3 py-3`, auto-height).
+`stroke-neutral-weak` 1px, `rounded-lg`, `h-9` 기본 높이, `px-3 py-1` 패딩. Focus 상태에서 ring(`--stroke-focus-ring` 토큰) 3px 표시. Textarea도 동일 스타일(`rounded-lg`, `px-3 py-3`, auto-height). **타이포그래피:** 본문·플레이스홀더 모두 `type-body-2` (14px/400) 적용.
 
 **Textarea 글자 수 표시:** `showCount` prop으로 활성화. `maxLength` prop이 있으면 `현재/최대` 형식, 없으면 `현재` 숫자만 표시. 위치는 Textarea 외부 하단 우측, `type-caption text-fg-neutral-tertiary`. 최대 글자 수 도달 시 `text-fg-warning-contrast`로 전환.
 
@@ -520,6 +546,6 @@ PNG 내보내기 대상이 되는 카드는 Tailwind 클래스 대신 인라인 
 
 - **Do** Brand 버튼(`variant="brand"`)은 한 화면에 하나만 배치한다. 같은 화면에 두 개의 primary 액션이 필요하면 하나를 Secondary(`variant="secondary"`)로 낮춘다.
 - **Don't** Verdict 판정 뱃지(amber·red·green)를 primary/muted 계열로 교체하지 않는다. 색이 의미를 전달하는 유일한 시맨틱 컬러다.
-- **Do** 모든 텍스트–배경 조합에서 WCAG AA 대비율(일반 텍스트 4.5:1, 큰 텍스트 3:1)을 준수한다. `fg-neutral-primary`와 `bg-layer-default`의 대비는 약 17.93:1이다.
+- **Do** 모든 텍스트–배경 조합에서 WCAG AA 대비율(일반 텍스트 4.5:1, 큰 텍스트 3:1)을 준수한다. `fg-neutral-primary`(#000000)와 `bg-layer-default`(#FFFFFF)의 대비는 21:1이다.
 - **Don't** 하단 고정 CTA 바 외부에 Brand 버튼을 중복 배치하지 않는다. 스크롤 중인 본문 안에 같은 액션의 버튼을 한 번 더 넣지 않는다.
 - **Do** 재료 목록, 조리 단계처럼 반복 아이템이 많은 뷰에서는 Label Caps(`text-xs font-bold tracking-widest uppercase`)로 섹션을 먼저 선언하고 목록을 시작한다.

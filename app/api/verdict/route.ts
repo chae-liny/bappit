@@ -3,7 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getIngredientEmoji } from "@/lib/emoji-map";
 import { Ingredient, FinalIngredient, ReplacementStatus } from "@/lib/types";
 import { AI_MODEL, GEMINI_BASE_URL, GENERATION_CONFIG } from "@/lib/ai-config";
-import { validateVerdictDelta, validateVerdictChangesSemantics } from "@/lib/extract-validator";
+import { validateVerdictDelta, validateVerdictChangesSemantics, isSynonymOrHyponymSubstitute } from "@/lib/extract-validator";
 import { isReplacementAvailable, resolveSubstituteStatus } from "@/lib/ingredient-resolution";
 
 export const maxDuration = 60;
@@ -45,6 +45,7 @@ const SYSTEM_PROMPT = `당신은 한국어 레시피 맞춤화 전문가입니�
 - "확정된 처리 방법"이 명시된 없는 재료는 반드시 그 방법을 따른다. 임의로 다른 재료를 추가하거나 추천하지 않는다.
 - changes에는 없는 재료 목록에 있는 재료만 포함한다.
 - 없는 재료를 다른 없는 재료의 대체재로 추천하지 않는다.
+- 없는 재료의 동의어·하위 종류·단순 가공 형태를 대체재로 추천하지 않는다 (어묵→사각어묵, 양파→적양파, 간장→진간장 금지).
 
 reason·difference·cookingTip 작성 규칙:
 - reason: 판정 이유 10~40자, 해요체 종결 (~해요, ~이에요). 역할 설명이 아닌 판정 근거 중심
@@ -359,6 +360,21 @@ ${sourceTips.length > 0 ? sourceTips.map((t, i) => `${i + 1}. ${t}`).join("\n") 
           }
         }
         void excludedNamesForId;
+      }
+    }
+
+    // 동의어·하위 종류·단순 가공 형태 대체재 필터링 (AI가 프롬프트 규칙을 위반한 경우 코드 레벨에서 차단)
+    for (const change of changes) {
+      if (change.judgement !== "substitute" || change.replacements.length === 0) continue;
+      const excludedIng = excludedIngredients.find((i) => i.id === change.ingredient_id);
+      if (!excludedIng) continue;
+      const before = change.replacements.length;
+      change.replacements = change.replacements.filter(
+        (rep) => !isSynonymOrHyponymSubstitute(excludedIng.name, rep.name),
+      );
+      if (change.replacements.length === 0 && before > 0) {
+        change.judgement = "uncertain";
+        console.warn(`[verdict] synonym filter: ${excludedIng.name}의 모든 대체재가 동의어/하위 종류 → uncertain`);
       }
     }
 

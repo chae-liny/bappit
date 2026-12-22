@@ -27,6 +27,7 @@
   --color-fg-neutral-disabled: var(--fg-neutral-disabled);
   --color-fg-on-brand-solid: var(--fg-on-brand-solid);
   --color-stroke-neutral-muted: var(--stroke-neutral-muted);
+  --color-stroke-neutral-subtle: var(--stroke-neutral-subtle);
   --color-stroke-focus-ring: var(--stroke-focus-ring);
   --color-bg-brand-solid: var(--bg-brand-solid);
   --color-bg-brand-solid-pressed: var(--bg-brand-solid-pressed);
@@ -223,8 +224,8 @@
     --palette-gray-200: #EDEDED;
     --palette-gray-300: #D9D9D9;
     --palette-gray-400: #ABABAB;
-    --palette-gray-500: #777777;    /* fg-tertiary */
-    --palette-gray-600: #5D5D5D;    /* fg-secondary */
+    --palette-gray-500: #777777;
+    --palette-gray-600: #5D5D5D;    /* fg-tertiary */
     --palette-gray-700: #454545;
     --palette-gray-800: #202020;    /* brand-primary */
     --palette-gray-900: #000000;    /* brand-pressed */
@@ -283,10 +284,11 @@
     --bg-layer-overlay: var(--palette-gray-900);
     --fg-neutral-primary: var(--palette-gray-900);
     --fg-neutral-secondary: var(--palette-gray-700);
-    --fg-neutral-tertiary: var(--palette-gray-500);
+    --fg-neutral-tertiary: var(--palette-gray-600);
     --fg-neutral-disabled: var(--palette-gray-400);
     --fg-on-brand-solid: var(--palette-gray-00);
     --stroke-neutral-muted: var(--palette-gray-200);
+    --stroke-neutral-subtle: var(--palette-gray-300);
     --stroke-focus-ring: var(--palette-gray-500);
     --bg-brand-solid: var(--palette-gray-800);
     --bg-brand-solid-pressed: var(--palette-gray-900);
@@ -352,6 +354,7 @@
     --bg-neutral-muted: oklch(0.268 0.007 34.298);
     --fg-neutral-tertiary: oklch(0.709 0.01 56.259);
     --stroke-neutral-muted: oklch(1 0 0 / 10%);
+    --stroke-neutral-subtle: oklch(1 0 0 / 15%);
     --stroke-focus-ring: oklch(0.553 0.013 58.071);
 
     /* ── shadcn-only dark overrides ── */
@@ -379,6 +382,22 @@
   @media (min-width: 640px) {
     [data-phone-container] {
       transform: translateZ(0);
+    }
+  }
+
+  /* 모바일: 토스트를 뷰포트 기준 하단 20px에 고정 (dialog 닫힘 시 위치 오류 방지) */
+  @media (max-width: 639px) {
+    [data-sonner-toaster] {
+      left: 20px !important;
+      right: 20px !important;
+      bottom: calc(20px + env(safe-area-inset-bottom)) !important;
+      width: auto !important;
+      transform: none !important;
+    }
+    [data-sonner-toaster] [data-sonner-toast] {
+      left: 0 !important;
+      right: 0 !important;
+      width: 100% !important;
     }
   }
 

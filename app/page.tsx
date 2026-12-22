@@ -94,11 +94,11 @@ export default function UploadPage() {
       <div className="w-full px-page-x flex-1 flex flex-col pt-[calc(1.25rem+env(safe-area-inset-top))] pb-[calc(1.25rem+env(safe-area-inset-bottom))]">
         {/* Hero */}
         <div className={cn(
-          "mb-7 [@media(max-width:639px)_and_(min-height:900px)]:mb-9",
-          "[@media(max-width:639px)_and_(max-height:750px)]:mb-2",
+          "mb-9 [@media(max-width:639px)_and_(min-height:900px)]:mb-10",
+          "[@media(max-width:639px)_and_(max-height:750px)]:mb-4",
         )}>
           <div className={cn(
-            "flex items-center justify-between mb-7 [@media(max-width:639px)_and_(min-height:900px)]:mb-8",
+            "flex items-center justify-between mb-8 [@media(max-width:639px)_and_(min-height:900px)]:mb-8",
             "[@media(max-width:639px)_and_(max-height:750px)]:mb-3",
           )}>
             <Image src="/bappit.svg" alt="bappit" width={73} height={20} priority />
@@ -112,10 +112,10 @@ export default function UploadPage() {
             </Button>
           </div>
           <h1 className="type-title-1 text-fg-neutral-primary">
-            캡처만 해둔 레시피, 내 재료에 맞게!
+            캡처만 해둔 레시피,<br />내 재료에 딱 맞게
           </h1>
-          <p className="mt-1 type-body-1 text-fg-neutral-secondary">
-            없는 재료는 대체하고, 한눈에 볼 수 있게 정리해요.
+          <p className="mt-2 type-body-2 text-fg-neutral-secondary">
+            없는 재료는 대체하거나 빼고, 한 장으로 정리해요.
           </p>
         </div>
 
@@ -129,8 +129,9 @@ export default function UploadPage() {
             <p className="type-caption text-fg-neutral-tertiary text-center mb-1">캡처한 레시피</p>
             <div className={cn(
               "relative rounded-lg overflow-hidden bg-bg-neutral-muted",
-              "h-[155px]",
-              "[@media(max-width:639px)_and_(min-height:900px)]:h-[200px]",
+              "h-[165px]",
+              "sm:h-[135px]",
+              "[@media(max-width:639px)_and_(min-height:900px)]:h-[210px]",
               "[@media(max-width:639px)_and_(max-height:750px)]:h-[105px]",
             )}>
               <Image src="/image/before.png" alt="Before 레시피" fill className="object-contain" />
@@ -140,8 +141,9 @@ export default function UploadPage() {
             <div aria-hidden className="h-[1.125rem] mb-1" />
             <div className={cn(
               "flex items-center",
-              "h-[155px]",
-              "[@media(max-width:639px)_and_(min-height:900px)]:h-[200px]",
+              "h-[165px]",
+              "sm:h-[135px]",
+              "[@media(max-width:639px)_and_(min-height:900px)]:h-[210px]",
               "[@media(max-width:639px)_and_(max-height:750px)]:h-[105px]",
             )}>
               <ChevronRight className="w-4 h-4 text-fg-neutral-tertiary" />
@@ -151,8 +153,9 @@ export default function UploadPage() {
             <p className="type-caption text-fg-neutral-tertiary text-center mb-1">내 재료로 정리</p>
             <div className={cn(
               "relative rounded-lg overflow-hidden bg-bg-neutral-muted",
-              "h-[155px]",
-              "[@media(max-width:639px)_and_(min-height:900px)]:h-[200px]",
+              "h-[165px]",
+              "sm:h-[135px]",
+              "[@media(max-width:639px)_and_(min-height:900px)]:h-[210px]",
               "[@media(max-width:639px)_and_(max-height:750px)]:h-[105px]",
             )}>
               <Image src="/image/after.png" alt="After 레시피" fill className="object-contain" />
@@ -163,12 +166,14 @@ export default function UploadPage() {
         {/* A: 재료 대체 예시 */}
         <div className={cn(
           "rounded-lg p-3 bg-bg-layer-basement",
-          "[@media(max-width:639px)_and_(max-height:750px)]:py-2",
+
         )}>
-          <p className="type-caption text-fg-neutral-secondary mb-0.5">없는 재료를 바꿔요</p>
-          <p className="type-caption-strong text-fg-neutral-secondary">
-            <span className="line-through text-fg-neutral-tertiary decoration-fg-neutral-disabled">굴소스</span> <span className="text-fg-neutral-tertiary font-normal">→</span> 진간장 + 멸치액젓 + 설탕
-          </p>
+          <div className="flex items-center gap-3">
+            <span className="type-caption text-fg-neutral-secondary shrink-0">없는 재료를 바꿔요</span>
+            <span className="type-caption-strong text-fg-neutral-secondary whitespace-nowrap">
+              <span className="line-through text-fg-neutral-disabled decoration-fg-neutral-disabled">굴소스</span> <span className="text-fg-neutral-tertiary font-normal">→</span> 진간장 + 멸치액젓 + 설탕
+            </span>
+          </div>
         </div>
 
         {/* Spacer A-B: 1:1 균등, 최소 24px (짧은 화면 16px) */}
@@ -191,7 +196,7 @@ export default function UploadPage() {
             <Plus className="w-6 h-6 text-fg-on-brand-solid" />
           </div>
           <div className="text-center">
-            <p className="type-label">레시피 캡처 올리기</p>
+            <p className="type-heading-3">레시피 캡처 올리기</p>
             <p className="type-caption text-fg-neutral-tertiary mt-0.5">
               최대 3장 · 재료와 조리 순서가 보이도록 업로드
             </p>
@@ -204,7 +209,7 @@ export default function UploadPage() {
           size="md"
           className={cn(
             "mt-3 w-full",
-            "[@media(max-width:639px)_and_(max-height:750px)]:mt-2",
+            "mt-3",
           )}
           onClick={() => router.push("/text-input")}
         >

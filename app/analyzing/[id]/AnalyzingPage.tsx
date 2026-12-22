@@ -7,6 +7,7 @@ import { ChevronLeft, ChevronRight } from "lucide-react";
 import { toast } from "sonner";
 import { getPendingUpload, clearPendingUpload } from "@/lib/pending-upload";
 import { saveRecipe } from "@/lib/recipe-store";
+import { setImageDataUrls } from "@/lib/image-store";
 import { trackEvent } from "@/lib/analytics";
 import { hashFile, hashText } from "@/lib/input-hash";
 import { getCachedExtraction, setCachedExtraction } from "@/lib/extraction-cache";
@@ -167,6 +168,11 @@ export default function AnalyzingPage({ recipeId }: { recipeId: string }) {
       if (inputType === "image" && files.length > 0) {
         imageDataUrl = await compressImage(files[0]);
         apiImageFile = dataUrlToFile(imageDataUrl, "recipe.jpg");
+        // 모든 이미지(2·3장 포함) → in-memory store에 저장 (sessionStorage 용량 무관)
+        const allUrls = await Promise.all(
+          files.map((f, i) => i === 0 ? imageDataUrl! : compressImage(f))
+        );
+        setImageDataUrls(recipeId, allUrls);
       }
       const imageProcessingMs = Date.now() - imgProcT0;
 

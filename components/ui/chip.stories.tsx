@@ -86,7 +86,7 @@ export const FeedbackChipGrid: Story = {
   name: "Md Grid / 피드백 칩 배치",
   render: () => (
     <div className="p-5 max-w-sm bg-bg-layer-default rounded-xl">
-      <div className="flex flex-wrap gap-2">
+      <div className="flex flex-wrap gap-1.5">
         {[
           { name: "간편한 사용법", selected: true },
           { name: "정확한 재료 인식", selected: false },

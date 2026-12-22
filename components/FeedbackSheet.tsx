@@ -13,19 +13,23 @@ import {
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { trackMixpanelOnly } from "@/lib/analytics";
+import { ENABLE_FEEDBACK_TEXT_TRACKING, OPINION_MAX_LENGTH } from "@/lib/feedback-constants";
+import { prepareTextForMixpanel } from "@/lib/feedback-utils";
 
-const MAX_CHARS = 500;
+const MAX_CHARS = OPINION_MAX_LENGTH;
 
 type Props = {
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  source?: string;
 };
 
-export function FeedbackSheet({ open, onOpenChange }: Props) {
+export function FeedbackSheet({ open, onOpenChange, source = "home" }: Props) {
   const [text, setText] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
   const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const opinionIdRef = useRef<string | null>(null);
 
   const canSend = text.trim().length > 0 && !submitting;
 
@@ -48,6 +52,7 @@ export function FeedbackSheet({ open, onOpenChange }: Props) {
       const t = setTimeout(() => {
         setText("");
         setError("");
+        opinionIdRef.current = null;
       }, 300);
       return () => clearTimeout(t);
     }
@@ -56,16 +61,38 @@ export function FeedbackSheet({ open, onOpenChange }: Props) {
   async function handleSubmit() {
     const trimmed = text.trim();
     if (!trimmed || submitting) return;
+
+    // 제출 건별 고유 ID — 재시도 시 동일 ID 유지 (중복 전송 방지)
+    if (!opinionIdRef.current) {
+      opinionIdRef.current = crypto.randomUUID();
+    }
+    const opinionId = opinionIdRef.current;
+
     setSubmitting(true);
     setError("");
     try {
       const res = await fetch("/api/feedback", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ text: trimmed, source: "home" }),
+        body: JSON.stringify({ text: trimmed, source }),
       });
       if (!res.ok) throw new Error();
-      trackMixpanelOnly("Service Feedback Submitted", { opinion_length: trimmed.length });
+
+      const textProps: Record<string, unknown> = ENABLE_FEEDBACK_TEXT_TRACKING
+        ? prepareTextForMixpanel(trimmed, "opinion_text")
+        : {};
+
+      trackMixpanelOnly("Service Feedback Submitted", {
+        // 기존 프로퍼티 유지
+        opinion_length: trimmed.length,
+        // 신규 프로퍼티
+        text_length: trimmed.length,
+        page: typeof window !== "undefined" ? window.location.pathname : undefined,
+        source,
+        opinion_id: opinionId,
+        ...textProps,
+      });
+
       onOpenChange(false);
       toast("소중한 의견 감사합니다.");
     } catch {

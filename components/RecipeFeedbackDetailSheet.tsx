@@ -12,9 +12,10 @@ import {
 } from "@/components/ui/dialog";
 import { Chip } from "@/components/ui/chip";
 import { cn } from "@/lib/utils";
+import { SERVICE_FEEDBACK_MAX_LENGTH } from "@/lib/feedback-constants";
 import type { RecipeFeedbackRating } from "./RecipeFeedback";
 
-const MAX_CHARS = 500;
+const MAX_CHARS = SERVICE_FEEDBACK_MAX_LENGTH;
 
 const POSITIVE_CHIPS = [
   "간편한 사용법",
@@ -69,7 +70,7 @@ export function RecipeFeedbackDetailSheet({
       setOpinion(initialOpinion);
       setSubmitting(false);
     }
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
 
   // 모바일 키보드 활성화 시 입력 영역 스크롤
@@ -152,7 +153,7 @@ export function RecipeFeedbackDetailSheet({
         {/* Body */}
         <div className="flex-1 overflow-y-auto px-5 pb-2 min-h-0">
           {/* 선택 칩 (hug contents, 왼쪽 정렬, 8px gap) */}
-          <div className="flex flex-wrap gap-2 mb-4">
+          <div className="flex flex-wrap gap-1.5 mb-4">
             {chips.map((chip) => (
               <Chip
                 key={chip}

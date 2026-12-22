@@ -36,16 +36,16 @@ export function RecipeIngredientCtaButtons({
             }
           }}
         >
-          내 재료에 맞춰 정리하기
+          내 재료로 레시피 만들기
         </Button>
       )}
       <Button
-        variant={showPersonalized ? "secondary" : "brand"}
+        variant={showPersonalized ? "outline" : "brand"}
         size="lg"
         className="w-full"
         onClick={onUseOriginal}
       >
-        원본 레시피대로 정리하기
+        기존 재료로 레시피 만들기
       </Button>
     </div>
   );

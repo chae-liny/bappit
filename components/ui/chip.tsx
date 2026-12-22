@@ -39,8 +39,8 @@ export function Chip({
         "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus-ring focus-visible:ring-offset-1",
         "disabled:opacity-50 disabled:pointer-events-none",
         // size 베리언트
-        size === "lg" && "px-3.5 h-10 type-label",
-        size === "md" && "px-2.5 h-7 type-caption-strong",
+        size === "lg" && "px-3.5 h-9 type-label",
+        size === "md" && "px-2.5 h-8 type-caption-strong",
         // 선택 상태
         isSelected
           ? "bg-bg-brand-weak border-stroke-brand-weak text-fg-neutral-primary active:bg-bg-brand-weak-pressed"

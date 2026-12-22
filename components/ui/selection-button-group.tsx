@@ -33,7 +33,7 @@ export function SelectionButtonGroup({ value, onChange, className, isHighlighted
         aria-checked={value === "have"}
         onClick={(e) => { e.stopPropagation(); toggle("have"); }}
         className={cn(
-          "flex-1 type-label transition-colors select-none border-0 focus-visible:border-0",
+          "flex-1 h-9 type-label transition-colors select-none border-0 focus-visible:border-0",
           value === "have"
             ? "bg-bg-layer-default hover:bg-bg-layer-default active:bg-bg-layer-default shadow-[inset_0_0_0_2px_var(--stroke-brand-solid)] text-fg-neutral-primary"
             : "text-fg-neutral-secondary active:bg-bg-neutral-muted/70",
@@ -51,7 +51,7 @@ export function SelectionButtonGroup({ value, onChange, className, isHighlighted
         aria-checked={value === "dont_have"}
         onClick={(e) => { e.stopPropagation(); toggle("dont_have"); }}
         className={cn(
-          "flex-1 type-label transition-colors select-none border-0 focus-visible:border-0",
+          "flex-1 h-9 type-label transition-colors select-none border-0 focus-visible:border-0",
           value === "dont_have"
             ? "bg-bg-layer-default hover:bg-bg-layer-default active:bg-bg-layer-default shadow-[inset_0_0_0_2px_var(--stroke-brand-solid)] text-fg-neutral-primary"
             : "text-fg-neutral-secondary active:bg-bg-neutral-muted/70",

@@ -3,7 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getDishEmoji, getIngredientEmoji } from "@/lib/emoji-map";
 import { AI_MODEL, EXTRACT_CACHE_VERSION, GEMINI_BASE_URL, GEMINI_CALL_TIMEOUT_MS, GENERATION_CONFIG, TOTAL_BUDGET_MS } from "@/lib/ai-config";
 import { isKeyIngredientBlocked } from "@/lib/key-ingredient-rules";
-import { validateExtraction, detectImportanceContradictions } from "@/lib/extract-validator";
+import { validateExtraction, detectImportanceContradictions, isSynonymOrHyponymSubstitute } from "@/lib/extract-validator";
 import { buildSubstitutionDBPrompt } from "@/lib/substitution-db";
 import { resolveIngredientSuggestion } from "@/lib/utils";
 
@@ -132,6 +132,7 @@ const SYSTEM_PROMPT = `당신은 한국어 레시피 추출 전문가입니다. 
     "substitute"일 때 candidates[0].replacements와 동일한 값 (1순위 후보 재료 목록)
     각 대체 재료를 개별 엔트리로 분리하여 제시 (예: [{name: "간장", amount: "1/2큰술"}, {name: "설탕", amount: "1/4작은술"}])
     레시피 내 다른 재료를 우선, 순환 추천 금지 (없는 재료를 서로의 대체재로 추천하지 않음)
+    동의어·하위 종류·단순 가공 형태 금지: 원본 재료와 같거나 더 세분화된 종류는 candidates에 포함하지 않음 (어묵→사각어묵, 양파→적양파, 마늘→다진마늘, 간장→진간장 금지). 이 경우 substitute 대신 uncertain 사용
     "optional"·"method_change"·"uncertain"일 때 빈 배열
   substitute_info.candidates:
     "substitute"일 때 필수: 1순위부터 최대 3개의 유효한 대체 후보 목록
@@ -381,7 +382,40 @@ export async function POST(req: NextRequest) {
       }
     }
 
+    // candidates에서 동의어·하위 종류·단순 가공 형태 대체재 제거
+    function filterSynonymSubstitutes(raw: unknown): void {
+      const r = raw as Record<string, unknown>;
+      if (!Array.isArray(r?.ingredients)) return;
+      for (const ing of r.ingredients as Record<string, unknown>[]) {
+        if (!ing || typeof ing !== "object") continue;
+        const si = ing.substitute_info as Record<string, unknown> | null | undefined;
+        if (!si || si.judgement !== "substitute") continue;
+        const originalName = String(ing.name ?? "");
+        if (!Array.isArray(si.candidates)) continue;
+
+        si.candidates = (si.candidates as Record<string, unknown>[]).filter((candidate) => {
+          const reps = Array.isArray(candidate.replacements) ? candidate.replacements as { name: string }[] : [];
+          return reps.length > 0 && !reps.every((rep) => isSynonymOrHyponymSubstitute(originalName, rep.name));
+        });
+
+        if ((si.candidates as unknown[]).length === 0) {
+          si.judgement = "uncertain";
+          si.replacements = [];
+          si.candidates = [];
+          si.can_omit = null;
+          if (process.env.NODE_ENV !== "production") {
+            console.log(`[extract] synonym filter "${originalName}": substitute→uncertain (모든 candidate가 동의어/하위 종류)`);
+          }
+        } else {
+          // 1순위 candidate의 replacements로 최상위 replacements 업데이트
+          const first = (si.candidates as Record<string, unknown>[])[0];
+          if (Array.isArray(first.replacements)) si.replacements = first.replacements;
+        }
+      }
+    }
+
     sanitizeSubstituteInfo(extraction);
+    filterSynonymSubstitutes(extraction);
 
     // 스키마 검증 → 실패 시 1회 재시도
     const valT0 = Date.now();
@@ -395,6 +429,7 @@ export async function POST(req: NextRequest) {
       }
       extraction = result.extraction;
       sanitizeSubstituteInfo(extraction);
+      filterSynonymSubstitutes(extraction);
       const v2 = validateExtraction(extraction);
       if (!v2.ok) {
         console.error(`[extract:${reqId}] validation attempt 2 failed — aborting:`, v2.errors.map(e => `${e.field}: ${e.message}`).join(", "));

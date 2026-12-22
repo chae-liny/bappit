@@ -6,6 +6,8 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { RecipeFeedbackDetailSheet } from "@/components/RecipeFeedbackDetailSheet";
 import { trackMixpanelOnly } from "@/lib/analytics";
+import { ENABLE_FEEDBACK_TEXT_TRACKING } from "@/lib/feedback-constants";
+import { prepareTextForMixpanel } from "@/lib/feedback-utils";
 import { cn } from "@/lib/utils";
 
 export type RecipeFeedbackRating = "positive" | "negative";
@@ -72,6 +74,7 @@ export function RecipeFeedback({
   const sectionRef = useRef<HTMLElement>(null);
   const viewedRef = useRef(false);
   const prevRatingRef = useRef<RecipeFeedbackRating | null>(null);
+  const feedbackIdRef = useRef<string | null>(null);
 
   // 마운트 시 localStorage에서 이전 피드백 복원
   useEffect(() => {
@@ -133,6 +136,10 @@ export function RecipeFeedback({
       return;
     }
 
+    // 새 선택 또는 평가 변경 → 새 feedback_id 생성
+    const newFeedbackId = crypto.randomUUID();
+    feedbackIdRef.current = newFeedbackId;
+
     // 평가 변경 시 이전 상세 초기화
     if (rating !== null) {
       setSavedReasons([]);
@@ -148,14 +155,23 @@ export function RecipeFeedback({
     }
 
     // 최초 선택 또는 평가 변경 시에만 Mixpanel 이벤트 전송
-    if (prevRatingRef.current !== newRating) {
+    const wasRating = prevRatingRef.current;
+    if (wasRating !== newRating) {
       prevRatingRef.current = newRating;
       trackMixpanelOnly("Feedback Rating Selected", {
+        // 기존 프로퍼티 유지
         rating: newRating,
         recipe_type: recipeType,
-        recipe_id: recipeId,
         result_id: resultId,
+        // 신규 프로퍼티
+        feedback_type: newRating,
+        feedback_label: newRating === "positive" ? "좋았어요" : "아쉬웠어요",
+        feedback_id: newFeedbackId,
+        page: typeof window !== "undefined" ? window.location.pathname : undefined,
         input_type: inputType,
+        recipe_id: recipeId,
+        is_re_selection: wasRating !== null,
+        previous_rating: wasRating ?? undefined,
       });
     }
 
@@ -185,14 +201,32 @@ export function RecipeFeedback({
       setSavedOpinion(opinion);
       saveStoredFeedback(recipeId, { rating, reasons, opinion });
 
+      const trimmedOpinion = opinion.trim();
+      const textProps: Record<string, unknown> = ENABLE_FEEDBACK_TEXT_TRACKING
+        ? prepareTextForMixpanel(trimmedOpinion, "feedback_text")
+        : {};
+
       trackMixpanelOnly("Feedback Submitted", {
+        // 기존 프로퍼티 유지
         rating,
         reasons_count: reasons.length,
-        has_opinion: opinion.length > 0,
+        has_opinion: trimmedOpinion.length > 0,
         recipe_type: recipeType,
-        recipe_id: recipeId,
         result_id: resultId,
+        // 신규 프로퍼티
+        feedback_type: rating,
+        feedback_label: rating === "positive" ? "좋았어요" : "아쉬웠어요",
+        feedback_chips: reasons,
+        chip_count: reasons.length,
+        has_chip: reasons.length > 0,
+        has_other: reasons.includes("기타"),
+        has_text: trimmedOpinion.length > 0,
+        text_length: trimmedOpinion.length,
+        feedback_id: feedbackIdRef.current ?? undefined,
+        page: typeof window !== "undefined" ? window.location.pathname : undefined,
         input_type: inputType,
+        recipe_id: recipeId,
+        ...textProps,
       });
 
       toast("의견을 보내주셔서 감사해요.");
@@ -210,7 +244,7 @@ export function RecipeFeedback({
   return (
     <section
       ref={sectionRef}
-      className="mt-6 bg-bg-layer-default p-4 flex flex-col items-center"
+      className="mt-6  p-4 flex flex-col items-center"
       aria-label="레시피 피드백"
     >
       <p className="type-label text-fg-neutral-primary mb-3 text-center">
@@ -226,15 +260,15 @@ export function RecipeFeedback({
           <Button
             key={value}
             type="button"
-            variant="secondary"
+            variant={rating === value ? "secondary" : "white"}
             size="md"
             aria-pressed={rating === value}
             onClick={() => handleRatingClick(value)}
             className={cn(
-              "whitespace-nowrap border-0 focus-visible:border-0 gap-2 justify-center",
+              "whitespace-nowrap gap-2 justify-center",
               rating === value
-                ? "bg-bg-layer-default text-fg-neutral-primary hover:bg-bg-layer-default active:bg-bg-layer-default shadow-[inset_0_0_0_2px_var(--stroke-brand-solid)]"
-                : "bg-bg-neutral-muted text-fg-neutral-secondary"
+                ? "border-0 focus-visible:border-0 bg-bg-layer-default text-fg-neutral-primary hover:bg-bg-layer-default active:bg-bg-layer-default shadow-[inset_0_0_0_2px_var(--stroke-brand-solid)]"
+                : "border-0"
             )}
           >
             <Icon className="size-4" aria-hidden="true" />

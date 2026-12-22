@@ -101,13 +101,13 @@ function ChangeSummaryCard({ state }: { state: RecipeState }) {
   if (allItems.length === 0) return null;
 
   return (
-    <div className="rounded-lg p-4 bg-bg-brand-weak flex flex-wrap items-center gap-2">
+    <div className="rounded-lg px-4 py-3 flex flex-wrap bg-bg-layer-default items-center gap-2">
       <span className="type-caption text-fg-neutral-secondary shrink-0">바꾼 재료</span>
       <div className="flex flex-wrap gap-1 max-w-full flex-[0_0_auto]">
         {allItems.map((item, i) => (
           <span
             key={i}
-            className="inline-flex max-w-full min-w-0 flex-wrap items-baseline gap-x-1 rounded-sm bg-bg-layer-default px-2 py-1"
+            className="inline-flex max-w-full min-w-0 flex-wrap items-baseline gap-x-1 bg-bg-brand-weak rounded-sm px-2 py-1"
           >
             <span className="type-caption-strong text-fg-neutral-primary">{item.from}</span>
             <span className="type-caption-strong text-fg-neutral-tertiary">→</span>
@@ -339,7 +339,6 @@ export default function RecipeCardMainPage({ recipeId }: { recipeId: string }) {
   const [bottomClearance, setBottomClearance] = useState(160);
   const [isExporting, setIsExporting] = useState(false);
   const [exportError, setExportError] = useState<string | null>(null);
-  const [hasExported, setHasExported] = useState(false);
 
   // URL ?tab= 파라미터로 진입 탭 결정 (없으면 original 기본값)
   const initialTab: "original" | "personalized" =
@@ -379,7 +378,7 @@ export default function RecipeCardMainPage({ recipeId }: { recipeId: string }) {
       const keyboardInset = viewport
         ? Math.max(0, window.innerHeight - viewport.offsetTop - viewport.height)
         : 0;
-      setBottomClearance(Math.max(160, Math.ceil(cta.getBoundingClientRect().height) + 24 + keyboardInset));
+      setBottomClearance(Math.max(100, Math.ceil(cta.getBoundingClientRect().height) + 24 + keyboardInset));
     };
     const observer = new ResizeObserver(updateClearance);
     observer.observe(cta);
@@ -394,6 +393,19 @@ export default function RecipeCardMainPage({ recipeId }: { recipeId: string }) {
   function handleTabChange(tab: "original" | "personalized") {
     setActiveTab(tab);
     trackEvent("Recipe Tab Switched", { to: tab, recipe_id: recipeId });
+  }
+
+  function handleRestart() {
+    // 이벤트에 필요한 값을 초기화 전에 먼저 확보
+    trackEvent("Recipe Restarted", {
+      source: "recipe_card_sub_action",
+      recipe_type: mode,
+      recipe_id: recipeId,
+      result_id: state?.verdictId ?? null,
+      journey_id: state?.journeyId,
+      input_type: state?.inputType ?? "image",
+    });
+    router.push("/");
   }
 
   async function handleExport() {
@@ -464,7 +476,6 @@ export default function RecipeCardMainPage({ recipeId }: { recipeId: string }) {
           const file = new File([blob], makeFilename(0), { type: "image/png" });
           if (navigator.canShare({ files: [file] })) {
             await navigator.share({ files: [file], title: `${baseTitle} 레시피` });
-            setHasExported(true);
             trackEvent("Recipe Exported", { export_method: "share", recipe_type: recipeType, recipe_id: recipeId, entry_source: entrySource, journey_id: state?.journeyId, input_type: state?.inputType ?? "image", pages: 1 });
             return;
           }
@@ -488,7 +499,6 @@ export default function RecipeCardMainPage({ recipeId }: { recipeId: string }) {
         if (i < pages.length - 1) await new Promise((r) => setTimeout(r, 400));
       }
 
-      setHasExported(true);
       trackEvent("Recipe Exported", {
         export_method: "download",
         recipe_type: recipeType,
@@ -515,9 +525,9 @@ export default function RecipeCardMainPage({ recipeId }: { recipeId: string }) {
   }
 
   return (
-    <div className="min-h-dvh sm:min-h-full flex flex-col bg-bg-layer-default">
+    <div className="min-h-dvh sm:min-h-full flex flex-col bg-bg-brand-weak">
       {/* Header */}
-      <div className="sticky top-0 z-20 px-page-x py-4 pt-[calc(1rem+env(safe-area-inset-top))] flex items-center gap-3 bg-bg-layer-default">
+      <div className="sticky top-0 z-20 px-page-x py-4 pt-[calc(1rem+env(safe-area-inset-top))] flex items-center gap-3">
         <button
           onClick={() => router.back()}
           className="text-fg-neutral-secondary hover:text-fg-neutral-primary transition-colors"
@@ -529,16 +539,16 @@ export default function RecipeCardMainPage({ recipeId }: { recipeId: string }) {
         </h1>
       </div>
 
-      <div className="flex-1 w-full px-page-x pt-2 pb-5" style={{ paddingBottom: bottomClearance }}>
+      <div className="flex-1 w-full px-page-x pb-5" style={{ paddingBottom: bottomClearance }}>
         {exportError && (
-          <div className="mb-4 p-3.5 rounded-lg bg-bg-critical-weak border border-transparent">
+          <div className="mb-3 p-3.5 rounded-lg bg-bg-critical-weak border border-transparent">
             <p className="type-caption text-fg-critical-contrast">{exportError}</p>
           </div>
         )}
 
         {/* 탭 선택 (맞춤 레시피 생성 시에만) */}
         {showTabs && (
-          <div className="relative flex rounded-lg bg-bg-neutral-weak p-1 mb-4">
+          <div className="relative flex rounded-lg bg-bg-brand-weak-pressed p-1 mb-3">
             {/* 슬라이딩 thumb */}
             <span
               aria-hidden
@@ -553,7 +563,7 @@ export default function RecipeCardMainPage({ recipeId }: { recipeId: string }) {
               onClick={() => handleTabChange("original")}
               className={cn(
                 "relative z-10 flex-1 py-1.5 type-label text-center transition-colors duration-200",
-                activeTab === "original" ? "text-fg-neutral-primary" : "text-fg-neutral-secondary"
+                activeTab === "original" ? "text-fg-neutral-primary" : "text-fg-neutral-tertiary"
               )}
             >
               기존 레시피
@@ -562,7 +572,7 @@ export default function RecipeCardMainPage({ recipeId }: { recipeId: string }) {
               onClick={() => handleTabChange("personalized")}
               className={cn(
                 "relative z-10 flex-1 py-1.5 type-label text-center transition-colors duration-200",
-                activeTab === "personalized" ? "text-fg-neutral-primary" : "text-fg-neutral-secondary"
+                activeTab === "personalized" ? "text-fg-neutral-primary" : "text-fg-neutral-tertiary"
               )}
             >
               맞춤 레시피
@@ -572,7 +582,7 @@ export default function RecipeCardMainPage({ recipeId }: { recipeId: string }) {
 
         {/* 변경 사항 안내 카드: 맞춤 레시피 탭에서만 표시, 이미지 저장 대상 제외 */}
         {mode === "personalized" && (
-          <div className="mb-4">
+          <div className="mb-3">
             <ChangeSummaryCard state={state} />
           </div>
         )}
@@ -599,8 +609,8 @@ export default function RecipeCardMainPage({ recipeId }: { recipeId: string }) {
       </div>
 
       {/* Sticky CTAs */}
-      <div ref={ctaRef} className="fixed sm:sticky bottom-0 left-1/2 sm:left-auto -translate-x-1/2 sm:translate-x-0 w-full bg-bg-layer-default shadow-bottom px-page-x pt-3.5 pb-[calc(1.25rem+env(safe-area-inset-bottom))]">
-        <div className="space-y-2">
+      <div ref={ctaRef} className="fixed sm:sticky bottom-0 left-1/2 sm:left-auto -translate-x-1/2 sm:translate-x-0 w-full bg-bg-brand-weak shadow-bottom px-page-x pt-3.5 pb-[calc(1.25rem+env(safe-area-inset-bottom))]">
+        <div className="flex flex-col gap-1">
           <Button
             variant="brand"
             size="lg"
@@ -612,31 +622,14 @@ export default function RecipeCardMainPage({ recipeId }: { recipeId: string }) {
             <Download className="w-4 h-4" />
             이미지 저장하기
           </Button>
-
-          <div className="flex gap-2">
-            <Button
-              variant="secondary"
-              size="lg"
-              className="flex-1 justify-center"
-              onClick={() => {
-                trackEvent("Recipe Edit Clicked", { recipe_type: mode, recipe_id: recipeId });
-                router.back();
-              }}
-            >
-              재료 선택 바꾸기
-            </Button>
-            <Button
-              variant="secondary"
-              size="lg"
-              className="flex-1 justify-center"
-              onClick={() => {
-                trackEvent("Recipe Restarted", { recipe_type: mode, exported: hasExported, recipe_id: recipeId });
-                router.replace("/");
-              }}
-            >
-              다른 레시피 올리기
-            </Button>
-          </div>
+          <Button
+            variant="ghost"
+            size="md"
+            className="w-full text-fg-neutral-tertiary"
+            onClick={handleRestart}
+          >
+            다른 레시피도 정리하기
+          </Button>
         </div>
       </div>
     </div>
