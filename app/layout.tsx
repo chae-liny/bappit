@@ -33,7 +33,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         // 데스크톱: 가로/세로 중앙 정렬, 24px 여백
         "sm:flex sm:items-center sm:justify-center sm:p-6",
       )}>
-        <div className={cn(
+        <div data-phone-container className={cn(
           "relative w-full bg-bg-layer-default",
           // 모바일: 뷰포트 전체 높이
           "min-h-dvh",

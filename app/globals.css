@@ -375,6 +375,29 @@
     border-color: var(--stroke-neutral-muted);
   }
 
+  /* 데스크톱: 폰 컨테이너가 position:fixed의 containing block이 되도록 설정 */
+  @media (min-width: 640px) {
+    [data-phone-container] {
+      transform: translateZ(0);
+    }
+  }
+
+  /* 데스크톱: 토스트를 서비스 컨테이너(transformed) 기준 하단 20px에 배치 */
+  @media (min-width: 640px) {
+    [data-sonner-toaster] {
+      left: 20px !important;
+      right: 20px !important;
+      bottom: 20px !important;
+      width: auto !important;
+      transform: none !important;
+    }
+    [data-sonner-toaster] [data-sonner-toast] {
+      left: 0 !important;
+      right: 0 !important;
+      width: 100% !important;
+    }
+  }
+
   body {
     background-color: var(--bg-layer-default);
     color: var(--fg-neutral-primary);
