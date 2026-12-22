@@ -1,48 +1,91 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
-import type { RefObject } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ThumbsDown, ThumbsUp } from "lucide-react";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { Textarea } from "@/components/ui/textarea";
+import { RecipeFeedbackDetailSheet } from "@/components/RecipeFeedbackDetailSheet";
 import { trackMixpanelOnly } from "@/lib/analytics";
 import { cn } from "@/lib/utils";
 
 export type RecipeFeedbackRating = "positive" | "negative";
 
+/** localStorage 세션 키 — 디바이스별 중복 집계 방지용 */
+function getSessionKey(): string {
+  try {
+    const key = "bappit_session";
+    let id = localStorage.getItem(key);
+    if (!id) {
+      id = crypto.randomUUID();
+      localStorage.setItem(key, id);
+    }
+    return id;
+  } catch {
+    return "unknown";
+  }
+}
+
+/** localStorage 저장/로드 헬퍼 */
+interface StoredFeedback {
+  rating: RecipeFeedbackRating;
+  reasons?: string[];
+  opinion?: string;
+}
+
+function loadStoredFeedback(recipeId: string): StoredFeedback | null {
+  try {
+    const raw = localStorage.getItem(`recipe_fb_${recipeId}`);
+    return raw ? (JSON.parse(raw) as StoredFeedback) : null;
+  } catch {
+    return null;
+  }
+}
+
+function saveStoredFeedback(recipeId: string, data: StoredFeedback): void {
+  try {
+    localStorage.setItem(`recipe_fb_${recipeId}`, JSON.stringify(data));
+  } catch {
+    // 스토리지 접근 불가 시 무시
+  }
+}
+
 type RecipeFeedbackProps = {
-  ctaRef?: RefObject<HTMLDivElement | null>;
   recipeId?: string;
   resultId?: string;
   recipeType?: string;
   inputType?: string;
-  initialRating?: RecipeFeedbackRating | null;
-  initialOpinion?: string;
-  initialSubmitted?: boolean;
-  onSubmit?: (rating: RecipeFeedbackRating, opinion: string) => boolean | Promise<boolean>;
+  hasSubstitutes?: boolean;
 };
 
 export function RecipeFeedback({
-  ctaRef,
   recipeId,
   resultId,
   recipeType,
   inputType,
-  initialRating = null,
-  initialOpinion = "",
-  initialSubmitted = false,
-  onSubmit,
+  hasSubstitutes = false,
 }: RecipeFeedbackProps) {
-  const [rating, setRating] = useState<RecipeFeedbackRating | null>(initialRating);
-  const [opinion, setOpinion] = useState(initialOpinion);
-  const [submitted, setSubmitted] = useState(initialSubmitted);
-  const [submitting, setSubmitting] = useState(false);
-  const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const [rating, setRating] = useState<RecipeFeedbackRating | null>(null);
+  const [sheetOpen, setSheetOpen] = useState(false);
+  const [savedReasons, setSavedReasons] = useState<string[]>([]);
+  const [savedOpinion, setSavedOpinion] = useState("");
+
   const sectionRef = useRef<HTMLElement>(null);
   const viewedRef = useRef(false);
   const prevRatingRef = useRef<RecipeFeedbackRating | null>(null);
-  const canSend = rating !== null && opinion.trim().length > 0 && !submitting;
 
+  // 마운트 시 localStorage에서 이전 피드백 복원
+  useEffect(() => {
+    if (!recipeId) return;
+    const stored = loadStoredFeedback(recipeId);
+    if (stored) {
+      setRating(stored.rating);
+      prevRatingRef.current = stored.rating;
+      setSavedReasons(stored.reasons ?? []);
+      setSavedOpinion(stored.opinion ?? "");
+    }
+  }, [recipeId]);
+
+  // Feedback Viewed 이벤트 (IntersectionObserver)
   useEffect(() => {
     const el = sectionRef.current;
     if (!el) return;
@@ -50,7 +93,12 @@ export function RecipeFeedback({
       ([entry]) => {
         if (entry.isIntersecting && !viewedRef.current) {
           viewedRef.current = true;
-          trackMixpanelOnly("Feedback Viewed", { recipe_type: recipeType, recipe_id: recipeId, result_id: resultId, input_type: inputType });
+          trackMixpanelOnly("Feedback Viewed", {
+            recipe_type: recipeType,
+            recipe_id: recipeId,
+            result_id: resultId,
+            input_type: inputType,
+          });
         }
       },
       { threshold: 0.5 }
@@ -59,82 +107,131 @@ export function RecipeFeedback({
     return () => observer.disconnect();
   }, [recipeId, resultId, recipeType, inputType]);
 
-  const keepInputVisible = useCallback(() => {
-    window.requestAnimationFrame(() => {
-      const input = textareaRef.current;
-      if (!input || document.activeElement !== input) return;
-      const viewport = window.visualViewport;
-      const viewportBottom = viewport ? viewport.offsetTop + viewport.height : window.innerHeight;
-      const ctaTop = ctaRef?.current?.getBoundingClientRect().top ?? viewportBottom;
-      const availableBottom = Math.min(viewportBottom, ctaTop) - 24;
-      const overlap = input.getBoundingClientRect().bottom - availableBottom;
-      if (overlap > 0) window.scrollBy({ top: overlap, behavior: "smooth" });
-    });
-  }, [ctaRef]);
-
-  useEffect(() => {
-    window.visualViewport?.addEventListener("resize", keepInputVisible);
-    window.addEventListener("resize", keepInputVisible);
-    return () => {
-      window.visualViewport?.removeEventListener("resize", keepInputVisible);
-      window.removeEventListener("resize", keepInputVisible);
-    };
-  }, [keepInputVisible]);
-
-  async function submitOpinion() {
-    const trimmed = opinion.trim();
-    if (!rating || !trimmed || !onSubmit || submitting) return;
-    setSubmitting(true);
+  async function saveRatingToAPI(newRating: RecipeFeedbackRating) {
+    if (!recipeId) return;
     try {
-      if (await onSubmit(rating, trimmed)) {
-        trackMixpanelOnly("Feedback Submitted", {
-          rating,
-          opinion_length: trimmed.length,
-          recipe_type: recipeType,
-          recipe_id: recipeId,
-          result_id: resultId,
-          input_type: inputType,
-        });
-        setSubmitted(true);
-      }
+      await fetch("/api/recipe-feedback", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "rate",
+          recipeId,
+          resultId,
+          rating: newRating,
+          sessionKey: getSessionKey(),
+        }),
+      });
     } catch {
-      // 전송 실패 시 초안을 유지하고 완료 문구를 표시하지 않는다.
-    } finally {
-      setSubmitting(false);
+      // 오프라인 등 — 클라이언트 상태는 유지
     }
   }
 
+  function handleRatingClick(newRating: RecipeFeedbackRating) {
+    if (rating === newRating) {
+      // 같은 버튼 재클릭 → 기존 상세 피드백을 불러와 시트 재오픈
+      setSheetOpen(true);
+      return;
+    }
+
+    // 평가 변경 시 이전 상세 초기화
+    if (rating !== null) {
+      setSavedReasons([]);
+      setSavedOpinion("");
+    }
+
+    setRating(newRating);
+
+    // 1차 평가 즉시 저장 (API + localStorage)
+    void saveRatingToAPI(newRating);
+    if (recipeId) {
+      saveStoredFeedback(recipeId, { rating: newRating });
+    }
+
+    // 최초 선택 또는 평가 변경 시에만 Mixpanel 이벤트 전송
+    if (prevRatingRef.current !== newRating) {
+      prevRatingRef.current = newRating;
+      trackMixpanelOnly("Feedback Rating Selected", {
+        rating: newRating,
+        recipe_type: recipeType,
+        recipe_id: recipeId,
+        result_id: resultId,
+        input_type: inputType,
+      });
+    }
+
+    setSheetOpen(true);
+  }
+
+  async function handleDetailSubmit(reasons: string[], opinion: string): Promise<boolean> {
+    if (!recipeId || !rating) return false;
+    try {
+      const res = await fetch("/api/recipe-feedback", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "detail",
+          recipeId,
+          resultId,
+          rating,
+          reasons,
+          opinion,
+          sessionKey: getSessionKey(),
+        }),
+      });
+      if (!res.ok) throw new Error();
+
+      // 상세 피드백 state + localStorage 갱신
+      setSavedReasons(reasons);
+      setSavedOpinion(opinion);
+      saveStoredFeedback(recipeId, { rating, reasons, opinion });
+
+      trackMixpanelOnly("Feedback Submitted", {
+        rating,
+        reasons_count: reasons.length,
+        has_opinion: opinion.length > 0,
+        recipe_type: recipeType,
+        recipe_id: recipeId,
+        result_id: resultId,
+        input_type: inputType,
+      });
+
+      toast("의견을 보내주셔서 감사해요.");
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  const BUTTONS = [
+    { value: "positive" as const, label: "좋았어요", Icon: ThumbsUp },
+    { value: "negative" as const, label: "아쉬웠어요", Icon: ThumbsDown },
+  ];
+
   return (
-    <section ref={sectionRef} className="mt-6 bg-bg-layer-default p-4 flex flex-col items-center" aria-label="레시피 피드백">
-      <p className="type-label text-fg-neutral-primary mb-3 text-center">이 레시피가 도움이 됐나요?</p>
-      <div className="flex justify-center gap-2">
-        {([
-          { value: "positive", label: "도움 됐어요", Icon: ThumbsUp },
-          { value: "negative", label: "아쉬워요", Icon: ThumbsDown },
-        ] as const).map(({ value, label, Icon }) => (
+    <section
+      ref={sectionRef}
+      className="mt-6 bg-bg-layer-default p-4 flex flex-col items-center"
+      aria-label="레시피 피드백"
+    >
+      <p className="type-label text-fg-neutral-primary mb-3 text-center">
+        밥핏을 사용해 보니 어땠나요?
+      </p>
+
+      {/*
+        inline-grid grid-cols-2: 두 버튼이 같은 너비로 자동 결정됨
+        더 긴 "아쉬웠어요" 버튼의 콘텐츠 너비를 기준으로 양쪽 동일하게 설정
+      */}
+      <div className="inline-grid grid-cols-2 gap-2">
+        {BUTTONS.map(({ value, label, Icon }) => (
           <Button
             key={value}
             type="button"
             variant="secondary"
             size="md"
             aria-pressed={rating === value}
-            disabled={submitted}
-            onClick={() => {
-              if (prevRatingRef.current !== value) {
-                prevRatingRef.current = value;
-                trackMixpanelOnly("Feedback Rating Selected", {
-                  rating: value,
-                  recipe_type: recipeType,
-                  recipe_id: recipeId,
-                  result_id: resultId,
-                  input_type: inputType,
-                });
-              }
-              setRating(value);
-              setSubmitted(false);
-            }}
+            onClick={() => handleRatingClick(value)}
             className={cn(
-              "w-auto shrink-0 whitespace-nowrap border-0 focus-visible:border-0 gap-2",
+              "whitespace-nowrap border-0 focus-visible:border-0 gap-2 justify-center",
               rating === value
                 ? "bg-bg-layer-default text-fg-neutral-primary hover:bg-bg-layer-default active:bg-bg-layer-default shadow-[inset_0_0_0_2px_var(--stroke-brand-solid)]"
                 : "bg-bg-neutral-muted text-fg-neutral-secondary"
@@ -145,33 +242,18 @@ export function RecipeFeedback({
           </Button>
         ))}
       </div>
-      {rating && (submitted ? (
-        <p className="mt-3 type-body-2 text-fg-neutral-secondary" role="status">의견을 남겨주셔서 감사해요.</p>
-      ) : (
-        <div className="mt-3 w-full overflow-hidden rounded-lg border border-stroke-neutral-muted bg-bg-layer-default transition-all focus-within:border-stroke-brand-weak focus-within:ring-[4px] focus-within:ring-bg-brand-weak">
-          <Textarea
-            ref={textareaRef}
-            value={opinion}
-            onChange={(event) => setOpinion(event.target.value)}
-            onFocus={keepInputVisible}
-            onInput={keepInputVisible}
-            placeholder={rating === "positive" ? "어떤 점이 좋았나요?" : "어떤 점이 아쉬웠나요?"}
-            aria-label="레시피 의견"
-            className="min-w-0 rounded-none border-0 bg-transparent outline-none focus:ring-0 focus:outline-none type-body-2"
-          />
-          <div className="flex justify-end px-3 pb-3">
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              disabled={!canSend}
-              onClick={() => void submitOpinion()}
-            >
-              보내기
-            </Button>
-          </div>
-        </div>
-      ))}
+
+      {rating && (
+        <RecipeFeedbackDetailSheet
+          open={sheetOpen}
+          onOpenChange={setSheetOpen}
+          rating={rating}
+          hasSubstitutes={hasSubstitutes}
+          initialReasons={savedReasons}
+          initialOpinion={savedOpinion}
+          onSubmit={handleDetailSubmit}
+        />
+      )}
     </section>
   );
 }

@@ -587,12 +587,13 @@ export default function RecipeCardMainPage({ recipeId }: { recipeId: string }) {
 
         <RecipeFeedback
           key={recipeId}
-          ctaRef={ctaRef}
           recipeId={recipeId}
           resultId={state.verdictId}
           recipeType={mode}
           inputType={state.inputType}
-          onSubmit={async () => true}
+          hasSubstitutes={
+            (state.verdict?.changes ?? []).some((c) => c.judgement === "substitute")
+          }
         />
 
       </div>
