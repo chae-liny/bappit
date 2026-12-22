@@ -9,7 +9,7 @@ import {
 } from "lucide-react";
 import { RecipeIngredientCtaButtons } from "@/components/RecipeIngredientCtaButtons";
 import { Badge } from "@/components/ui/badge";
-import { IngredientChip } from "@/components/ui/ingredient-chip";
+import { Chip } from "@/components/ui/chip";
 import { SelectionButtonGroup } from "@/components/ui/selection-button-group";
 import { loadRecipe, saveRecipe } from "@/lib/recipe-store";
 import { buildVerdictCacheKey, getCachedVerdict, setCachedVerdict } from "@/lib/verdict-cache";
@@ -915,7 +915,7 @@ export default function RecipeIngredientPage({ recipeId }: { recipeId: string })
           <div className="!mt-0 flex flex-col gap-5 flex-1">
             <div className="flex flex-wrap gap-2">
               {ingredients.map((ing) => (
-                <IngredientChip
+                <Chip
                   key={ing.id}
                   name={ing.name}
                   amount={ing.amount ?? null}

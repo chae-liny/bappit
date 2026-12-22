@@ -10,7 +10,7 @@ import {
   DialogDescription,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { IngredientChip } from "@/components/ui/ingredient-chip";
+import { Chip } from "@/components/ui/chip";
 import { cn } from "@/lib/utils";
 import type { RecipeFeedbackRating } from "./RecipeFeedback";
 
@@ -154,9 +154,10 @@ export function RecipeFeedbackDetailSheet({
           {/* 선택 칩 (hug contents, 왼쪽 정렬, 8px gap) */}
           <div className="flex flex-wrap gap-2 mb-4">
             {chips.map((chip) => (
-              <IngredientChip
+              <Chip
                 key={chip}
                 name={chip}
+                size="md"
                 isSelected={selectedReasons.includes(chip)}
                 onToggle={() => toggleReason(chip)}
               />
