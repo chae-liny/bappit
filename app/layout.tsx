@@ -29,7 +29,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="ko" className={cn("font-sans", pretendard.variable)}>
       <body className={cn(
-        "bg-bg-neutral-solid min-h-dvh",
+        "bg-bg-layer-default sm:bg-bg-neutral-solid min-h-dvh",
         // 데스크톱: 가로/세로 중앙 정렬, 24px 여백
         "sm:flex sm:items-center sm:justify-center sm:p-6",
       )}>
