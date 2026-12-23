@@ -12,8 +12,9 @@ import {
 } from "@/components/ui/dialog";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
+import { submitFeedback } from "@/lib/mixpanel";
 import { trackMixpanelOnly } from "@/lib/analytics";
-import { ENABLE_FEEDBACK_TEXT_TRACKING, OPINION_MAX_LENGTH } from "@/lib/feedback-constants";
+import { OPINION_MAX_LENGTH } from "@/lib/feedback-constants";
 import { prepareTextForMixpanel } from "@/lib/feedback-utils";
 
 const MAX_CHARS = OPINION_MAX_LENGTH;
@@ -76,19 +77,17 @@ export function FeedbackSheet({ open, onOpenChange, source = "home" }: Props) {
     setSubmitting(true);
     setError("");
     try {
-      // Mixpanel은 API 성공 여부와 무관하게 먼저 전송 (서버 파일 쓰기 실패로 누락되지 않도록)
-      const textProps: Record<string, unknown> = ENABLE_FEEDBACK_TEXT_TRACKING
-        ? prepareTextForMixpanel(trimmed, "opinion_text")
-        : {};
+      // Mixpanel ACK 대기 후 서버 저장 순서 — API 실패가 Mixpanel 전송을 차단하지 않도록
+      const textProps = prepareTextForMixpanel(trimmed, "opinion_text");
 
-      trackMixpanelOnly("Service Feedback Submitted", {
+      await submitFeedback("Service Feedback Submitted", {
         opinion_length: trimmed.length,
         text_length: trimmed.length,
         page: typeof window !== "undefined" ? window.location.pathname : undefined,
         source,
         opinion_id: opinionId,
         ...textProps,
-      });
+      }, opinionId);
 
       // 서버 저장 (실패해도 사용자에게는 성공 처리 — API에서도 best-effort 저장)
       await fetch("/api/feedback", {
@@ -107,7 +106,7 @@ export function FeedbackSheet({ open, onOpenChange, source = "home" }: Props) {
   }
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open={open} onOpenChange={(value) => { if (!submitting) onOpenChange(value); }}>
       <DialogContent
         showCloseButton={false}
         className={cn(
@@ -130,6 +129,7 @@ export function FeedbackSheet({ open, onOpenChange, source = "home" }: Props) {
             variant="ghost"
             size="icon-sm"
             aria-label="닫기"
+            disabled={submitting}
             onClick={() => onOpenChange(false)}
             className="-mr-1 shrink-0"
           >
@@ -141,8 +141,10 @@ export function FeedbackSheet({ open, onOpenChange, source = "home" }: Props) {
         <div className="flex-1 overflow-y-auto px-5 py-2 min-h-0">
           <Textarea
             ref={textareaRef}
+            readOnly={submitting}
             value={text}
             onChange={(e) => {
+              opinionIdRef.current = null;
               setText(e.target.value.slice(0, MAX_CHARS));
               setError("");
             }}

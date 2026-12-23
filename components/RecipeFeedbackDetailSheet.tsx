@@ -63,12 +63,14 @@ export function RecipeFeedbackDetailSheet({
 }: Props) {
   const [selectedReasons, setSelectedReasons] = useState<string[]>(initialReasons);
   const [opinion, setOpinion] = useState(initialOpinion);
+  const [failed, setFailed] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
 
   // 열릴 때마다 초기값으로 리셋
   useEffect(() => {
     if (open) {
+      setFailed(false);
       setSelectedReasons(initialReasons);
       setOpinion(initialOpinion);
       setSubmitting(false);
@@ -118,10 +120,14 @@ export function RecipeFeedbackDetailSheet({
 
   async function handleSubmit() {
     if (!canSend) return;
+    setFailed(false);
     setSubmitting(true);
     try {
       const success = await onSubmit(selectedReasons, opinion.trim());
       if (success) onOpenChange(false);
+      else setFailed(true);
+    } catch {
+      setFailed(true);
     } finally {
       setSubmitting(false);
     }
@@ -130,7 +136,7 @@ export function RecipeFeedbackDetailSheet({
   const title = rating === "positive" ? "어떤 점이 좋았나요?" : "어떤 점이 아쉬웠나요?";
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open={open} onOpenChange={(value) => { if (!submitting) onOpenChange(value); }}>
       <DialogContent
         showCloseButton={false}
         className={cn(
@@ -156,6 +162,7 @@ export function RecipeFeedbackDetailSheet({
             variant="ghost"
             size="icon-sm"
             aria-label="닫기"
+            disabled={submitting}
             onClick={() => onOpenChange(false)}
             className="-mr-1 shrink-0"
           >
@@ -173,7 +180,7 @@ export function RecipeFeedbackDetailSheet({
                 name={chip}
                 size="md"
                 isSelected={selectedReasons.includes(chip)}
-                onToggle={() => toggleReason(chip)}
+                onToggle={() => { if (!submitting) toggleReason(chip); }}
               />
             ))}
           </div>
@@ -181,6 +188,7 @@ export function RecipeFeedbackDetailSheet({
           {/* 서술형 Textarea */}
           <Textarea
             ref={textareaRef}
+            readOnly={submitting}
             value={opinion}
             onChange={(e) => setOpinion(e.target.value.slice(0, MAX_CHARS))}
             onFocus={keepInputVisible}
@@ -191,6 +199,11 @@ export function RecipeFeedbackDetailSheet({
             maxLength={MAX_CHARS}
             className="type-body-2"
           />
+          {failed && (
+            <p role="alert" className="type-caption text-fg-critical-contrast mt-2">
+              전송을 확인하지 못했어요. 연결 상태를 확인하고 다시 보내주세요.
+            </p>
+          )}
         </div>
 
         {/* Footer CTA */}
