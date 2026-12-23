@@ -6,26 +6,11 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { RecipeFeedbackDetailSheet } from "@/components/RecipeFeedbackDetailSheet";
 import { trackMixpanelOnly } from "@/lib/analytics";
-import { ENABLE_FEEDBACK_TEXT_TRACKING } from "@/lib/feedback-constants";
 import { prepareTextForMixpanel } from "@/lib/feedback-utils";
+import { submitFeedback } from "@/lib/mixpanel";
 import { cn } from "@/lib/utils";
 
 export type RecipeFeedbackRating = "positive" | "negative";
-
-/** localStorage 세션 키 — 디바이스별 중복 집계 방지용 */
-function getSessionKey(): string {
-  try {
-    const key = "bappit_session";
-    let id = localStorage.getItem(key);
-    if (!id) {
-      id = crypto.randomUUID();
-      localStorage.setItem(key, id);
-    }
-    return id;
-  } catch {
-    return "unknown";
-  }
-}
 
 /** localStorage 저장/로드 헬퍼 */
 interface StoredFeedback {
@@ -74,6 +59,7 @@ export function RecipeFeedback({
   const sectionRef = useRef<HTMLElement>(null);
   const viewedRef = useRef(false);
   const prevRatingRef = useRef<RecipeFeedbackRating | null>(null);
+  const pendingDetail = useRef<{ key: string; id: string } | null>(null);
   const feedbackIdRef = useRef<string | null>(null);
 
   // 마운트 시 localStorage에서 이전 피드백 복원
@@ -110,25 +96,6 @@ export function RecipeFeedback({
     return () => observer.disconnect();
   }, [recipeId, resultId, recipeType, inputType]);
 
-  async function saveRatingToAPI(newRating: RecipeFeedbackRating) {
-    if (!recipeId) return;
-    try {
-      await fetch("/api/recipe-feedback", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          action: "rate",
-          recipeId,
-          resultId,
-          rating: newRating,
-          sessionKey: getSessionKey(),
-        }),
-      });
-    } catch {
-      // 오프라인 등 — 클라이언트 상태는 유지
-    }
-  }
-
   function handleRatingClick(newRating: RecipeFeedbackRating) {
     if (rating === newRating) {
       // 같은 버튼 재클릭 → 기존 상세 피드백을 불러와 시트 재오픈
@@ -148,8 +115,7 @@ export function RecipeFeedback({
 
     setRating(newRating);
 
-    // 1차 평가 즉시 저장 (API + localStorage)
-    void saveRatingToAPI(newRating);
+    // 평점은 로컬에 복원하고 아래의 평점 이벤트로 집계한다.
     if (recipeId) {
       saveStoredFeedback(recipeId, { rating: newRating });
     }
@@ -181,32 +147,16 @@ export function RecipeFeedback({
   async function handleDetailSubmit(reasons: string[], opinion: string): Promise<boolean> {
     if (!recipeId || !rating) return false;
     try {
-      const res = await fetch("/api/recipe-feedback", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          action: "detail",
-          recipeId,
-          resultId,
-          rating,
-          reasons,
-          opinion,
-          sessionKey: getSessionKey(),
-        }),
-      });
-      if (!res.ok) throw new Error();
-
-      // 상세 피드백 state + localStorage 갱신
-      setSavedReasons(reasons);
-      setSavedOpinion(opinion);
-      saveStoredFeedback(recipeId, { rating, reasons, opinion });
-
       const trimmedOpinion = opinion.trim();
-      const textProps: Record<string, unknown> = ENABLE_FEEDBACK_TEXT_TRACKING
-        ? prepareTextForMixpanel(trimmedOpinion, "feedback_text")
-        : {};
+      const textProps = prepareTextForMixpanel(trimmedOpinion, "feedback_text");
 
-      trackMixpanelOnly("Feedback Submitted", {
+      const key = JSON.stringify([recipeId, feedbackIdRef.current, rating, reasons, trimmedOpinion]);
+      if (pendingDetail.current?.key !== key) {
+        pendingDetail.current = { key, id: crypto.randomUUID() };
+      }
+      const submissionId = pendingDetail.current.id;
+      await submitFeedback("Feedback Submitted", {
+        submission_id: submissionId,
         // 기존 프로퍼티 유지
         rating,
         reasons_count: reasons.length,
@@ -227,7 +177,11 @@ export function RecipeFeedback({
         input_type: inputType,
         recipe_id: recipeId,
         ...textProps,
-      });
+      }, submissionId);
+      pendingDetail.current = null;
+      setSavedReasons(reasons);
+      setSavedOpinion(opinion);
+      saveStoredFeedback(recipeId, { rating, reasons, opinion });
 
       toast("의견을 보내주셔서 감사해요.");
       return true;
