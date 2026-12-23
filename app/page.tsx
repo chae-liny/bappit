@@ -158,7 +158,7 @@ export default function UploadPage() {
             </div>
             {/* Before / Arrow / After */}
             <div className="flex items-center">
-              <div className="basis-[44.5%] shrink-0 grow-0 min-w-0">
+              <div className="flex-1 min-w-0">
                 <div className={cn(
                   "relative rounded-lg overflow-hidden",
                   "aspect-[105/95]",
@@ -168,10 +168,10 @@ export default function UploadPage() {
                   <Image src="/image/before.png" alt="Before 레시피" fill className="object-contain" />
                 </div>
               </div>
-              <div className="flex-1 min-w-0 flex justify-center items-center">
+              <div className="w-8 shrink-0 flex justify-center items-center">
                 <ArrowRight className="w-4 h-4 text-fg-neutral-tertiary" aria-hidden />
               </div>
-              <div className="basis-[44.5%] shrink-0 grow-0 min-w-0">
+              <div className="flex-1 min-w-0">
                 <div className={cn(
                   "relative rounded-lg overflow-hidden",
                   "aspect-[105/95]",
