@@ -145,15 +145,15 @@ export default function UploadPage() {
           {/* 서브 텍스트 ↔ 카드: 24px Default / 16px Compact */}
           <div className={cn(
             "mt-10 [@media(max-height:700px)]:mt-4",
-            "rounded-lg bg-bg-layer-basement px-3 py-4",
+            "rounded-lg bg-bg-layer-basement p-5",
           )}>
             {/* 재료 대체 안내 */}
-            <div className="mb-2 flex items-center justify-center gap-3 flex-wrap gap-y-1">
+            <div className="mb-3 flex items-center justify-center gap-3 flex-wrap gap-y-1">
               <p className="type-caption text-fg-neutral-secondary shrink-0">바꾼 재료</p>
               <div className="flex items-center gap-1.5">
                 <span className="type-caption-strong text-fg-neutral-tertiary line-through decoration-fg-neutral-tertiary">굴소스</span>
                 <ArrowRight className="w-3 h-3 text-fg-neutral-tertiary" aria-hidden />
-                <span className="type-caption-strong text-fg-neutral-primary">진간장 + 설탕</span>
+                <span className="type-caption-strong text-fg-neutral-primary">간장 + 액젓 + 설탕</span>
               </div>
             </div>
             {/* Before / Arrow / After */}
@@ -161,14 +161,9 @@ export default function UploadPage() {
               <div className="flex-1 min-w-0">
                 <div className={cn(
                   "relative rounded-lg overflow-hidden",
-                  "h-[152px]",
-                  "sm:h-[124px]",
-                  "[@media(max-width:639px)_and_(min-height:900px)]:h-[176px]",
-                  "[@media(max-width:639px)_and_(min-height:701px)_and_(max-height:750px)]:h-[114px]",
-                  "[@media(max-width:639px)_and_(max-height:700px)]:h-auto",
+                  "aspect-[105/95]",
                   "[@media(max-width:639px)_and_(max-height:700px)]:w-[85.5%]",
                   "[@media(max-width:639px)_and_(max-height:700px)]:mx-auto",
-                  "[@media(max-width:639px)_and_(max-height:700px)]:aspect-[105/95]",
                 )}>
                   <Image src="/image/before.png" alt="Before 레시피" fill className="object-contain" />
                 </div>
@@ -179,14 +174,9 @@ export default function UploadPage() {
               <div className="flex-1 min-w-0">
                 <div className={cn(
                   "relative rounded-lg overflow-hidden",
-                  "h-[152px]",
-                  "sm:h-[124px]",
-                  "[@media(max-width:639px)_and_(min-height:900px)]:h-[176px]",
-                  "[@media(max-width:639px)_and_(min-height:701px)_and_(max-height:750px)]:h-[114px]",
-                  "[@media(max-width:639px)_and_(max-height:700px)]:h-auto",
+                  "aspect-[105/95]",
                   "[@media(max-width:639px)_and_(max-height:700px)]:w-[85.5%]",
                   "[@media(max-width:639px)_and_(max-height:700px)]:mx-auto",
-                  "[@media(max-width:639px)_and_(max-height:700px)]:aspect-[105/95]",
                 )}>
                   <Image src="/image/after.png" alt="After 레시피" fill className="object-contain" />
                 </div>
@@ -197,7 +187,7 @@ export default function UploadPage() {
 
         {/* 카드 ↔ 업로드 가변 간격: Default 48~64px, Compact 24px 고정 */}
         <div className={cn(
-          "flex-1 min-h-10 max-h-12",
+          "flex-1 min-h-10 max-h-10",
           "[@media(max-height:700px)]:flex-none [@media(max-height:700px)]:min-h-0 [@media(max-height:700px)]:max-h-none [@media(max-height:700px)]:h-6",
         )} aria-hidden />
 
