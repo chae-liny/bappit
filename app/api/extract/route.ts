@@ -14,6 +14,12 @@ const GEMINI_URL = `${GEMINI_BASE_URL}/${AI_MODEL}:generateContent`;
 
 const SYSTEM_PROMPT = `당신은 한국어 레시피 추출 전문가입니다. 제공된 레시피 이미지 또는 텍스트에서 구조화된 정보를 추출하세요.
 
+여러 이미지가 제공된 경우, 이미지 순서대로 모든 내용을 하나의 레시피로 통합하세요:
+- 여러 이미지에 걸쳐 등장하는 재료는 중복 없이 하나로 통합하세요. 단, 같은 재료가 조리 단계별로 나뉘어 사용되는 경우(예: 전처리용·볶음용으로 구분)는 역할을 반영해 하나의 항목으로 통합하세요.
+- 이미지 간 이어지는 조리 순서를 유지하세요.
+- 서로 다른 요리가 포함된 경우 하나의 레시피로 무리하게 합치지 말고 status를 "multiple_recipes"로 반환하세요.
+- 원본에 없는 재료·분량·조리 방법을 임의로 추가하지 마세요.
+
 다음 JSON 형식으로만 응답하세요 (다른 텍스트 없이):
 {
   "status": "complete" | "partial" | "unreadable" | "multiple_recipes",
@@ -291,20 +297,24 @@ export async function POST(req: NextRequest) {
   };
   try {
     const formData = await req.formData();
-    const imageFile = formData.get("image") as File | null;
+    const imageFiles = formData.getAll("image") as File[];
     const text = formData.get("text") as string | null;
-    perf.imageSize = imageFile?.size ?? 0;
-    console.log(`[extract:${reqId}] start — input:${imageFile ? `image(${imageFile.type},${imageFile.size}B)` : text ? "text" : "none"}`);
+    const imageCount = imageFiles.length;
+    perf.imageSize = imageFiles.reduce((sum, f) => sum + f.size, 0);
+    console.log(`[extract:${reqId}] start — input:${imageCount > 0 ? `image(count:${imageCount},totalBytes:${perf.imageSize})` : text ? "text" : "none"}`);
 
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     let parts: any[];
 
-    if (imageFile) {
-      const bytes = await imageFile.arrayBuffer();
-      const base64 = Buffer.from(bytes).toString("base64");
-      const mimeType = imageFile.type || "image/jpeg";
+    if (imageCount > 0) {
+      // 1~3장 이미지를 순서대로 inlineData parts로 변환 후 시스템 프롬프트를 마지막에 추가
+      const imageParts = await Promise.all(imageFiles.map(async (imgFile) => {
+        const bytes = await imgFile.arrayBuffer();
+        const base64 = Buffer.from(bytes).toString("base64");
+        return { inlineData: { mimeType: imgFile.type || "image/jpeg", data: base64 } };
+      }));
       parts = [
-        { inlineData: { mimeType, data: base64 } },
+        ...imageParts,
         { text: SYSTEM_PROMPT },
       ];
     } else if (text) {
@@ -625,6 +635,7 @@ ${JSON.stringify({ ingredients: names, groups: pending.map((group) => ({ ...grou
       tag: "extract_perf",
       requestId: reqId,
       modelName: AI_MODEL,
+      imageCount,
       imageSize: perf.imageSize,
       apiCallCount: perf.apiCallCount,
       retryCount: perf.retryCount,

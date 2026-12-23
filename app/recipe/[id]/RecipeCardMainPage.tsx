@@ -510,6 +510,12 @@ export default function RecipeCardMainPage({ recipeId }: { recipeId: string }) {
         if (i < pages.length - 1) await new Promise((r) => setTimeout(r, 400));
       }
 
+      // 브라우저는 실제 저장 완료를 콜백으로 알리지 않으므로 다운로드 요청 완료 시점에 안내
+      toast.success("레시피 이미지를 저장했어요.", {
+        id: "recipe-export-success",
+        duration: 2000,
+      });
+
       // 브라우저가 실제 저장 완료를 콜백으로 알리지 않으므로 다운로드 요청 완료로 집계
       trackEvent("Recipe Exported", {
         export_method: "download",

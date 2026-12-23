@@ -9,7 +9,7 @@ import { getPendingUpload, clearPendingUpload } from "@/lib/pending-upload";
 import { saveRecipe } from "@/lib/recipe-store";
 import { setImageDataUrls } from "@/lib/image-store";
 import { trackEvent } from "@/lib/analytics";
-import { hashFile, hashText } from "@/lib/input-hash";
+import { hashFiles, hashText } from "@/lib/input-hash";
 import { getCachedExtraction, setCachedExtraction } from "@/lib/extraction-cache";
 import { findDemoRecipeByHash, SAMPLE_RECIPE_NAPOLITANA } from "@/lib/demo-recipes";
 import { COOKING_STEPS_VERSION, isCriticalStepIssue, isStepArray, stepStyleIssues } from "@/lib/cooking-steps";
@@ -117,10 +117,11 @@ export default function AnalyzingPage({ recipeId }: { recipeId: string }) {
     try {
 
       // 입력 해시 계산 (원본 파일 기준 — 캐시 키 일관성 보장)
+      // 다중 이미지: 전체 파일 순서 조합 해시. 단일 파일: 기존 hashFile과 동일 (캐시 호환).
       let inputHash: string | null = null;
       try {
         if (inputType === "image" && files.length > 0) {
-          inputHash = await hashFile(files[0]);
+          inputHash = await hashFiles(files);
         } else if (inputType === "text" && pending?.text) {
           inputHash = await hashText(pending.text);
         }
@@ -161,23 +162,21 @@ export default function AnalyzingPage({ recipeId }: { recipeId: string }) {
         return;
       }
 
-      // 이미지 압축 (화면 표시용 + API 전송용 겸용)
+      // 이미지 압축 — 1~3장 모두 압축해 화면 표시용 + API 전송용으로 겸용
+      // 일부 이미지라도 압축 실패 시 Promise.all이 reject → 에러로 전파 (조용한 누락 없음)
       const imgProcT0 = Date.now();
       let imageDataUrl: string | undefined;
-      let apiImageFile: File | undefined;
+      let apiImageFiles: File[] = [];
       if (inputType === "image" && files.length > 0) {
-        imageDataUrl = await compressImage(files[0]);
-        apiImageFile = dataUrlToFile(imageDataUrl, "recipe.jpg");
-        // 모든 이미지(2·3장 포함) → in-memory store에 저장 (sessionStorage 용량 무관)
-        const allUrls = await Promise.all(
-          files.map((f, i) => i === 0 ? imageDataUrl! : compressImage(f))
-        );
+        const allUrls = await Promise.all(files.map(compressImage));
+        imageDataUrl = allUrls[0];
+        apiImageFiles = allUrls.map((url, i) => dataUrlToFile(url, `recipe_${i + 1}.jpg`));
         setImageDataUrls(recipeId, allUrls);
       }
       const imageProcessingMs = Date.now() - imgProcT0;
 
-      // 사전 등록 이미지 감지: Gemini API 호출 없이 검증된 데이터 반환
-      if (inputHash && inputType === "image") {
+      // 사전 등록 이미지 감지: 단일 이미지에서만 (데모 레시피는 1장 기준으로 등록됨)
+      if (inputHash && inputType === "image" && files.length === 1) {
         const demo = findDemoRecipeByHash(inputHash);
         if (demo) {
           if (process.env.NODE_ENV !== "production") {
@@ -230,9 +229,11 @@ export default function AnalyzingPage({ recipeId }: { recipeId: string }) {
       }
 
       const formData = new FormData();
-      if (apiImageFile) {
-        // 압축된 이미지를 API에 전송 (원본 아님 — 업로드 속도 개선)
-        formData.append("image", apiImageFile);
+      if (apiImageFiles.length > 0) {
+        // 1~3장 압축 이미지를 순서대로 전송 (원본 아님 — 업로드 속도 개선)
+        for (const f of apiImageFiles) {
+          formData.append("image", f);
+        }
       } else if (inputType === "text" && pending?.text) {
         formData.append("text", pending.text);
       }
@@ -263,7 +264,7 @@ export default function AnalyzingPage({ recipeId }: { recipeId: string }) {
       }
 
       if (process.env.NODE_ENV !== "production") {
-        console.log(JSON.stringify({ tag: "client_perf", cacheHit: false, imageProcessingMs, totalDurationMs: Date.now() - clientStart, imageSize: apiImageFile?.size ?? 0, originalSize: files[0]?.size ?? 0 }));
+        console.log(JSON.stringify({ tag: "client_perf", cacheHit: false, imageProcessingMs, totalDurationMs: Date.now() - clientStart, imageSize: apiImageFiles.reduce((s, f) => s + f.size, 0), originalSize: files[0]?.size ?? 0 }));
       }
 
       trackEvent("Recipe Extracted", {

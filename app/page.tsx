@@ -148,7 +148,7 @@ export default function UploadPage() {
             "rounded-lg bg-bg-layer-basement px-3 py-4",
           )}>
             {/* 재료 대체 안내 */}
-            <div className="mb-3 flex items-center justify-center gap-3 flex-wrap gap-y-1">
+            <div className="mb-2 flex items-center justify-center gap-3 flex-wrap gap-y-1">
               <p className="type-caption text-fg-neutral-secondary shrink-0">바꾼 재료</p>
               <div className="flex items-center gap-1.5">
                 <span className="type-caption-strong text-fg-neutral-tertiary line-through decoration-fg-neutral-tertiary">굴소스</span>
@@ -206,8 +206,8 @@ export default function UploadPage() {
           {/* Upload – 노란 카드 컨테이너 (드래그 앤 드롭 영역) */}
           <div
             className={cn(
-              "w-full border-2 border-dashed rounded-lg flex flex-col items-center gap-5 cursor-pointer transition-colors",
-              "py-10 [@media(max-height:700px)]:py-8",
+              "w-full border-2 border-dashed rounded-lg flex flex-col items-center gap-5 [@media(max-height:700px)]:gap-4 cursor-pointer transition-colors",
+              "py-10 [@media(max-height:700px)]:py-7",
               dragActive
                 ? "bg-bg-brand-weak-pressed border-stroke-brand-solid"
                 : "bg-bg-brand-weak border-stroke-brand-weak",
