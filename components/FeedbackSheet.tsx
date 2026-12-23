@@ -48,7 +48,12 @@ export function FeedbackSheet({ open, onOpenChange, source = "home" }: Props) {
   }, [keepInputVisible]);
 
   useEffect(() => {
-    if (!open) {
+    if (open) {
+      trackMixpanelOnly("Feedback Sheet Opened", {
+        source,
+        page: typeof window !== "undefined" ? window.location.pathname : undefined,
+      });
+    } else {
       const t = setTimeout(() => {
         setText("");
         setError("");
@@ -56,7 +61,7 @@ export function FeedbackSheet({ open, onOpenChange, source = "home" }: Props) {
       }, 300);
       return () => clearTimeout(t);
     }
-  }, [open]);
+  }, [open, source]);
 
   async function handleSubmit() {
     const trimmed = text.trim();

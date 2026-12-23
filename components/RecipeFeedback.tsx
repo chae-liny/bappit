@@ -286,6 +286,7 @@ export function RecipeFeedback({
           initialReasons={savedReasons}
           initialOpinion={savedOpinion}
           onSubmit={handleDetailSubmit}
+          recipeId={recipeId}
         />
       )}
     </section>

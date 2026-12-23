@@ -13,6 +13,7 @@ import {
 import { Chip } from "@/components/ui/chip";
 import { cn } from "@/lib/utils";
 import { SERVICE_FEEDBACK_MAX_LENGTH } from "@/lib/feedback-constants";
+import { trackMixpanelOnly } from "@/lib/analytics";
 import type { RecipeFeedbackRating } from "./RecipeFeedback";
 
 const MAX_CHARS = SERVICE_FEEDBACK_MAX_LENGTH;
@@ -47,6 +48,7 @@ type Props = {
   initialReasons: string[];
   initialOpinion: string;
   onSubmit: (reasons: string[], opinion: string) => Promise<boolean>;
+  recipeId?: string;
 };
 
 export function RecipeFeedbackDetailSheet({
@@ -57,6 +59,7 @@ export function RecipeFeedbackDetailSheet({
   initialReasons,
   initialOpinion,
   onSubmit,
+  recipeId,
 }: Props) {
   const [selectedReasons, setSelectedReasons] = useState<string[]>(initialReasons);
   const [opinion, setOpinion] = useState(initialOpinion);
@@ -98,9 +101,19 @@ export function RecipeFeedbackDetailSheet({
   const canSend = !submitting && (selectedReasons.length > 0 || opinion.trim().length > 0);
 
   function toggleReason(chip: string) {
-    setSelectedReasons((prev) =>
-      prev.includes(chip) ? prev.filter((r) => r !== chip) : [...prev, chip]
-    );
+    setSelectedReasons((prev) => {
+      const isSelected = prev.includes(chip);
+      const next = isSelected ? prev.filter((r) => r !== chip) : [...prev, chip];
+      trackMixpanelOnly("Feedback Chip Toggled", {
+        chip_name: chip,
+        action: isSelected ? "deselected" : "selected",
+        rating,
+        chip_count_after: next.length,
+        recipe_id: recipeId,
+        page: typeof window !== "undefined" ? window.location.pathname : undefined,
+      });
+      return next;
+    });
   }
 
   async function handleSubmit() {
