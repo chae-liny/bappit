@@ -415,7 +415,8 @@ Tailwind는 CSS 컬러 이름 앞에 적용 속성 접두사를 붙인다. 예�
 | radius-none | 0px | 모서리 처리가 필요 없는 영역 |
 | radius-xs | 4px | 체크박스, 작은 인디케이터 |
 | radius-sm | 8px | 배지, 태그 |
-| radius-md | 12px | 작은 버튼(sm/xs), 썸네일 |
+| radius-sm-plus | 10px | 작은 버튼(sm/xs) |
+| radius-md | 12px | 썸네일 |
 | radius-lg | 16px | 기본/대형 버튼, 입력창, 선택 영역 |
 | radius-xl | 24px | 카드, 모달, 바텀시트, 업로드 영역 |
 | radius-2xl | 32px | 데스크톱 폰 컨테이너 프레임 |

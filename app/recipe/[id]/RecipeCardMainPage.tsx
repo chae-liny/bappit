@@ -16,6 +16,12 @@ import { trackEvent } from "@/lib/analytics";
 import { cn, formatIngredientAmount, normalizeUnitDisplay } from "@/lib/utils";
 import { removeIngredientAmounts, selectCookingTips } from "@/lib/cooking-steps";
 
+// iOS WebKit 여부 판별 (공유 시트 사용 여부 결정)
+function isIOSWeb(): boolean {
+  if (typeof navigator === "undefined") return false;
+  return /iPhone|iPad|iPod/i.test(navigator.userAgent);
+}
+
 // ─── Key ingredient selection (canonical-based) ──────────────────────────────
 
 /**
@@ -469,8 +475,9 @@ export default function RecipeCardMainPage({ recipeId }: { recipeId: string }) {
       const makeFilename = (i: number) =>
         `${safeName}_레시피${pages.length > 1 ? `_${i + 1}` : ""}.png`;
 
-      // 단일 페이지일 때만 공유 시도
-      if (pages.length === 1 && navigator.share) {
+      // iOS Safari: 공유 시트로 저장 (단일 페이지)
+      // macOS·Windows·Android: 공유 API가 있어도 직접 다운로드 우선
+      if (isIOSWeb() && pages.length === 1 && navigator.share) {
         try {
           const blob = await (await fetch(pages[0])).blob();
           const file = new File([blob], makeFilename(0), { type: "image/png" });
@@ -480,25 +487,30 @@ export default function RecipeCardMainPage({ recipeId }: { recipeId: string }) {
             return;
           }
         } catch (shareErr) {
-          // 사용자가 공유 취소(AbortError)한 경우 다운로드로 넘어가지 않음
+          // 사용자가 공유 취소 → 다운로드 없이 종료
           if (shareErr instanceof DOMException && shareErr.name === "AbortError") {
             setIsExporting(false);
             return;
           }
-          // 그 외 share 실패(기능 미지원 등) → 다운로드로 전환
+          // share 실패(기능 미지원 등) → 다운로드로 대체
         }
       }
 
+      // 데스크톱(macOS·Windows), Android, iOS share 대체: Blob 직접 다운로드
       for (let i = 0; i < pages.length; i++) {
+        const blob = await (await fetch(pages[i])).blob();
+        const url = URL.createObjectURL(blob);
         const a = document.createElement("a");
-        a.href = pages[i];
+        a.href = url;
         a.download = makeFilename(i);
         document.body.appendChild(a);
         a.click();
         document.body.removeChild(a);
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
         if (i < pages.length - 1) await new Promise((r) => setTimeout(r, 400));
       }
 
+      // 브라우저가 실제 저장 완료를 콜백으로 알리지 않으므로 다운로드 요청 완료로 집계
       trackEvent("Recipe Exported", {
         export_method: "download",
         recipe_type: recipeType,

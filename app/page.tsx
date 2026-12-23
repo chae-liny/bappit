@@ -3,7 +3,7 @@
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
-import { Plus, ChevronRight } from "lucide-react";
+import { Plus, ChevronRight, ArrowRight } from "lucide-react";
 import { setPendingUpload } from "@/lib/pending-upload";
 import { SAMPLE_RECIPE_ID } from "@/lib/demo-recipes";
 import { trackEvent } from "@/lib/analytics";
@@ -91,88 +91,84 @@ export default function UploadPage() {
 
   return (
     <div className="min-h-dvh sm:min-h-full flex flex-col">
-      <div className="w-full px-page-x flex-1 flex flex-col pt-[calc(1.25rem+env(safe-area-inset-top))] pb-[calc(1.25rem+env(safe-area-inset-bottom))]">
-        {/* Hero */}
+      {/* Header */}
+      <header className="w-full flex items-center justify-between px-page-x bg-bg-layer-default pt-[calc(1rem+env(safe-area-inset-top))] pb-4">
+        <Image src="/bappit.svg" alt="bappit" width={70} height={20} priority />
+        <Button
+          variant="ghost"
+          size="sm"
+          className="text-fg-neutral-tertiary px-2 -mr-2"
+          onClick={() => setFeedbackOpen(true)}
+        >
+          의견 남기기
+        </Button>
+      </header>
+
+      {/* Main */}
+      <main className="w-full flex-1 flex flex-col px-page-x pb-[calc(1.25rem+env(safe-area-inset-bottom))]">
+        {/* Hero: 타이틀 + 설명 */}
         <div className={cn(
-          "mb-9 [@media(max-width:639px)_and_(min-height:900px)]:mb-10",
-          "[@media(max-width:639px)_and_(max-height:750px)]:mb-4",
+          "mb-8 [@media(max-height:700px)]:mb-6",
         )}>
-          <div className={cn(
-            "flex items-center justify-between mb-8 [@media(max-width:639px)_and_(min-height:900px)]:mb-8",
-            "[@media(max-width:639px)_and_(max-height:750px)]:mb-3",
-          )}>
-            <Image src="/bappit.svg" alt="bappit" width={73} height={20} priority />
-            <Button
-              variant="ghost"
-              size="sm"
-              className="text-fg-neutral-tertiary px-2 -mr-2"
-              onClick={() => setFeedbackOpen(true)}
-            >
-              의견 남기기
-            </Button>
-          </div>
           <h1 className="type-title-1 text-fg-neutral-primary">
             캡처만 해둔 레시피,<br />내 재료에 딱 맞게
           </h1>
-          <p className="mt-2 type-body-2 text-fg-neutral-secondary">
+          <p className="mt-1.5 type-body-1 [@media(max-height:700px)]:type-body-2 text-fg-neutral-secondary">
             없는 재료는 대체하거나 빼고, 한 장으로 정리해요.
           </p>
         </div>
 
-        {/* A: Before / After */}
+        {/* A: Before / After + 재료 대체 예시 — 통합 컨테이너 */}
         <div className={cn(
-          "mb-3 [@media(max-width:639px)_and_(min-height:900px)]:mb-4",
-          "[@media(max-width:639px)_and_(max-height:750px)]:mb-2",
-          "flex items-start gap-0",
-        )}>
-          <div className="flex-1 min-w-0">
-            <p className="type-caption text-fg-neutral-tertiary text-center mb-1">캡처한 레시피</p>
-            <div className={cn(
-              "relative rounded-lg overflow-hidden bg-bg-neutral-muted",
-              "h-[165px]",
-              "sm:h-[135px]",
-              "[@media(max-width:639px)_and_(min-height:900px)]:h-[210px]",
-              "[@media(max-width:639px)_and_(max-height:750px)]:h-[105px]",
-            )}>
-              <Image src="/image/before.png" alt="Before 레시피" fill className="object-contain" />
-            </div>
-          </div>
-          <div className="shrink-0 flex flex-col">
-            <div aria-hidden className="h-[1.125rem] mb-1" />
-            <div className={cn(
-              "flex items-center",
-              "h-[165px]",
-              "sm:h-[135px]",
-              "[@media(max-width:639px)_and_(min-height:900px)]:h-[210px]",
-              "[@media(max-width:639px)_and_(max-height:750px)]:h-[105px]",
-            )}>
-              <ChevronRight className="w-4 h-4 text-fg-neutral-tertiary" />
-            </div>
-          </div>
-          <div className="flex-1 min-w-0">
-            <p className="type-caption text-fg-neutral-tertiary text-center mb-1">내 재료로 정리</p>
-            <div className={cn(
-              "relative rounded-lg overflow-hidden bg-bg-neutral-muted",
-              "h-[165px]",
-              "sm:h-[135px]",
-              "[@media(max-width:639px)_and_(min-height:900px)]:h-[210px]",
-              "[@media(max-width:639px)_and_(max-height:750px)]:h-[105px]",
-            )}>
-              <Image src="/image/after.png" alt="After 레시피" fill className="object-contain" />
-            </div>
-          </div>
-        </div>
+          "rounded-lg bg-bg-layer-basement px-3 py-4",
 
-        {/* A: 재료 대체 예시 */}
-        <div className={cn(
-          "rounded-lg p-3 bg-bg-layer-basement",
 
         )}>
-          <div className="flex items-center gap-3">
-            <span className="type-caption text-fg-neutral-secondary shrink-0">없는 재료를 바꿔요</span>
-            <span className="type-caption-strong text-fg-neutral-secondary whitespace-nowrap">
-              <span className="line-through text-fg-neutral-disabled decoration-fg-neutral-disabled">굴소스</span> <span className="text-fg-neutral-tertiary font-normal">→</span> 진간장 + 멸치액젓 + 설탕
-            </span>
+          {/* ③④ 재료 대체 안내 */}
+          <div className="mb-2 flex items-center justify-center gap-3 flex-wrap gap-y-1">
+            <p className="type-caption text-fg-neutral-secondary shrink-0">바꾼 재료</p>
+            <div className="flex items-center gap-1.5">
+              <span className="type-caption-strong text-fg-neutral-tertiary line-through decoration-fg-neutral-tertiary">굴소스</span>
+              <ArrowRight className="w-3 h-3 text-fg-neutral-tertiary" aria-hidden />
+              <span className="type-caption-strong text-fg-neutral-primary">진간장 + 설탕</span>
+            </div>
+          </div>
+
+          {/* ② Before / ArrowRight / After */}
+          <div className="flex items-center">
+            <div className="flex-1 min-w-0">
+              <div className={cn(
+                "relative rounded-lg overflow-hidden",
+                "h-[152px]",
+                "sm:h-[124px]",
+                "[@media(max-width:639px)_and_(min-height:900px)]:h-[176px]",
+                "[@media(max-width:639px)_and_(min-height:701px)_and_(max-height:750px)]:h-[114px]",
+                "[@media(max-width:639px)_and_(max-height:700px)]:h-auto",
+                "[@media(max-width:639px)_and_(max-height:700px)]:w-[85.5%]",
+                "[@media(max-width:639px)_and_(max-height:700px)]:mx-auto",
+                "[@media(max-width:639px)_and_(max-height:700px)]:aspect-[105/95]",
+              )}>
+                <Image src="/image/before.png" alt="Before 레시피" fill className="object-contain" />
+              </div>
+            </div>
+            <div className="w-3 shrink-0 flex justify-center items-center">
+              <ArrowRight className="w-4 h-4 text-fg-neutral-tertiary" aria-hidden />
+            </div>
+            <div className="flex-1 min-w-0">
+              <div className={cn(
+                "relative rounded-lg overflow-hidden",
+                "h-[152px]",
+                "sm:h-[124px]",
+                "[@media(max-width:639px)_and_(min-height:900px)]:h-[176px]",
+                "[@media(max-width:639px)_and_(min-height:701px)_and_(max-height:750px)]:h-[114px]",
+                "[@media(max-width:639px)_and_(max-height:700px)]:h-auto",
+                "[@media(max-width:639px)_and_(max-height:700px)]:w-[85.5%]",
+                "[@media(max-width:639px)_and_(max-height:700px)]:mx-auto",
+                "[@media(max-width:639px)_and_(max-height:700px)]:aspect-[105/95]",
+              )}>
+                <Image src="/image/after.png" alt="After 레시피" fill className="object-contain" />
+              </div>
+            </div>
           </div>
         </div>
 
@@ -186,17 +182,17 @@ export default function UploadPage() {
         <button
           onClick={() => { trackEvent("Upload Picker Opened", {}); inputRef.current?.click(); }}
           className={cn(
-            "w-full border-2 border-dashed rounded-xl flex flex-col items-center gap-3 transition-colors",
+            "w-full border-2 border-dashed rounded-lg flex flex-col items-center gap-3 transition-colors",
             "py-12",
-            "[@media(max-width:639px)_and_(max-height:750px)]:py-6",
-            "bg-bg-brand-weak/80 border-stroke-brand-weak hover:bg-bg-brand-weak active:bg-bg-brand-weak",
+            "[@media(max-width:639px)_and_(max-height:750px)]:py-8",
+            "bg-bg-brand-weak border-stroke-brand-weak hover:bg-bg-brand-weak active:bg-bg-brand-weak",
           )}
         >
           <div className="w-10 h-10 rounded-md bg-bg-brand-solid flex items-center justify-center">
             <Plus className="w-6 h-6 text-fg-on-brand-solid" />
           </div>
           <div className="text-center">
-            <p className="type-heading-3">레시피 캡처 올리기</p>
+            <p className="type-heading-3 [@media(max-height:700px)]:type-label">레시피 캡처 올리기</p>
             <p className="type-caption text-fg-neutral-tertiary mt-0.5">
               최대 3장 · 재료와 조리 순서가 보이도록 업로드
             </p>
@@ -209,7 +205,7 @@ export default function UploadPage() {
           size="md"
           className={cn(
             "mt-3 w-full",
-            "mt-3",
+            "[@media(max-height:700px)]:h-8 [@media(max-height:700px)]:gap-1 [@media(max-height:700px)]:rounded-sm-plus [@media(max-height:700px)]:type-caption-strong",
           )}
           onClick={() => router.push("/text-input")}
         >
@@ -234,7 +230,7 @@ export default function UploadPage() {
             <ChevronRight className="w-4 h-4" />
           </button>
         </div>
-      </div>
+      </main>
 
       <input
         ref={inputRef}
