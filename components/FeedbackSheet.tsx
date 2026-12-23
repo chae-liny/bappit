@@ -76,27 +76,26 @@ export function FeedbackSheet({ open, onOpenChange, source = "home" }: Props) {
     setSubmitting(true);
     setError("");
     try {
-      const res = await fetch("/api/feedback", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ text: trimmed, source }),
-      });
-      if (!res.ok) throw new Error();
-
+      // Mixpanel은 API 성공 여부와 무관하게 먼저 전송 (서버 파일 쓰기 실패로 누락되지 않도록)
       const textProps: Record<string, unknown> = ENABLE_FEEDBACK_TEXT_TRACKING
         ? prepareTextForMixpanel(trimmed, "opinion_text")
         : {};
 
       trackMixpanelOnly("Service Feedback Submitted", {
-        // 기존 프로퍼티 유지
         opinion_length: trimmed.length,
-        // 신규 프로퍼티
         text_length: trimmed.length,
         page: typeof window !== "undefined" ? window.location.pathname : undefined,
         source,
         opinion_id: opinionId,
         ...textProps,
       });
+
+      // 서버 저장 (실패해도 사용자에게는 성공 처리 — API에서도 best-effort 저장)
+      await fetch("/api/feedback", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ text: trimmed, source }),
+      }).catch(() => { /* 저장 실패 무시 */ });
 
       onOpenChange(false);
       toast("소중한 의견 감사합니다.");
