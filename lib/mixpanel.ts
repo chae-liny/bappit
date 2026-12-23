@@ -68,3 +68,32 @@ export async function trackEvent(
 export async function trackPageView(pageName: string, properties?: Record<string, unknown>) {
   await trackEvent("Page Viewed", { page: pageName, ...properties });
 }
+
+/** 제출 이벤트는 배치 큐에 들어간 시점이 아니라 수집 응답을 확인한 뒤 완료한다. */
+export async function submitFeedback(
+  name: "Feedback Submitted" | "Service Feedback Submitted",
+  properties: Record<string, unknown>,
+  submissionId: string
+): Promise<void> {
+  const mp = await getInitializedMixpanel();
+  if (!mp) throw new Error("Mixpanel unavailable");
+
+  await new Promise<void>((resolve, reject) => {
+    const timeout = window.setTimeout(() => reject(new Error("Feedback timeout")), 12000);
+    try {
+      mp.track(name, { ...properties, $insert_id: submissionId }, { send_immediately: true }, (response: unknown) => {
+        window.clearTimeout(timeout);
+        if (response === 1 || response === "1" ||
+            (typeof response === "object" && response !== null &&
+             "status" in response && response.status === 1)) {
+          resolve();
+        } else {
+          reject(new Error("Feedback not accepted"));
+        }
+      });
+    } catch (error) {
+      window.clearTimeout(timeout);
+      reject(error);
+    }
+  });
+}
