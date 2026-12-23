@@ -1,9 +1,9 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useRef, useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
-import { Plus, ChevronRight, ArrowRight } from "lucide-react";
+import { ImagePlus, ChevronRight, ArrowRight } from "lucide-react";
 import { setPendingUpload } from "@/lib/pending-upload";
 import { SAMPLE_RECIPE_ID } from "@/lib/demo-recipes";
 import { trackEvent } from "@/lib/analytics";
@@ -20,6 +20,19 @@ export default function UploadPage() {
   const inputRef = useRef<HTMLInputElement>(null);
   const [isStartingSample, setIsStartingSample] = useState(false);
   const [feedbackOpen, setFeedbackOpen] = useState(false);
+  const [dragActive, setDragActive] = useState(false);
+  const dragCounterRef = useRef(0);
+
+  // 드롭 영역 외부에서 파일을 놓을 때 브라우저가 파일을 직접 여는 현상 방지
+  useEffect(() => {
+    const prevent = (e: DragEvent) => { e.preventDefault(); };
+    document.addEventListener("dragover", prevent);
+    document.addEventListener("drop", prevent);
+    return () => {
+      document.removeEventListener("dragover", prevent);
+      document.removeEventListener("drop", prevent);
+    };
+  }, []);
 
   function handleSampleStart() {
     if (isStartingSample) return;
@@ -42,33 +55,21 @@ export default function UploadPage() {
     router.push(`/analyzing/${recipeId}`);
   }
 
-  function handleFileChange(e: React.ChangeEvent<HTMLInputElement>) {
-    const rawFiles = Array.from(e.target.files ?? []);
-    e.target.value = ""; // allow re-selecting same file
-    if (!rawFiles.length) return;
-
+  function processFiles(rawFiles: File[]) {
     const files = rawFiles.slice(0, MAX_FILES);
 
     trackEvent("Upload File Selected", { image_count: files.length });
 
+    const ALLOWED_TYPES = ["image/jpeg", "image/png", "image/webp"];
     for (const f of files) {
-      const ALLOWED_TYPES = ["image/jpeg", "image/png", "image/webp"];
       if (!ALLOWED_TYPES.includes(f.type)) {
         toast.error("JPEG, PNG, WebP 형식만 올릴 수 있어요.");
-        trackEvent("Upload Failed", {
-          error_code: "invalid_type",
-          error_stage: "validation",
-          image_count: files.length,
-        });
+        trackEvent("Upload Failed", { error_code: "invalid_type", error_stage: "validation", image_count: files.length });
         return;
       }
       if (f.size > MAX_FILE_SIZE) {
         toast.error("이미지는 한 장당 5MB 이하로 올려주세요.");
-        trackEvent("Upload Failed", {
-          error_code: "file_too_large",
-          error_stage: "validation",
-          image_count: files.length,
-        });
+        trackEvent("Upload Failed", { error_code: "file_too_large", error_stage: "validation", image_count: files.length });
         return;
       }
     }
@@ -78,15 +79,40 @@ export default function UploadPage() {
     const previewUrls = files.map((f) => URL.createObjectURL(f));
 
     setPendingUpload({ recipeId, journeyId, inputType: "image", files, previewUrls });
-
-    trackEvent("Recipe Submitted", {
-      input_type: "image",
-      image_count: files.length,
-      recipe_id: recipeId,
-      journey_id: journeyId,
-    });
-
+    trackEvent("Recipe Submitted", { input_type: "image", image_count: files.length, recipe_id: recipeId, journey_id: journeyId });
     router.push(`/analyzing/${recipeId}`);
+  }
+
+  function handleFileChange(e: React.ChangeEvent<HTMLInputElement>) {
+    const rawFiles = Array.from(e.target.files ?? []);
+    e.target.value = ""; // allow re-selecting same file
+    if (!rawFiles.length) return;
+    processFiles(rawFiles);
+  }
+
+  function handleDragEnter(e: React.DragEvent<HTMLDivElement>) {
+    e.preventDefault();
+    dragCounterRef.current++;
+    setDragActive(true);
+  }
+
+  function handleDragLeave(e: React.DragEvent<HTMLDivElement>) {
+    e.preventDefault();
+    dragCounterRef.current--;
+    if (dragCounterRef.current === 0) setDragActive(false);
+  }
+
+  function handleDragOver(e: React.DragEvent<HTMLDivElement>) {
+    e.preventDefault();
+  }
+
+  function handleDrop(e: React.DragEvent<HTMLDivElement>) {
+    e.preventDefault();
+    dragCounterRef.current = 0;
+    setDragActive(false);
+    const rawFiles = Array.from(e.dataTransfer.files);
+    if (!rawFiles.length) return;
+    processFiles(rawFiles);
   }
 
   return (
@@ -106,130 +132,146 @@ export default function UploadPage() {
 
       {/* Main */}
       <main className="w-full flex-1 flex flex-col px-page-x pb-[calc(1.25rem+env(safe-area-inset-bottom))]">
-        {/* Hero: 타이틀 + 설명 */}
-        <div className={cn(
-          "mb-8 [@media(max-height:700px)]:mb-6",
-        )}>
-          <h1 className="type-title-1 text-fg-neutral-primary">
+
+        {/* Group 1: 서비스 소개 */}
+        <div>
+          <h1 className="type-title-1 text-fg-neutral-primary mt-4 [@media(max-height:700px)]:mt-0">
             캡처만 해둔 레시피,<br />내 재료에 딱 맞게
           </h1>
+          {/* 타이틀 ↔ 서브 텍스트: 8px */}
           <p className="mt-1.5 type-body-1 [@media(max-height:700px)]:type-body-2 text-fg-neutral-secondary">
             없는 재료는 대체하거나 빼고, 한 장으로 정리해요.
           </p>
-        </div>
-
-        {/* A: Before / After + 재료 대체 예시 — 통합 컨테이너 */}
-        <div className={cn(
-          "rounded-lg bg-bg-layer-basement px-3 py-4",
-
-
-        )}>
-          {/* ③④ 재료 대체 안내 */}
-          <div className="mb-2 flex items-center justify-center gap-3 flex-wrap gap-y-1">
-            <p className="type-caption text-fg-neutral-secondary shrink-0">바꾼 재료</p>
-            <div className="flex items-center gap-1.5">
-              <span className="type-caption-strong text-fg-neutral-tertiary line-through decoration-fg-neutral-tertiary">굴소스</span>
-              <ArrowRight className="w-3 h-3 text-fg-neutral-tertiary" aria-hidden />
-              <span className="type-caption-strong text-fg-neutral-primary">진간장 + 설탕</span>
-            </div>
-          </div>
-
-          {/* ② Before / ArrowRight / After */}
-          <div className="flex items-center">
-            <div className="flex-1 min-w-0">
-              <div className={cn(
-                "relative rounded-lg overflow-hidden",
-                "h-[152px]",
-                "sm:h-[124px]",
-                "[@media(max-width:639px)_and_(min-height:900px)]:h-[176px]",
-                "[@media(max-width:639px)_and_(min-height:701px)_and_(max-height:750px)]:h-[114px]",
-                "[@media(max-width:639px)_and_(max-height:700px)]:h-auto",
-                "[@media(max-width:639px)_and_(max-height:700px)]:w-[85.5%]",
-                "[@media(max-width:639px)_and_(max-height:700px)]:mx-auto",
-                "[@media(max-width:639px)_and_(max-height:700px)]:aspect-[105/95]",
-              )}>
-                <Image src="/image/before.png" alt="Before 레시피" fill className="object-contain" />
+          {/* 서브 텍스트 ↔ 카드: 24px Default / 16px Compact */}
+          <div className={cn(
+            "mt-10 [@media(max-height:700px)]:mt-4",
+            "rounded-lg bg-bg-layer-basement px-3 py-4",
+          )}>
+            {/* 재료 대체 안내 */}
+            <div className="mb-3 flex items-center justify-center gap-3 flex-wrap gap-y-1">
+              <p className="type-caption text-fg-neutral-secondary shrink-0">바꾼 재료</p>
+              <div className="flex items-center gap-1.5">
+                <span className="type-caption-strong text-fg-neutral-tertiary line-through decoration-fg-neutral-tertiary">굴소스</span>
+                <ArrowRight className="w-3 h-3 text-fg-neutral-tertiary" aria-hidden />
+                <span className="type-caption-strong text-fg-neutral-primary">진간장 + 설탕</span>
               </div>
             </div>
-            <div className="w-3 shrink-0 flex justify-center items-center">
-              <ArrowRight className="w-4 h-4 text-fg-neutral-tertiary" aria-hidden />
-            </div>
-            <div className="flex-1 min-w-0">
-              <div className={cn(
-                "relative rounded-lg overflow-hidden",
-                "h-[152px]",
-                "sm:h-[124px]",
-                "[@media(max-width:639px)_and_(min-height:900px)]:h-[176px]",
-                "[@media(max-width:639px)_and_(min-height:701px)_and_(max-height:750px)]:h-[114px]",
-                "[@media(max-width:639px)_and_(max-height:700px)]:h-auto",
-                "[@media(max-width:639px)_and_(max-height:700px)]:w-[85.5%]",
-                "[@media(max-width:639px)_and_(max-height:700px)]:mx-auto",
-                "[@media(max-width:639px)_and_(max-height:700px)]:aspect-[105/95]",
-              )}>
-                <Image src="/image/after.png" alt="After 레시피" fill className="object-contain" />
+            {/* Before / Arrow / After */}
+            <div className="flex items-center">
+              <div className="flex-1 min-w-0">
+                <div className={cn(
+                  "relative rounded-lg overflow-hidden",
+                  "h-[152px]",
+                  "sm:h-[124px]",
+                  "[@media(max-width:639px)_and_(min-height:900px)]:h-[176px]",
+                  "[@media(max-width:639px)_and_(min-height:701px)_and_(max-height:750px)]:h-[114px]",
+                  "[@media(max-width:639px)_and_(max-height:700px)]:h-auto",
+                  "[@media(max-width:639px)_and_(max-height:700px)]:w-[85.5%]",
+                  "[@media(max-width:639px)_and_(max-height:700px)]:mx-auto",
+                  "[@media(max-width:639px)_and_(max-height:700px)]:aspect-[105/95]",
+                )}>
+                  <Image src="/image/before.png" alt="Before 레시피" fill className="object-contain" />
+                </div>
+              </div>
+              <div className="w-3 shrink-0 flex justify-center items-center">
+                <ArrowRight className="w-4 h-4 text-fg-neutral-tertiary" aria-hidden />
+              </div>
+              <div className="flex-1 min-w-0">
+                <div className={cn(
+                  "relative rounded-lg overflow-hidden",
+                  "h-[152px]",
+                  "sm:h-[124px]",
+                  "[@media(max-width:639px)_and_(min-height:900px)]:h-[176px]",
+                  "[@media(max-width:639px)_and_(min-height:701px)_and_(max-height:750px)]:h-[114px]",
+                  "[@media(max-width:639px)_and_(max-height:700px)]:h-auto",
+                  "[@media(max-width:639px)_and_(max-height:700px)]:w-[85.5%]",
+                  "[@media(max-width:639px)_and_(max-height:700px)]:mx-auto",
+                  "[@media(max-width:639px)_and_(max-height:700px)]:aspect-[105/95]",
+                )}>
+                  <Image src="/image/after.png" alt="After 레시피" fill className="object-contain" />
+                </div>
               </div>
             </div>
           </div>
         </div>
 
-        {/* Spacer A-B: 1:1 균등, 최소 24px (짧은 화면 16px) */}
+        {/* 카드 ↔ 업로드 가변 간격: Default 48~64px, Compact 24px 고정 */}
         <div className={cn(
-          "flex-1 min-h-6",
-          "[@media(max-width:639px)_and_(max-height:750px)]:min-h-4",
+          "flex-1 min-h-10 max-h-12",
+          "[@media(max-height:700px)]:flex-none [@media(max-height:700px)]:min-h-0 [@media(max-height:700px)]:max-h-none [@media(max-height:700px)]:h-6",
         )} aria-hidden />
 
-        {/* B: Upload area – primary CTA */}
-        <button
-          onClick={() => { trackEvent("Upload Picker Opened", {}); inputRef.current?.click(); }}
-          className={cn(
-            "w-full border-2 border-dashed rounded-lg flex flex-col items-center gap-3 transition-colors",
-            "py-12",
-            "[@media(max-width:639px)_and_(max-height:750px)]:py-8",
-            "bg-bg-brand-weak border-stroke-brand-weak hover:bg-bg-brand-weak active:bg-bg-brand-weak",
-          )}
-        >
-          <div className="w-10 h-10 rounded-md bg-bg-brand-solid flex items-center justify-center">
-            <Plus className="w-6 h-6 text-fg-on-brand-solid" />
-          </div>
-          <div className="text-center">
-            <p className="type-heading-3 [@media(max-height:700px)]:type-label">레시피 캡처 올리기</p>
-            <p className="type-caption text-fg-neutral-tertiary mt-0.5">
-              최대 3장 · 재료와 조리 순서가 보이도록 업로드
-            </p>
-          </div>
-        </button>
-
-        {/* B: Text input – secondary CTA */}
-        <Button
-          variant="outline"
-          size="md"
-          className={cn(
-            "mt-3 w-full",
-            "[@media(max-height:700px)]:h-8 [@media(max-height:700px)]:gap-1 [@media(max-height:700px)]:rounded-sm-plus [@media(max-height:700px)]:type-caption-strong",
-          )}
-          onClick={() => router.push("/text-input")}
-        >
-          텍스트로 입력하기
-        </Button>
-
-        {/* Spacer B-C: 1:1 균등, 최소 24px (짧은 화면 16px) */}
-        <div className={cn(
-          "flex-1 min-h-6",
-          "[@media(max-width:639px)_and_(max-height:750px)]:min-h-4",
-        )} aria-hidden />
-
-        {/* C: Sample CTA */}
-        <div className="flex flex-col items-center gap-2 pb-2">
-          <p className="type-caption text-fg-neutral-tertiary">지금 준비된 레시피가 없나요?</p>
-          <button
-            onClick={handleSampleStart}
-            disabled={isStartingSample}
-            className="flex items-center gap-1 type-label text-fg-neutral-primary hover:opacity-70 transition-opacity disabled:opacity-40"
+        {/* Group 2+3: 레시피 입력 + 샘플 체험 */}
+        <div>
+          {/* Upload – 노란 카드 컨테이너 (드래그 앤 드롭 영역) */}
+          <div
+            className={cn(
+              "w-full border-2 border-dashed rounded-lg flex flex-col items-center gap-5 cursor-pointer transition-colors",
+              "py-10 [@media(max-height:700px)]:py-8",
+              dragActive
+                ? "bg-bg-brand-weak-pressed border-stroke-brand-solid"
+                : "bg-bg-brand-weak border-stroke-brand-weak",
+            )}
+            onClick={() => { trackEvent("Upload Picker Opened", {}); inputRef.current?.click(); }}
+            onDragEnter={handleDragEnter}
+            onDragLeave={handleDragLeave}
+            onDragOver={handleDragOver}
+            onDrop={handleDrop}
           >
-            샘플 레시피로 체험하기
-            <ChevronRight className="w-4 h-4" />
-          </button>
+            <ImagePlus className="w-8 h-8 text-fg-neutral-primary" strokeWidth={2} />
+            {/* 버튼 + 안내 문구 그룹 (gap-2 = 8px) */}
+            <div className="flex flex-col items-center gap-2">
+              <Button
+                variant="default"
+                size="lg"
+                onClick={(e) => { e.stopPropagation(); trackEvent("Upload Picker Opened", {}); inputRef.current?.click(); }}
+              >
+                레시피 올리기
+              </Button>
+              {dragActive ? (
+                <p className="type-caption text-fg-neutral-tertiary">여기에 놓아주세요.</p>
+              ) : (
+                <>
+                  {/* 모바일 (터치/스타일러스 기기) */}
+                  <p className="type-caption text-fg-neutral-tertiary [@media(hover:hover)_and_(pointer:fine)]:hidden">
+                    최대 3장 · 재료와 조리 순서가 보이도록 업로드
+                  </p>
+                  {/* 데스크톱 (마우스 포인터) */}
+                  <p className="type-caption text-fg-neutral-tertiary hidden [@media(hover:hover)_and_(pointer:fine)]:block">
+                    이미지를 끌어다 놓아도 돼요 · 최대 3장
+                  </p>
+                </>
+              )}
+            </div>
+          </div>
+
+          {/* Text input – secondary CTA: gap-3 = 12px */}
+          <Button
+            variant="outline"
+            size="md"
+            className={cn(
+              "mt-3 w-full",
+              "[@media(max-height:700px)]:h-8 [@media(max-height:700px)]:gap-1 [@media(max-height:700px)]:rounded-sm-plus [@media(max-height:700px)]:type-caption-strong",
+            )}
+            onClick={() => router.push("/text-input")}
+          >
+            텍스트로 입력하기
+          </Button>
+
+          {/* Sample CTA: gap-8 Default / gap-6 Compact */}
+          <div className="mt-8 [@media(max-height:700px)]:mt-6 flex flex-col items-center gap-1.5">
+            <p className="type-caption text-fg-neutral-tertiary">지금 준비된 레시피가 없나요?</p>
+            <button
+              onClick={handleSampleStart}
+              disabled={isStartingSample}
+              className="flex items-center gap-1 type-label text-fg-neutral-primary hover:opacity-70 transition-opacity disabled:opacity-40"
+            >
+              샘플 레시피로 체험하기
+              <ChevronRight className="w-4 h-4" />
+            </button>
+          </div>
         </div>
+
       </main>
 
       <input

@@ -18,11 +18,11 @@ import { cn } from "@/lib/utils";
 const TOAST_ID = "analyzing";
 const AUTO_RETRY_AFTER_MS = 4000; // service_unavailable 자동 재시도 대기 시간
 const LOADING_TEXTS = [
-  "레시피를 읽고 있어요.",
+  "레시피의 재료를 읽고 있어요.",
   "재료와 조리 방법을 정리하고 있어요.",
   "레시피를 준비하고 있어요.",
 ];
-const SAMPLE_LOADING_TEXT = "샘플 레시피를 불러오고 있어요.";
+const SAMPLE_LOADING_TEXT = "레시피의 재료를 읽고 있어요.";
 const SAMPLE_MIN_DURATION_MS = 1300; // 샘플: 최소 노출 시간 (1.2~1.5s)
 const TEXT_INTERVAL_MS = 3000;
 
@@ -253,7 +253,7 @@ export default function AnalyzingPage({ recipeId }: { recipeId: string }) {
 
       // 조리 순서 버전 및 구조 검증 — style 이슈는 서버에서 허용된 경우 클라이언트도 허용
       if (extraction.cooking_steps_version !== COOKING_STEPS_VERSION ||
-          !isStepArray(extraction.steps) || stepStyleIssues(extraction.steps).some(isCriticalStepIssue)) {
+        !isStepArray(extraction.steps) || stepStyleIssues(extraction.steps).some(isCriticalStepIssue)) {
         throw new Error("steps_normalization_failed");
       }
 
@@ -330,23 +330,23 @@ export default function AnalyzingPage({ recipeId }: { recipeId: string }) {
         duration: Infinity,
         action: errorCode !== "api_key_missing" && errorCode !== "api_key_invalid" && errorCode !== "model_not_found"
           ? {
-              label: "다시 시도",
-              onClick: () => {
-                retryCount.current += 1;
-                trackEvent("Analysis Retried", {
-                  fail_reason: errorCode,
-                  attempt: retryCount.current,
-                  recipe_id: recipeId,
-                  journey_id: journeyId,
-                  prev_attempt_id: extractionAttemptId.current,
-                });
-                handleRetry();
-                setTimeout(() => {
-                  analysisStarted.current = false;
-                  runAnalysis();
-                }, 0);
-              },
-            }
+            label: "다시 시도",
+            onClick: () => {
+              retryCount.current += 1;
+              trackEvent("Analysis Retried", {
+                fail_reason: errorCode,
+                attempt: retryCount.current,
+                recipe_id: recipeId,
+                journey_id: journeyId,
+                prev_attempt_id: extractionAttemptId.current,
+              });
+              handleRetry();
+              setTimeout(() => {
+                analysisStarted.current = false;
+                runAnalysis();
+              }, 0);
+            },
+          }
           : undefined,
         cancel: { label: "홈으로", onClick: handleGoHome },
       });
