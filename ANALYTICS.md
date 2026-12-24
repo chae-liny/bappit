@@ -1,7 +1,20 @@
 # 밥핏 Analytics 가이드
 
-> **tracking_version 3** 기준 (2026-12-24 적용)
-> 이전 버전(2 이하)과 현재 데이터를 Mixpanel에서 `tracking_version` 필터로 구분할 수 있습니다.
+> **tracking_version 4** 기준 (2026-12-24 적용)
+> 이전 버전과의 차이는 아래 버전 변경 이력을 참고하세요.
+
+## 버전 변경 이력
+
+| tracking_version | 변경 사항 | 비고 |
+|---|---|---|
+| 1 | 최초 릴리즈 | — |
+| 2 | home_version, review_version super property 추가 이전 | — |
+| 3 | home_version, review_version 추가; Home CTA Viewed, Replacement Viewed 신규; upload_attempt_id, home_view_id, browser_type 등 속성 보완 | 2026-12-24 |
+| **4** | **accepted_replacement_count 집계 기준 수정** (AI 치환 수 → 사용자 "있어요" 선택 수); **rejected_replacement_count, auto_applied_count 신규**; **input_type ?? "image" 폴백 제거** (미확인 시 "(not set)") | **2026-12-24** |
+
+**v3 → v4 데이터 비교 시 주의:**
+- `accepted_replacement_count`: v3은 AI 치환 수(`substituted_count`와 동일값), v4는 사용자 "있어요" 선택 수 → 직접 비교 불가, tracking_version 필터 필수
+- `input_type`: v3에서 "(not set)"이었던 이벤트가 v3에서는 "image"로 기록됐을 수 있음 → 샘플/텍스트 비율 비교 시 주의
 
 ---
 
@@ -49,14 +62,37 @@ mixpanel-browser v2.x에서 `autocapture`는 기본값이 `false`입니다. 현�
 
 **권장 설정:** 현재 비활성화 상태 유지 + 커스텀 이벤트로 모든 핵심 행동 추적.
 
-### UTM 파라미터 수집
+### UTM 파라미터 수집 (v2.87 소스 검증 결과)
 
-mixpanel-browser v2.x는 URL에 `utm_source`, `utm_medium`, `utm_campaign`, `utm_content`, `utm_term`이 있으면 **자동으로 super property에 등록**합니다. 별도 구현 없이 모든 이벤트에 자동 포함됩니다.
+mixpanel-browser v2.87 소스(`mixpanel-core.js`, `utils.js`) 직접 확인 결과:
 
-- **최초 유입**: Mixpanel이 `$initial_referrer`, `$initial_referring_domain`도 자동 저장
-- **현재 방문**: 각 페이지 로드 시점의 UTM 값이 super property로 갱신됨
-- **모집 채널별 분석**: Mixpanel Insight에서 `utm_source` breakdown으로 즉시 가능
-- **중복 구현 불필요**: 현재 코드에 UTM 수동 수집 코드 없음 (SDK가 처리)
+```
+DEFAULT_CONFIG = {
+  store_google: true,         // UTM super property 등록 활성
+  stop_utm_persistence: false, // UTM 지속 유지 (클리어 안 함)
+  save_referrer: true,        // $initial_referrer 저장
+  skip_first_touch_marketing: false, // initial_utm_* 저장 활성
+}
+```
+
+**실제 동작:**
+
+| 시나리오 | 동작 |
+|---|---|
+| UTM 있는 최초 방문 | `utm_source` 등 → super property 등록 (localStorage `__mps`에 저장); `initial_utm_*` → `people.set_once()` (최초 1회만) |
+| UTM 없는 재방문 | `campaignParams()` 반환값 `{}` → `register({})` 실행 → 기존 UTM super property **유지됨** (클리어 안 됨) |
+| 다른 UTM으로 재방문 | 새 UTM 값으로 super property **덮어씀** |
+| SPA 내 페이지 이동 | URL이 바뀌어도 SDK가 재초기화되지 않음 → 세션 첫 UTM 유지 |
+
+**⚠️ ANALYTICS.md 이전 설명 오류 수정:**  
+~~"각 페이지 로드 시점의 UTM 값이 super property로 갱신됨"~~ → 잘못된 설명입니다.  
+정확한 동작: **UTM이 있으면 갱신, 없으면 이전 값 유지(지속됨).**
+
+**영향:**  
+- UTM 없이 재방문한 사용자도 이전 세션의 `utm_source`를 가진 채로 이벤트 발생 → Mixpanel에서 채널별 집계 시 "마지막 터치" 기준이 됨
+- 순수 직접 방문(첫 방문, UTM 없음) 사용자는 UTM 속성 자체가 없음
+- **모집 채널별 정확한 분석을 원하면** Mixpanel의 `$initial_referrer` 또는 `initial_utm_source` (People property) 활용 권장
+- 별도 UTM 수동 구현 불필요 (SDK가 처리)
 
 ---
 
@@ -64,7 +100,7 @@ mixpanel-browser v2.x는 URL에 `utm_source`, `utm_medium`, `utm_campaign`, `utm
 
 | 상수 | 파일 | 현재값 | 의미 |
 |------|------|--------|------|
-| `TRACKING_VERSION` | `lib/analytics-config.ts` | `"3"` | 이벤트 수집 구조 버전 |
+| `TRACKING_VERSION` | `lib/analytics-config.ts` | `"4"` | 이벤트 수집 구조 버전 |
 | `HOME_VERSION` | `lib/analytics-config.ts` | `"v1"` | 홈 화면 UI 버전 |
 | `REVIEW_VERSION` | `lib/analytics-config.ts` | `"v1"` | 재료 확인 화면 UI 버전 |
 
@@ -339,9 +375,10 @@ mixpanel-browser v2.x는 URL에 `utm_source`, `utm_medium`, `utm_campaign`, `utm
 | `substituted_count` | number |
 | `omitted_count` | number |
 | `method_changed_count` | number |
-| `accepted_replacement_count` | number | substituted_count와 동일 (명시적 substitute 선택) |
-| `applied_replacement_count` | number | substituted + omitted + method_changed |
-| `auto_applied_count` | number | 항상 0 (자동 적용 UI 없음) |
+| `accepted_replacement_count` | number | 사용자가 "있어요"를 선택한 excluded 재료 수 |
+| `rejected_replacement_count` | number | 사용자가 "없어요"를 선택한 excluded 재료 수 |
+| `applied_replacement_count` | number | AI가 최종 반영한 총 변경 수 (sub + omit + method) |
+| `auto_applied_count` | number | 사용자 "있어요" 없이 AI가 substitute 처리한 수 |
 | `recipe_id` | string |
 | `journey_id` | string |
 | `input_type` | string |
@@ -540,14 +577,17 @@ mixpanel-browser v2.x는 URL에 `utm_source`, `utm_medium`, `utm_campaign`, `utm
 
 7. **input_type 연속성**: `journey_id`가 sessionStorage(`recipe-store`)에 저장되므로 새로고침·뒤로가기에서도 유지됩니다. 샘플 체험 후 새 레시피 제출 시 `processFiles()`에서 새 `journeyId`가 생성되므로 이전 `sample` 값이 덮어쓰이지 않습니다.
 
-8. **Recipe Personalized 경로별 커버리지**: 세 가지 경로 모두 `accepted_replacement_count`, `applied_replacement_count`, `auto_applied_count` 등을 수집합니다.
-   - API 성공 (`from_cache: false`, `source` 없음): `verdict.changes` 기반 계산
-   - 캐시 히트 (`from_cache: true`): `patchVerdictWithCanonical` 적용 후 계산
-   - 데모 레시피 (`from_cache: false`, `source: "demo"`): `computeStaticVerdict` 결과 기반 계산
+8. **Recipe Personalized 경로별 커버리지**: 세 가지 경로(API 성공 / 캐시 히트 / 데모 레시피) 모두 `computeReplacementCounts()` 공통 헬퍼를 사용하여 동일한 기준으로 집계됩니다.
+   - `accepted_replacement_count`: `replacementStatus[id] === "have"` 인 excluded 재료 수 (사용자가 명시적으로 "있어요" 선택)
+   - `rejected_replacement_count`: `replacementStatus[id] === "dont_have"` 인 excluded 재료 수
+   - `applied_replacement_count`: `verdict.changes`의 모든 변경 수 (sub + omit + method)
+   - `auto_applied_count`: AI가 substitute 처리했으나 `replacementStatus`가 `"unconfirmed"`인 수
 
 9. **autocapture 비활성화**: 텍스트 입력 필드(레시피 원문, 사용자 의견) PII 수집 위험 및 커스텀 이벤트와 중복 방지를 위해 의도적으로 비활성화 상태를 유지합니다.
 
-10. **UTM 자동 수집**: mixpanel-browser v2.x가 URL의 UTM 파라미터를 자동으로 super property에 등록합니다. 별도 구현 없이 모든 이벤트에 포함됩니다.
+10. **UTM 지속 동작**: 소스 검증 결과, UTM 없는 재방문 시 이전 UTM 값이 클리어되지 않고 유지됩니다. 채널별 분석에서는 `initial_utm_source` (People property) 사용을 권장합니다.
+
+11. **AnalyzingPage input_type 폴백**: `/analyzing/[id]` 화면은 UI 로직(토스트, 분기문)이 `inputType` 변수에 의존하므로 `?? "image"` 폴백이 유지됩니다. 이 화면은 정상 플로우에서 항상 `pending` 상태와 함께 진입하므로 실제 영향은 없습니다.
 
 ---
 

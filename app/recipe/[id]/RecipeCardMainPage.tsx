@@ -396,7 +396,7 @@ export default function RecipeCardMainPage({ recipeId }: { recipeId: string }) {
       recipe_type: loaded.verdict ? "personalized" : "original",
       entry_source: entrySource,
       journey_id: loaded.journeyId,
-      input_type: loaded.inputType ?? "image",
+      input_type: loaded.inputType,
       applied_replacement_count: loaded.verdict?.changes?.length ?? 0,
     });
   }, [recipeId, router, entrySource]);
@@ -434,7 +434,7 @@ export default function RecipeCardMainPage({ recipeId }: { recipeId: string }) {
       recipe_id: recipeId,
       result_id: state?.verdictId ?? null,
       journey_id: state?.journeyId,
-      input_type: state?.inputType ?? "image",
+      input_type: state?.inputType,
     });
     router.push("/");
   }
@@ -446,7 +446,7 @@ export default function RecipeCardMainPage({ recipeId }: { recipeId: string }) {
     trackEvent("Recipe Export Requested", {
       recipe_type: recipeType,
       recipe_id: recipeId,
-      input_type: state?.inputType ?? "image",
+      input_type: state?.inputType,
       journey_id: state?.journeyId,
       browser_type: getBrowserType(),
       is_in_app_browser: isInAppBrowser(),
@@ -521,7 +521,7 @@ export default function RecipeCardMainPage({ recipeId }: { recipeId: string }) {
               recipe_id: recipeId,
               entry_source: entrySource,
               journey_id: state?.journeyId,
-              input_type: state?.inputType ?? "image",
+              input_type: state?.inputType,
               pages: 1,
               browser_type: getBrowserType(),
               is_in_app_browser: isInAppBrowser(),
@@ -565,7 +565,7 @@ export default function RecipeCardMainPage({ recipeId }: { recipeId: string }) {
         recipe_id: recipeId,
         entry_source: entrySource,
         journey_id: state?.journeyId,
-        input_type: state?.inputType ?? "image",
+        input_type: state?.inputType,
         pages: pages.length,
         browser_type: getBrowserType(),
         is_in_app_browser: isInAppBrowser(),
@@ -579,7 +579,7 @@ export default function RecipeCardMainPage({ recipeId }: { recipeId: string }) {
         recipe_id: recipeId,
         entry_source: entrySource,
         journey_id: state?.journeyId,
-        input_type: state?.inputType ?? "image",
+        input_type: state?.inputType,
         browser_type: getBrowserType(),
         is_in_app_browser: isInAppBrowser(),
         export_method: isIOSWeb() ? "share" : "download",

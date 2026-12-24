@@ -25,6 +25,42 @@ import { findDemoRecipeByHash, computeStaticVerdict } from "@/lib/demo-recipes";
 
 const toLines = (text: string) => text.replace(/\s*\n\s*/g, " ").trim();
 
+// ── 대체 재료 집계 헬퍼 ───────────────────────────────────────────────────────
+// accepted_replacement_count: 사용자가 "있어요"를 명시적으로 선택한 수
+// rejected_replacement_count: 사용자가 "없어요"를 명시적으로 선택한 수
+// applied_replacement_count:  AI가 최종 레시피에 반영한 변경 총수 (sub + omit + method)
+// auto_applied_count:         사용자 명시 선택 없이 AI가 substitute로 처리한 수
+function computeReplacementCounts(
+  excluded: string[],
+  replacementStatus: Record<string, "unconfirmed" | "have" | "dont_have">,
+  verdictChanges: Array<{ ingredient_id: string; judgement: string }>
+) {
+  const substituted = verdictChanges.filter((c) => c.judgement === "substitute").length;
+  const omitted = verdictChanges.filter((c) => c.judgement === "optional").length;
+  const methodChanged = verdictChanges.filter((c) => c.judgement === "method_change").length;
+
+  const accepted = excluded.filter((id) => replacementStatus[id] === "have").length;
+  const rejected = excluded.filter((id) => replacementStatus[id] === "dont_have").length;
+
+  // AI가 substitute로 처리했지만 사용자의 명시적 "있어요" 없이 자동 처리된 수
+  const autoApplied = verdictChanges.filter(
+    (c) =>
+      c.judgement === "substitute" &&
+      (replacementStatus[c.ingredient_id] == null ||
+        replacementStatus[c.ingredient_id] === "unconfirmed")
+  ).length;
+
+  return {
+    substituted_count: substituted,
+    omitted_count: omitted,
+    method_changed_count: methodChanged,
+    accepted_replacement_count: accepted,
+    rejected_replacement_count: rejected,
+    applied_replacement_count: substituted + omitted + methodChanged,
+    auto_applied_count: autoApplied,
+  };
+}
+
 // ── 대체재 충돌 감지 헬퍼 ─────────────────────────────────────────────────────
 
 function normalizeIngName(name: string): string {
@@ -375,7 +411,7 @@ export default function RecipeIngredientPage({ recipeId }: { recipeId: string })
       ingredient_count: loaded.extraction.ingredients.length,
       recipe_id: recipeId,
       journey_id: loaded.journeyId,
-      input_type: loaded.inputType ?? "image",
+      input_type: loaded.inputType,
       missing_ingredient_count: (loaded.excluded ?? []).length,
     });
   }, [recipeId, router]);
@@ -407,7 +443,7 @@ export default function RecipeIngredientPage({ recipeId }: { recipeId: string })
             viewedReplacementsRef.current.add(id);
             const replacementCount = document.querySelectorAll("[data-replacement-id]").length;
             trackEvent("Replacement Viewed", {
-              input_type: state.inputType ?? "image",
+              input_type: state.inputType,
               journey_id: state.journeyId,
               recipe_id: recipeId,
               replacement_id: id,
@@ -592,7 +628,7 @@ export default function RecipeIngredientPage({ recipeId }: { recipeId: string })
         excluded_count: newExcluded.length,
         recipe_id: recipeId,
         journey_id: state?.journeyId,
-        input_type: state?.inputType ?? "image",
+        input_type: state?.inputType,
       });
     } else {
       pendingAutoScrollId.current = id;
@@ -618,7 +654,7 @@ export default function RecipeIngredientPage({ recipeId }: { recipeId: string })
         excluded_count: newExcluded.length,
         recipe_id: recipeId,
         journey_id: state?.journeyId,
-        input_type: state?.inputType ?? "image",
+        input_type: state?.inputType,
       });
     }
   }
@@ -635,7 +671,7 @@ export default function RecipeIngredientPage({ recipeId }: { recipeId: string })
       status: s,
       recipe_id: recipeId,
       journey_id: state?.journeyId,
-      input_type: state?.inputType ?? "image",
+      input_type: state?.inputType,
       replacement_id: ingId,
     });
   }
@@ -770,7 +806,7 @@ export default function RecipeIngredientPage({ recipeId }: { recipeId: string })
       recipe_id: recipeId,
       excluded_count: excluded.length,
       journey_id: state?.journeyId,
-      input_type: state?.inputType ?? "image",
+      input_type: state?.inputType,
       missing_ingredient_count: excluded.length,
       selection_change_count: selectionChangeCountRef.current,
       review_duration_ms: Date.now() - reviewStartTimeRef.current,
@@ -788,7 +824,7 @@ export default function RecipeIngredientPage({ recipeId }: { recipeId: string })
       attempt_id: attemptId,
       recipe_id: recipeId,
       journey_id: state?.journeyId,
-      input_type: state?.inputType ?? "image",
+      input_type: state?.inputType,
       missing_ingredient_count: excluded.length,
       selection_change_count: selectionChangeCountRef.current,
       review_duration_ms: Date.now() - reviewStartTimeRef.current,
@@ -813,20 +849,12 @@ export default function RecipeIngredientPage({ recipeId }: { recipeId: string })
         if (cached) {
           const verdict = patchVerdictWithCanonical(cached.verdict, canonicalIds, baseIngs, excluded);
           persist({ excluded, verdict, verdictId: cached.verdictId, replacementStatus, correctedIngredients: ingredients, verdictSource: "personalized" });
-          const cachedSubstituted = verdict.changes.filter((c: { judgement: string }) => c.judgement === "substitute").length;
-          const cachedOmitted = verdict.changes.filter((c: { judgement: string }) => c.judgement === "optional").length;
-          const cachedMethodChanged = verdict.changes.filter((c: { judgement: string }) => c.judgement === "method_change").length;
           trackEvent("Recipe Personalized", {
             excluded_count: excluded.length,
-            substituted_count: cachedSubstituted,
-            omitted_count: cachedOmitted,
-            method_changed_count: cachedMethodChanged,
-            accepted_replacement_count: cachedSubstituted,
-            applied_replacement_count: cachedSubstituted + cachedOmitted + cachedMethodChanged,
-            auto_applied_count: 0,
+            ...computeReplacementCounts(excluded, replacementStatus, verdict.changes),
             recipe_id: recipeId,
             journey_id: state?.journeyId,
-            input_type: state?.inputType ?? "image",
+            input_type: state?.inputType,
             from_cache: true,
             attempt_id: attemptId,
             personalization_duration_ms: Date.now() - personalizationStart,
@@ -851,20 +879,12 @@ export default function RecipeIngredientPage({ recipeId }: { recipeId: string })
           try { setCachedVerdict(verdictKey, staticVerdict, verdictId); } catch { /* 무시 */ }
         }
         persist({ excluded, verdict, verdictId, replacementStatus, correctedIngredients: ingredients, verdictSource: "personalized" });
-        const demoSubstituted = verdict.changes.filter((c: { judgement: string }) => c.judgement === "substitute").length;
-        const demoOmitted = verdict.changes.filter((c: { judgement: string }) => c.judgement === "optional").length;
-        const demoMethodChanged = verdict.changes.filter((c: { judgement: string }) => c.judgement === "method_change").length;
         trackEvent("Recipe Personalized", {
           excluded_count: excluded.length,
-          substituted_count: demoSubstituted,
-          omitted_count: demoOmitted,
-          method_changed_count: demoMethodChanged,
-          accepted_replacement_count: demoSubstituted,
-          applied_replacement_count: demoSubstituted + demoOmitted + demoMethodChanged,
-          auto_applied_count: 0,
+          ...computeReplacementCounts(excluded, replacementStatus, verdict.changes),
           recipe_id: recipeId,
           journey_id: state?.journeyId,
-          input_type: state?.inputType ?? "image",
+          input_type: state?.inputType,
           from_cache: false,
           source: "demo",
           attempt_id: attemptId,
@@ -899,7 +919,7 @@ export default function RecipeIngredientPage({ recipeId }: { recipeId: string })
         } else if (errorCode === "quota_exceeded") {
           errorMsg = "무료 사용 한도를 초과했어요. 잠시 후 다시 시도해 주세요.";
         }
-        trackEvent("Personalization Failed", { error_code: errorCode, attempt_id: attemptId, recipe_id: recipeId, journey_id: state?.journeyId, input_type: state?.inputType ?? "image" });
+        trackEvent("Personalization Failed", { error_code: errorCode, attempt_id: attemptId, recipe_id: recipeId, journey_id: state?.journeyId, input_type: state?.inputType });
         toast.error(errorMsg);
         return;
       }
@@ -917,27 +937,19 @@ export default function RecipeIngredientPage({ recipeId }: { recipeId: string })
 
       persist({ excluded, verdict, verdictId, replacementStatus, correctedIngredients: ingredients, verdictSource: "personalized" });
 
-      const substituted = verdict.changes.filter((c: { judgement: string }) => c.judgement === "substitute").length;
-      const omitted = verdict.changes.filter((c: { judgement: string }) => c.judgement === "optional").length;
-      const methodChanged = verdict.changes.filter((c: { judgement: string }) => c.judgement === "method_change").length;
       trackEvent("Recipe Personalized", {
         excluded_count: excluded.length,
-        substituted_count: substituted,
-        omitted_count: omitted,
-        method_changed_count: methodChanged,
-        accepted_replacement_count: substituted,
-        applied_replacement_count: substituted + omitted + methodChanged,
-        auto_applied_count: 0,
+        ...computeReplacementCounts(excluded, replacementStatus, verdict.changes),
         recipe_id: recipeId,
         journey_id: state?.journeyId,
-        input_type: state?.inputType ?? "image",
+        input_type: state?.inputType,
         from_cache: false,
         attempt_id: attemptId,
         personalization_duration_ms: Date.now() - personalizationStart,
       });
       router.push(`/recipe/${recipeId}/card?tab=personalized&from=generation`);
     } catch {
-      trackEvent("Personalization Failed", { error_code: "network_error", attempt_id: attemptId, recipe_id: recipeId, journey_id: state?.journeyId, input_type: state?.inputType ?? "image" });
+      trackEvent("Personalization Failed", { error_code: "network_error", attempt_id: attemptId, recipe_id: recipeId, journey_id: state?.journeyId, input_type: state?.inputType });
       toast.error("레시피를 정리하지 못했어요. 다시 시도해 주세요.");
     } finally {
       setIsPersonalizing(false);
