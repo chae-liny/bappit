@@ -561,7 +561,158 @@ DEFAULT_CONFIG = {
 
 ---
 
-## 측정 한계 및 주의사항
+## 핵심 3대 지표 분석 가이드
+
+### 지표 1. 첫 가치 도달 시간 (Time to First Value)
+
+**정의:** 홈 첫 방문 → 최초 레시피 결과 조회까지 걸린 시간
+
+**계산식:**
+```
+첫 가치 도달 시간 = Recipe Card Viewed.timestamp − Page Viewed (page=home).timestamp
+                   (동일 distinct_id, 동일 home_view_id 또는 순서 기준)
+```
+
+**이벤트 연결 구조:**
+```
+Page Viewed (page=home, home_view_id)
+  └── Recipe Submitted / Sample Recipe Started (home_view_id + journey_id)
+        └── Recipe Card Viewed (journey_id)
+```
+
+**활용 이벤트 및 속성:**
+
+| 이벤트 | 활용 속성 | 역할 |
+|--------|-----------|------|
+| `Page Viewed` | `page="home"`, `home_view_id`, timestamp | 방문 시작점 |
+| `Recipe Submitted` | `home_view_id`, `journey_id`, `input_type` | 중간 연결 |
+| `Sample Recipe Started` | `home_view_id`, `journey_id` | 샘플 경로 연결 |
+| `Recipe Card Viewed` | `journey_id`, `input_type`, timestamp | 도달 시점 |
+
+**코드 변경 내역:** `Page Viewed` 이벤트를 홈 마운트 시 `home_view_id`와 함께 추가 (기존 `trackPageView` 함수 활용).
+
+**기존 데이터 활용 범위:**
+- tracking_version ≥ 3: `home_view_id`가 있어 `Recipe Submitted` → `Recipe Card Viewed` 구간 계산 가능
+- tracking_version ≥ 4 (현재): `Page Viewed (page=home)` → `Recipe Card Viewed` 전체 구간 계산 가능
+
+**Mixpanel 보고서 설정 (Funnels):**
+
+1. Funnels 보고서 생성
+2. Step 1: `Page Viewed` where `page = "home"`
+3. Step 2: `Recipe Card Viewed`
+4. Conversion window: 30분 또는 1시간 (세션 단위)
+5. Metric: "Time to Convert" → Median (중앙값)
+6. Breakdown: `input_type` on Step 2 (sample / image / text)
+7. 미완료자 집계: Funnel에서 "Drop-off" 별도 확인
+
+**측정 한계:**
+- 세션 중단 후 재방문 시 같은 `home_view_id`가 없어 별개 방문으로 계산됨
+- 샘플 체험 후 직접 제출로 전환하는 경우 별개 `journey_id` → Funnel에서 하나의 흐름으로 보이지 않음
+- 백그라운드 탭 방문 시 `Page Viewed`가 발생하지 않을 수 있음 (visibilityState 확인 없이 발생)
+
+---
+
+### 지표 2. 대체 재료 추천 반영률 (Replacement Adoption Rate)
+
+**정의:** 사용자에게 노출된 추천 항목 중 최종 레시피에 반영된 비율
+
+**계산식:**
+```
+반영률(%) = Recipe Personalized.applied_replacement_count
+            ÷ Recipe Personalized.total_replacement_viewed_count × 100
+```
+
+**속성 정의:**
+
+| 속성 | 이벤트 | 의미 |
+|------|--------|------|
+| `total_replacement_viewed_count` | `Recipe Personalized`, `Personalization Requested` | 화면에 노출된 고유 추천 카드 수 (맞춤화 버튼 클릭 시점) |
+| `applied_replacement_count` | `Recipe Personalized` | AI가 최종 반영한 총 변경 수 (sub + omit + method) |
+| `accepted_replacement_count` | `Recipe Personalized` | 사용자가 "있어요"를 명시적으로 선택한 수 |
+| `rejected_replacement_count` | `Recipe Personalized` | 사용자가 "없어요"를 명시적으로 선택한 수 |
+| `auto_applied_count` | `Recipe Personalized` | 사용자 명시 없이 AI가 substitute 처리한 수 |
+
+**세부 집계 구분:**
+
+| 단계 | 이벤트 | 집계 방법 |
+|------|--------|-----------|
+| 추천 노출 | `Replacement Viewed` (고유 `replacement_id` per `journey_id`) | Mixpanel Insight에서 unique count |
+| 사용자 수용 | `Replacement Status Set (status=have)` | event count |
+| 사용자 거절 | `Replacement Status Set (status=dont_have)` | event count |
+| 최종 반영 | `Recipe Personalized.applied_replacement_count` | 속성값 평균/합계 |
+| 전체 반영률 | `applied_replacement_count / total_replacement_viewed_count` | Mixpanel Formula |
+
+**코드 변경 내역:** `total_replacement_viewed_count: viewedReplacementsRef.current.size`를 `Personalization Requested`와 `Recipe Personalized` 세 경로(API/캐시/데모)에 추가.
+
+**기존 데이터 활용 범위:**
+- tracking_version ≥ 3: `Replacement Viewed` 이벤트 존재, 고유 카운트 별도 집계 필요
+- tracking_version ≥ 4 (현재): `total_replacement_viewed_count`로 단일 이벤트에서 반영률 계산 가능
+
+**Mixpanel 보고서 설정 (Insights):**
+
+1. Insights 보고서 생성
+2. Metric A: `Recipe Personalized` → `applied_replacement_count` (평균)
+3. Metric B: `Recipe Personalized` → `total_replacement_viewed_count` (평균)
+4. Formula: A ÷ B × 100 → 반영률(%)
+5. Breakdown: `input_type`, `from_cache`
+6. Filter: `total_replacement_viewed_count > 0` (추천이 노출된 세션만)
+
+**측정 한계:**
+- `total_replacement_viewed_count`는 사용자가 맞춤화 버튼을 누르는 시점의 스냅샷. 버튼을 누르기 전에 excluded를 되돌려 카드가 사라진 경우 반영되지 않음
+- `auto_applied_count`: AI가 사용자의 명시적 선택 없이 substitute 처리한 경우 (replacementStatus가 "unconfirmed")
+
+---
+
+### 지표 3. 긍정 피드백 비율 (Positive Feedback Rate)
+
+**정의:** 평가를 완료한 사용자 중 긍정 평가 비율
+
+**계산식:**
+```
+긍정 피드백 비율(%) = Feedback Submitted (rating=positive) distinct_id 수
+                     ÷ Feedback Submitted (all ratings) distinct_id 수 × 100
+```
+
+**활용 이벤트 및 속성:**
+
+| 이벤트 | 속성 | 활용 |
+|--------|------|------|
+| `Feedback Submitted` | `rating: "positive" | "negative"`, `input_type`, `recipe_type`, `recipe_id` | 최종 제출 평가 (분자/분모) |
+| `Feedback Rating Selected` | `rating`, `is_re_selection`, `previous_rating`, `input_type` | 평가 변경 추적 |
+| `Feedback Viewed` | `recipe_type`, `input_type` | 노출 대비 제출률 계산 |
+
+**코드 변경 없음** — 기존 이벤트로 계산 가능.
+
+**최종 평가 기준 처리:**
+- `Feedback Rating Selected.is_re_selection = true` → 사용자가 평가 변경
+- `Feedback Submitted.rating` → 최종 제출된 평가 (변경 반영됨)
+- `saveStoredFeedback()` → 클라이언트 측 덮어쓰기로 최신 선택 유지
+- 분석 기준: `Feedback Submitted.rating` 사용 시 자동으로 최종 평가 기준
+
+**Mixpanel 보고서 설정 (Insights):**
+
+1. **긍정 피드백 비율:**
+   - Insight: `Feedback Submitted` total → Breakdown by `rating`
+   - Pie chart: positive vs negative 비율
+   - Filter: `rating is set`
+
+2. **입력 방식별 비교:**
+   - Breakdown: `input_type` (sample / image / text)
+   - 충분한 샘플 확보 필요 (각 타입 최소 30건 권장)
+
+3. **노출 대비 제출률 (참여율):**
+   - Funnel: `Feedback Viewed` → `Feedback Rating Selected` → `Feedback Submitted`
+   - 각 단계 이탈률 확인
+
+4. **평가 변경 패턴:**
+   - Insight: `Feedback Rating Selected` where `is_re_selection = true`
+   - Breakdown: `previous_rating` → `rating` 변경 방향 확인
+
+**측정 한계:**
+- 평가를 선택(`Feedback Rating Selected`)했으나 제출(`Feedback Submitted`)하지 않은 사용자: 분모에서 제외됨 → 실제 의도보다 긍정 피드백 비율이 왜곡될 수 있음
+- 동일 레시피 재방문 시 이전 평가가 복원되어 중복 제출 가능 → `recipe_id` + `distinct_id`로 중복 제거 권장
+
+---
 
 1. **review_duration_ms**: 화면 방치, 백그라운드 전환 시 과대 측정될 수 있습니다. `visibilitychange` 기반 보정이 없으므로 중앙값(median) 사용을 권장합니다.
 

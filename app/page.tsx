@@ -6,7 +6,7 @@ import Image from "next/image";
 import { ImagePlus, ChevronRight, ArrowRight } from "lucide-react";
 import { setPendingUpload } from "@/lib/pending-upload";
 import { SAMPLE_RECIPE_ID } from "@/lib/demo-recipes";
-import { trackEvent } from "@/lib/analytics";
+import { trackEvent, trackPageView } from "@/lib/analytics";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
@@ -55,6 +55,11 @@ export default function UploadPage() {
       document.removeEventListener("drop", prevent);
     };
   }, []);
+
+  // 홈 방문 기록: home_view_id 연결로 첫 가치 도달 시간 계산에 사용
+  useEffect(() => {
+    trackPageView("home", { home_view_id: homeViewIdRef.current });
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Home CTA Viewed: 각 CTA가 화면에 50% 이상 노출될 때 최초 1회 기록
   const trackCtaViewed = useCallback((ctaType: string) => {

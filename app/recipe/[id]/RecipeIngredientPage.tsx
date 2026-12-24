@@ -828,6 +828,7 @@ export default function RecipeIngredientPage({ recipeId }: { recipeId: string })
       missing_ingredient_count: excluded.length,
       selection_change_count: selectionChangeCountRef.current,
       review_duration_ms: Date.now() - reviewStartTimeRef.current,
+      total_replacement_viewed_count: viewedReplacementsRef.current.size,
     });
 
     setIsPersonalizing(true);
@@ -852,6 +853,7 @@ export default function RecipeIngredientPage({ recipeId }: { recipeId: string })
           trackEvent("Recipe Personalized", {
             excluded_count: excluded.length,
             ...computeReplacementCounts(excluded, replacementStatus, verdict.changes),
+            total_replacement_viewed_count: viewedReplacementsRef.current.size,
             recipe_id: recipeId,
             journey_id: state?.journeyId,
             input_type: state?.inputType,
@@ -882,6 +884,7 @@ export default function RecipeIngredientPage({ recipeId }: { recipeId: string })
         trackEvent("Recipe Personalized", {
           excluded_count: excluded.length,
           ...computeReplacementCounts(excluded, replacementStatus, verdict.changes),
+          total_replacement_viewed_count: viewedReplacementsRef.current.size,
           recipe_id: recipeId,
           journey_id: state?.journeyId,
           input_type: state?.inputType,
@@ -940,6 +943,7 @@ export default function RecipeIngredientPage({ recipeId }: { recipeId: string })
       trackEvent("Recipe Personalized", {
         excluded_count: excluded.length,
         ...computeReplacementCounts(excluded, replacementStatus, verdict.changes),
+        total_replacement_viewed_count: viewedReplacementsRef.current.size,
         recipe_id: recipeId,
         journey_id: state?.journeyId,
         input_type: state?.inputType,

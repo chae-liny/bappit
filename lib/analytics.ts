@@ -30,6 +30,11 @@ export async function trackEvent(
   ]);
 }
 
+/** 페이지 조회 — Mixpanel과 Amplitude 모두 전송 */
+export async function trackPageView(pageName: string, properties?: Record<string, unknown>) {
+  await trackEvent("Page Viewed", { page: pageName, ...properties });
+}
+
 /** Mixpanel 전용 전송 — 사용자 작성 텍스트 등 Amplitude에 보내지 않을 데이터에 사용 */
 export async function trackMixpanelOnly(
   eventName: string,
