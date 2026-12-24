@@ -30,6 +30,17 @@ const toLines = (text: string) => text.replace(/\s*\n\s*/g, " ").trim();
 // rejected_replacement_count: 사용자가 "없어요"를 명시적으로 선택한 수
 // applied_replacement_count:  AI가 최종 레시피에 반영한 변경 총수 (sub + omit + method)
 // auto_applied_count:         사용자 명시 선택 없이 AI가 substitute로 처리한 수
+function countViewedByType(
+  map: Map<string, "substitute" | "omit" | "method_change">,
+  type: "substitute" | "omit" | "method_change"
+): number {
+  let count = 0;
+  for (const v of map.values()) {
+    if (v === type) count++;
+  }
+  return count;
+}
+
 function computeReplacementCounts(
   excluded: string[],
   replacementStatus: Record<string, "unconfirmed" | "have" | "dont_have">,
@@ -366,7 +377,7 @@ export default function RecipeIngredientPage({ recipeId }: { recipeId: string })
   const reviewStartTimeRef = useRef<number>(Date.now());
 
   // 대체 추천 항목 노출 집계 (중복 방지)
-  const viewedReplacementsRef = useRef<Set<string>>(new Set());
+  const viewedReplacementsRef = useRef<Map<string, "substitute" | "omit" | "method_change">>(new Map());
 
   // 재료 선택 변경 횟수 (Personalization Requested 속성용)
   const selectionChangeCountRef = useRef(0);
@@ -432,15 +443,17 @@ export default function RecipeIngredientPage({ recipeId }: { recipeId: string })
       const ds = getDisplayState(ing, excluded, ingredients, replacementStatus);
       if (ds === "not_excluded" || ds === "essential_missing") return;
 
-      const replacementType =
+      const replacementType: "substitute" | "omit" | "method_change" =
         ds === "optional" || ds === "optional_fallback" || ds === "substitute_omitted"
           ? "omit"
+          : ds === "method_change" || ds === "method_change_fallback"
+          ? "method_change"
           : "substitute";
 
       const obs = new IntersectionObserver(
         ([entry]) => {
           if (entry.isIntersecting && !viewedReplacementsRef.current.has(id)) {
-            viewedReplacementsRef.current.add(id);
+            viewedReplacementsRef.current.set(id, replacementType);
             const replacementCount = document.querySelectorAll("[data-replacement-id]").length;
             trackEvent("Replacement Viewed", {
               input_type: state.inputType,
@@ -829,6 +842,7 @@ export default function RecipeIngredientPage({ recipeId }: { recipeId: string })
       selection_change_count: selectionChangeCountRef.current,
       review_duration_ms: Date.now() - reviewStartTimeRef.current,
       total_replacement_viewed_count: viewedReplacementsRef.current.size,
+      total_substitute_viewed_count: countViewedByType(viewedReplacementsRef.current, "substitute"),
     });
 
     setIsPersonalizing(true);
@@ -854,6 +868,7 @@ export default function RecipeIngredientPage({ recipeId }: { recipeId: string })
             excluded_count: excluded.length,
             ...computeReplacementCounts(excluded, replacementStatus, verdict.changes),
             total_replacement_viewed_count: viewedReplacementsRef.current.size,
+            total_substitute_viewed_count: countViewedByType(viewedReplacementsRef.current, "substitute"),
             recipe_id: recipeId,
             journey_id: state?.journeyId,
             input_type: state?.inputType,
@@ -885,6 +900,7 @@ export default function RecipeIngredientPage({ recipeId }: { recipeId: string })
           excluded_count: excluded.length,
           ...computeReplacementCounts(excluded, replacementStatus, verdict.changes),
           total_replacement_viewed_count: viewedReplacementsRef.current.size,
+          total_substitute_viewed_count: countViewedByType(viewedReplacementsRef.current, "substitute"),
           recipe_id: recipeId,
           journey_id: state?.journeyId,
           input_type: state?.inputType,
@@ -944,6 +960,7 @@ export default function RecipeIngredientPage({ recipeId }: { recipeId: string })
         excluded_count: excluded.length,
         ...computeReplacementCounts(excluded, replacementStatus, verdict.changes),
         total_replacement_viewed_count: viewedReplacementsRef.current.size,
+        total_substitute_viewed_count: countViewedByType(viewedReplacementsRef.current, "substitute"),
         recipe_id: recipeId,
         journey_id: state?.journeyId,
         input_type: state?.inputType,

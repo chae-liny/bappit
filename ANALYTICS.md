@@ -1,6 +1,6 @@
 # 밥핏 Analytics 가이드
 
-> **tracking_version 4** 기준 (2026-12-24 적용)
+> **tracking_version 5** 기준 (2026-12-24 적용)
 > 이전 버전과의 차이는 아래 버전 변경 이력을 참고하세요.
 
 ## 버전 변경 이력
@@ -10,11 +10,16 @@
 | 1 | 최초 릴리즈 | — |
 | 2 | home_version, review_version super property 추가 이전 | — |
 | 3 | home_version, review_version 추가; Home CTA Viewed, Replacement Viewed 신규; upload_attempt_id, home_view_id, browser_type 등 속성 보완 | 2026-12-24 |
-| **4** | **accepted_replacement_count 집계 기준 수정** (AI 치환 수 → 사용자 "있어요" 선택 수); **rejected_replacement_count, auto_applied_count 신규**; **input_type ?? "image" 폴백 제거** (미확인 시 "(not set)") | **2026-12-24** |
+| 4 | accepted_replacement_count 집계 기준 수정 (AI 치환 수 → 사용자 "있어요" 선택 수); rejected_replacement_count, auto_applied_count 신규; input_type ?? "image" 폴백 제거 (미확인 시 "(not set)") | 2026-12-24 |
+| **5** | **`Replacement Viewed.replacement_type`에 `method_change` 구분 추가** (기존 `substitute`로 혼합 집계되던 조리법 변경 카드 분리); **`total_substitute_viewed_count` 신규** (`Personalization Requested`, `Recipe Personalized`); 대체 재료만의 반영률 단일 이벤트 계산 가능 | **2026-12-24** |
 
 **v3 → v4 데이터 비교 시 주의:**
 - `accepted_replacement_count`: v3은 AI 치환 수(`substituted_count`와 동일값), v4는 사용자 "있어요" 선택 수 → 직접 비교 불가, tracking_version 필터 필수
 - `input_type`: v3에서 "(not set)"이었던 이벤트가 v3에서는 "image"로 기록됐을 수 있음 → 샘플/텍스트 비율 비교 시 주의
+
+**v4 → v5 데이터 비교 시 주의:**
+- `Replacement Viewed.replacement_type`: v4에서 조리법 변경 카드(`method_change`, `method_change_fallback` displayState)가 `"substitute"`로 기록됨. v5부터 `"method_change"`로 분리. → `replacement_type = "substitute"` 필터 적용 시 v4 데이터에 조리법 변경 카드가 혼입됨
+- `total_substitute_viewed_count`: v4 이전 없음 → `tracking_version ≥ 5` 필터 필수
 
 ---
 
@@ -100,7 +105,7 @@ DEFAULT_CONFIG = {
 
 | 상수 | 파일 | 현재값 | 의미 |
 |------|------|--------|------|
-| `TRACKING_VERSION` | `lib/analytics-config.ts` | `"4"` | 이벤트 수집 구조 버전 |
+| `TRACKING_VERSION` | `lib/analytics-config.ts` | `"5"` | 이벤트 수집 구조 버전 |
 | `HOME_VERSION` | `lib/analytics-config.ts` | `"v1"` | 홈 화면 UI 버전 |
 | `REVIEW_VERSION` | `lib/analytics-config.ts` | `"v1"` | 재료 확인 화면 UI 버전 |
 
@@ -314,12 +319,15 @@ DEFAULT_CONFIG = {
 | `recipe_id` | string | — |
 | `replacement_id` | string | 재료 ID (개인정보 미포함) |
 | `replacement_count` | number | 현재 화면에 노출된 추천 카드 수 |
-| `replacement_type` | string | `substitute` / `omit` |
+| `replacement_type` | string | `substitute` / `omit` / `method_change` |
 | `missing_ingredient_count` | number | 현재 excluded 재료 수 |
 
 **replacement_type 정의:**
-- `substitute`: 대체 재료가 있거나 조리법 변경 (substitute_*, method_change_* 상태)
+- `substitute`: 대체 재료 추천 (substitute_unconfirmed, substitute_have, substitute_required, substitute_uncertain 상태)
 - `omit`: 없어도 무방 또는 생략 가능 (optional, optional_fallback, substitute_omitted 상태)
+- `method_change`: 조리법 변경 추천 (method_change, method_change_fallback 상태) ← **v5 신규 분리**
+
+**v4에서 `method_change` 카드가 `substitute`로 기록된 경우:** `tracking_version ≥ 5` 필터를 적용하여 올바르게 분리된 데이터만 사용할 것.
 
 **필수 재료(`essential_missing` 상태)는 추적하지 않음** — 대체 추천이 없는 항목.
 
@@ -342,16 +350,18 @@ DEFAULT_CONFIG = {
 ---
 
 #### Personalization Requested
-| 속성 | 타입 |
-|------|------|
-| `excluded_count` | number |
-| `missing_ingredient_count` | number |
-| `selection_change_count` | number |
-| `review_duration_ms` | number |
-| `attempt_id` | string |
-| `recipe_id` | string |
-| `journey_id` | string |
-| `input_type` | string |
+| 속성 | 타입 | 설명 |
+|------|------|------|
+| `excluded_count` | number | — |
+| `missing_ingredient_count` | number | — |
+| `selection_change_count` | number | — |
+| `review_duration_ms` | number | — |
+| `attempt_id` | string | — |
+| `recipe_id` | string | — |
+| `journey_id` | string | — |
+| `input_type` | string | — |
+| `total_replacement_viewed_count` | number | 맞춤화 버튼 클릭 시점까지 노출된 고유 추천 카드 수 (전체 타입) |
+| `total_substitute_viewed_count` | number | 위 중 대체 재료(`replacement_type=substitute`) 카드만 집계 ← **v5 신규** |
 
 **`review_duration_ms` 주의:** 화면 방치 시간 포함 가능. 백그라운드 전환이 있었다면 과대 측정될 수 있음.
 
@@ -369,22 +379,24 @@ DEFAULT_CONFIG = {
 ---
 
 #### Recipe Personalized
-| 속성 | 타입 |
-|------|------|
-| `excluded_count` | number |
-| `substituted_count` | number |
-| `omitted_count` | number |
-| `method_changed_count` | number |
+| 속성 | 타입 | 설명 |
+|------|------|------|
+| `excluded_count` | number | — |
+| `substituted_count` | number | AI가 대체 재료로 처리한 수 |
+| `omitted_count` | number | AI가 생략 처리한 수 |
+| `method_changed_count` | number | AI가 조리법 변경 처리한 수 |
 | `accepted_replacement_count` | number | 사용자가 "있어요"를 선택한 excluded 재료 수 |
 | `rejected_replacement_count` | number | 사용자가 "없어요"를 선택한 excluded 재료 수 |
 | `applied_replacement_count` | number | AI가 최종 반영한 총 변경 수 (sub + omit + method) |
 | `auto_applied_count` | number | 사용자 "있어요" 없이 AI가 substitute 처리한 수 |
-| `recipe_id` | string |
-| `journey_id` | string |
-| `input_type` | string |
-| `from_cache` | boolean |
-| `attempt_id` | string |
-| `personalization_duration_ms` | number |
+| `total_replacement_viewed_count` | number | 노출된 고유 추천 카드 수 (전체 타입) |
+| `total_substitute_viewed_count` | number | 노출된 대체 재료 카드 수만 집계 ← **v5 신규** |
+| `recipe_id` | string | — |
+| `journey_id` | string | — |
+| `input_type` | string | — |
+| `from_cache` | boolean | — |
+| `attempt_id` | string | — |
+| `personalization_duration_ms` | number | — |
 
 ---
 
@@ -614,52 +626,97 @@ Page Viewed (page=home, home_view_id)
 
 ### 지표 2. 대체 재료 추천 반영률 (Replacement Adoption Rate)
 
-**정의:** 사용자에게 노출된 추천 항목 중 최종 레시피에 반영된 비율
+**정의:** 사용자에게 노출된 대체 재료 추천 항목 중 최종 레시피에 반영된 비율 (대체만, 생략·조리법 변경 제외)
 
-**계산식:**
+#### 계산식
+
 ```
-반영률(%) = Recipe Personalized.applied_replacement_count
-            ÷ Recipe Personalized.total_replacement_viewed_count × 100
+대체 재료 반영률(%) = Recipe Personalized.substituted_count
+                     ÷ Recipe Personalized.total_substitute_viewed_count × 100
+
+(tracking_version ≥ 5 필터 필수)
 ```
 
-**속성 정의:**
+전체 추천(대체 + 생략 + 조리법 변경) 반영률이 필요한 경우:
+```
+전체 반영률(%) = Recipe Personalized.applied_replacement_count
+                ÷ Recipe Personalized.total_replacement_viewed_count × 100
+```
+
+#### 추천 타입별 집계 구조
+
+| 추천 타입 | `Replacement Viewed.replacement_type` | 반영 여부 속성 | 집계 필드 |
+|-----------|---------------------------------------|----------------|-----------|
+| 대체 재료 | `substitute` | `verdict.judgement = "substitute"` | `substituted_count` |
+| 생략 | `omit` | `verdict.judgement = "optional"` | `omitted_count` |
+| 조리법 변경 | `method_change` | `verdict.judgement = "method_change"` | `method_changed_count` |
+
+#### 세부 분석 가능 지표
+
+| 지표 | 계산식 | 필터 조건 |
+|------|--------|-----------|
+| 대체 재료 반영률 | `substituted_count / total_substitute_viewed_count` | `total_substitute_viewed_count > 0` |
+| 전체 반영률 | `applied_replacement_count / total_replacement_viewed_count` | `total_replacement_viewed_count > 0` |
+| 사용자 직접 수용률 | `accepted_replacement_count / total_substitute_viewed_count` | `total_substitute_viewed_count > 0` |
+| 사용자 직접 거절률 | `rejected_replacement_count / total_substitute_viewed_count` | `total_substitute_viewed_count > 0` |
+| 자동 적용 비율 | `auto_applied_count / substituted_count` | `substituted_count > 0` |
+
+#### 속성 정의
 
 | 속성 | 이벤트 | 의미 |
 |------|--------|------|
-| `total_replacement_viewed_count` | `Recipe Personalized`, `Personalization Requested` | 화면에 노출된 고유 추천 카드 수 (맞춤화 버튼 클릭 시점) |
-| `applied_replacement_count` | `Recipe Personalized` | AI가 최종 반영한 총 변경 수 (sub + omit + method) |
+| `total_substitute_viewed_count` | `Recipe Personalized`, `Personalization Requested` | 노출된 대체 재료 카드 수 (replacement_type=substitute만) ← v5 신규 |
+| `total_replacement_viewed_count` | `Recipe Personalized`, `Personalization Requested` | 노출된 전체 추천 카드 수 (substitute + omit + method_change) |
+| `substituted_count` | `Recipe Personalized` | AI가 대체 처리한 수 |
+| `omitted_count` | `Recipe Personalized` | AI가 생략 처리한 수 |
+| `method_changed_count` | `Recipe Personalized` | AI가 조리법 변경 처리한 수 |
+| `applied_replacement_count` | `Recipe Personalized` | AI가 반영한 총 변경 수 (sub + omit + method) |
 | `accepted_replacement_count` | `Recipe Personalized` | 사용자가 "있어요"를 명시적으로 선택한 수 |
 | `rejected_replacement_count` | `Recipe Personalized` | 사용자가 "없어요"를 명시적으로 선택한 수 |
 | `auto_applied_count` | `Recipe Personalized` | 사용자 명시 없이 AI가 substitute 처리한 수 |
 
-**세부 집계 구분:**
+#### 코드 변경 내역 (v4 → v5)
 
-| 단계 | 이벤트 | 집계 방법 |
-|------|--------|-----------|
-| 추천 노출 | `Replacement Viewed` (고유 `replacement_id` per `journey_id`) | Mixpanel Insight에서 unique count |
-| 사용자 수용 | `Replacement Status Set (status=have)` | event count |
-| 사용자 거절 | `Replacement Status Set (status=dont_have)` | event count |
-| 최종 반영 | `Recipe Personalized.applied_replacement_count` | 속성값 평균/합계 |
-| 전체 반영률 | `applied_replacement_count / total_replacement_viewed_count` | Mixpanel Formula |
+1. `Replacement Viewed.replacement_type`: `method_change`, `method_change_fallback` displayState를 `"substitute"`에서 `"method_change"`로 분리
+2. `viewedReplacementsRef`: `Set<string>` → `Map<string, "substitute" | "omit" | "method_change">`로 변경하여 타입별 카운트 가능
+3. `total_substitute_viewed_count` 신규 추가: `Personalization Requested` 및 `Recipe Personalized` 세 경로(API/캐시/데모) 모두 적용
 
-**코드 변경 내역:** `total_replacement_viewed_count: viewedReplacementsRef.current.size`를 `Personalization Requested`와 `Recipe Personalized` 세 경로(API/캐시/데모)에 추가.
+#### 기존 데이터 활용 범위
 
-**기존 데이터 활용 범위:**
-- tracking_version ≥ 3: `Replacement Viewed` 이벤트 존재, 고유 카운트 별도 집계 필요
-- tracking_version ≥ 4 (현재): `total_replacement_viewed_count`로 단일 이벤트에서 반영률 계산 가능
+- tracking_version ≤ 3: `Replacement Viewed` 이벤트 존재, 고유 카운트 별도 집계 필요
+- tracking_version 4: `total_replacement_viewed_count` 단일 이벤트 계산 가능, 단 `method_change` 카드가 `substitute`에 혼입됨
+- tracking_version ≥ 5: `total_substitute_viewed_count`로 대체 재료만의 반영률 단일 이벤트 계산 가능
 
-**Mixpanel 보고서 설정 (Insights):**
+#### Mixpanel 보고서 설정
 
+**대체 재료 반영률 (Insights):**
 1. Insights 보고서 생성
-2. Metric A: `Recipe Personalized` → `applied_replacement_count` (평균)
-3. Metric B: `Recipe Personalized` → `total_replacement_viewed_count` (평균)
-4. Formula: A ÷ B × 100 → 반영률(%)
-5. Breakdown: `input_type`, `from_cache`
-6. Filter: `total_replacement_viewed_count > 0` (추천이 노출된 세션만)
+2. Metric A: `Recipe Personalized` → `substituted_count` (평균)
+3. Metric B: `Recipe Personalized` → `total_substitute_viewed_count` (평균)
+4. Formula: A ÷ B × 100 → 대체 재료 반영률(%)
+5. Filter: `total_substitute_viewed_count > 0` **AND** `tracking_version = "5"`
+6. Breakdown: `input_type` (sample / image / text)
 
-**측정 한계:**
-- `total_replacement_viewed_count`는 사용자가 맞춤화 버튼을 누르는 시점의 스냅샷. 버튼을 누르기 전에 excluded를 되돌려 카드가 사라진 경우 반영되지 않음
-- `auto_applied_count`: AI가 사용자의 명시적 선택 없이 substitute 처리한 경우 (replacementStatus가 "unconfirmed")
+**사용자 직접 수용률 vs 자동 적용 비율 (Insights):**
+1. Metric A: `accepted_replacement_count / total_substitute_viewed_count` (Formula)
+2. Metric B: `auto_applied_count / substituted_count` (Formula)
+3. 두 값이 더해지면 사용자 명시 + 자동의 전체 대체 처리율
+
+**추천 타입별 노출 분포 (Insights):**
+1. `Replacement Viewed` count → Breakdown by `replacement_type`
+2. `substitute` / `omit` / `method_change` 비율 확인
+3. Filter: `tracking_version = "5"` (v5부터 method_change 정확히 분리됨)
+
+**개선 전후 반영률 비교:**
+1. `review_version` breakdown으로 UI 개선 전후 반영률 차이 확인
+2. `tracking_version = "5"` 필터 필수 (v4 이전과 혼합 비교 금지)
+
+#### 측정 한계
+
+- `total_substitute_viewed_count`는 맞춤화 버튼 클릭 시점의 스냅샷. 사용자가 excluded를 되돌려 카드가 사라진 후 다시 추가한 경우 중간 값이 Map에 남아 있을 수 있음
+- `substituted_count`는 AI 판정 기준. 사용자가 노출된 카드 모두에 "없어요"를 눌러도 AI가 대체를 적용한 경우(`auto_applied_count`) 분자에 포함됨
+- `auto_applied_count`: 사용자가 명시적으로 선택하지 않은 경우로, 자동 처리 비율이 높으면 반영률의 의미가 희석됨
+- 결과 미완료(맞춤화 버튼을 누르지 않은) 세션은 집계에서 제외됨 (`Recipe Personalized` 발생 시에만 집계)
 
 ---
 
