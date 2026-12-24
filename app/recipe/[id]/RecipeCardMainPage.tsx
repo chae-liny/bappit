@@ -334,6 +334,30 @@ function RecipeCardDisplay({
   );
 }
 
+// ─── 브라우저 감지 유틸리티 ───────────────────────────────────────────────────
+
+function getBrowserType(): string {
+  if (typeof navigator === "undefined") return "unknown";
+  const ua = navigator.userAgent;
+  if (/KAKAOTALK/i.test(ua)) return "kakao";
+  if (/NAVER\(/.test(ua)) return "naver";
+  if (/Instagram/i.test(ua)) return "instagram";
+  if (/Line/i.test(ua)) return "line";
+  if (/FB_IAB|FBIOS/i.test(ua)) return "facebook";
+  if (/SamsungBrowser/i.test(ua)) return "samsung";
+  if (/Edge|Edg\//i.test(ua)) return "edge";
+  if (/Firefox/i.test(ua)) return "firefox";
+  if (/Chrome/i.test(ua) && !/Chromium/i.test(ua)) return "chrome";
+  if (/Safari/i.test(ua) && !/Chrome/i.test(ua)) return "safari";
+  return "unknown";
+}
+
+function isInAppBrowser(): boolean {
+  if (typeof navigator === "undefined") return false;
+  const ua = navigator.userAgent;
+  return /KAKAOTALK|NAVER\(|Instagram|Line|FB_IAB|FBIOS/i.test(ua);
+}
+
 // ─── Main page ────────────────────────────────────────────────────────────────
 
 export default function RecipeCardMainPage({ recipeId }: { recipeId: string }) {
@@ -373,6 +397,7 @@ export default function RecipeCardMainPage({ recipeId }: { recipeId: string }) {
       entry_source: entrySource,
       journey_id: loaded.journeyId,
       input_type: loaded.inputType ?? "image",
+      applied_replacement_count: loaded.verdict?.changes?.length ?? 0,
     });
   }, [recipeId, router, entrySource]);
 
@@ -418,7 +443,14 @@ export default function RecipeCardMainPage({ recipeId }: { recipeId: string }) {
     if (!cardRef.current || isExporting) return;
 
     const recipeType = showTabs && activeTab === "personalized" ? "personalized" : "original";
-    trackEvent("Recipe Export Requested", { recipe_type: recipeType, recipe_id: recipeId, input_type: state?.inputType ?? "image" });
+    trackEvent("Recipe Export Requested", {
+      recipe_type: recipeType,
+      recipe_id: recipeId,
+      input_type: state?.inputType ?? "image",
+      journey_id: state?.journeyId,
+      browser_type: getBrowserType(),
+      is_in_app_browser: isInAppBrowser(),
+    });
 
     setIsExporting(true);
     setExportError(null);
@@ -483,7 +515,17 @@ export default function RecipeCardMainPage({ recipeId }: { recipeId: string }) {
           const file = new File([blob], makeFilename(0), { type: "image/png" });
           if (navigator.canShare({ files: [file] })) {
             await navigator.share({ files: [file], title: `${baseTitle} 레시피` });
-            trackEvent("Recipe Exported", { export_method: "share", recipe_type: recipeType, recipe_id: recipeId, entry_source: entrySource, journey_id: state?.journeyId, input_type: state?.inputType ?? "image", pages: 1 });
+            trackEvent("Recipe Exported", {
+              export_method: "share",
+              recipe_type: recipeType,
+              recipe_id: recipeId,
+              entry_source: entrySource,
+              journey_id: state?.journeyId,
+              input_type: state?.inputType ?? "image",
+              pages: 1,
+              browser_type: getBrowserType(),
+              is_in_app_browser: isInAppBrowser(),
+            });
             return;
           }
         } catch (shareErr) {
@@ -525,10 +567,23 @@ export default function RecipeCardMainPage({ recipeId }: { recipeId: string }) {
         journey_id: state?.journeyId,
         input_type: state?.inputType ?? "image",
         pages: pages.length,
+        browser_type: getBrowserType(),
+        is_in_app_browser: isInAppBrowser(),
       });
     } catch {
       setExportError("이미지를 저장하지 못했어요. 다시 시도해 주세요.");
-      trackEvent("Recipe Export Failed", { fail_reason: "export_error", recipe_type: recipeType, recipe_id: recipeId, entry_source: entrySource, journey_id: state?.journeyId, input_type: state?.inputType ?? "image" });
+      trackEvent("Recipe Export Failed", {
+        error_type: "image_generation_failed",
+        failure_stage: "image_generation",
+        recipe_type: recipeType,
+        recipe_id: recipeId,
+        entry_source: entrySource,
+        journey_id: state?.journeyId,
+        input_type: state?.inputType ?? "image",
+        browser_type: getBrowserType(),
+        is_in_app_browser: isInAppBrowser(),
+        export_method: isIOSWeb() ? "share" : "download",
+      });
     } finally {
       setIsExporting(false);
     }

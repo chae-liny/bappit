@@ -1,6 +1,7 @@
 "use client";
 
 import type { Mixpanel } from "mixpanel-browser";
+import { TRACKING_VERSION, HOME_VERSION, REVIEW_VERSION } from "./analytics-config";
 
 let instance: Mixpanel | null = null;
 let initPromise: Promise<Mixpanel | null> | null = null;
@@ -44,7 +45,14 @@ async function getInitializedMixpanel(): Promise<Mixpanel | null> {
     // 실제 사용자를 자동으로 internal로 분류하지 않음
     const is_internal = window.localStorage.getItem("bappit_internal") === "true";
 
-    mixpanel.register({ environment: env, app_version, tracking_version: "2", is_internal });
+    mixpanel.register({
+      environment: env,
+      app_version,
+      tracking_version: TRACKING_VERSION,
+      home_version: HOME_VERSION,
+      review_version: REVIEW_VERSION,
+      is_internal,
+    });
     instance = mixpanel;
     return mixpanel;
   })();

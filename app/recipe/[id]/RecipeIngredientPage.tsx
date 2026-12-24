@@ -326,6 +326,15 @@ export default function RecipeIngredientPage({ recipeId }: { recipeId: string })
   const pendingAutoScrollId = useRef<string | null>(null);
   const highlightTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
+  // 재료 확인 화면 진입 시각 (소요 시간 계산용)
+  const reviewStartTimeRef = useRef<number>(Date.now());
+
+  // 대체 추천 항목 노출 집계 (중복 방지)
+  const viewedReplacementsRef = useRef<Set<string>>(new Set());
+
+  // 재료 선택 변경 횟수 (Personalization Requested 속성용)
+  const selectionChangeCountRef = useRef(0);
+
   // ── Load ──
 
   useEffect(() => {
@@ -361,13 +370,62 @@ export default function RecipeIngredientPage({ recipeId }: { recipeId: string })
       const canonicalIds = selectKeyIngredientIds(rawIngredients);
       saveRecipe({ ...loaded, canonicalKeyIngredientIds: canonicalIds });
     }
+    reviewStartTimeRef.current = Date.now();
     trackEvent("Ingredient Review Viewed", {
       ingredient_count: loaded.extraction.ingredients.length,
       recipe_id: recipeId,
       journey_id: loaded.journeyId,
       input_type: loaded.inputType ?? "image",
+      missing_ingredient_count: (loaded.excluded ?? []).length,
     });
   }, [recipeId, router]);
+
+  // Replacement Viewed: 대체 추천 카드가 화면에 50% 이상 노출될 때 최초 1회 기록
+  useEffect(() => {
+    if (!state || excluded.length === 0) return;
+
+    const observers: IntersectionObserver[] = [];
+
+    document.querySelectorAll<HTMLElement>("[data-replacement-id]").forEach((el) => {
+      const id = el.dataset.replacementId;
+      if (!id || viewedReplacementsRef.current.has(id)) return;
+
+      const ing = ingredients.find((i) => i.id === id);
+      if (!ing) return;
+
+      const ds = getDisplayState(ing, excluded, ingredients, replacementStatus);
+      if (ds === "not_excluded" || ds === "essential_missing") return;
+
+      const replacementType =
+        ds === "optional" || ds === "optional_fallback" || ds === "substitute_omitted"
+          ? "omit"
+          : "substitute";
+
+      const obs = new IntersectionObserver(
+        ([entry]) => {
+          if (entry.isIntersecting && !viewedReplacementsRef.current.has(id)) {
+            viewedReplacementsRef.current.add(id);
+            const replacementCount = document.querySelectorAll("[data-replacement-id]").length;
+            trackEvent("Replacement Viewed", {
+              input_type: state.inputType ?? "image",
+              journey_id: state.journeyId,
+              recipe_id: recipeId,
+              replacement_id: id,
+              replacement_count: replacementCount,
+              replacement_type: replacementType,
+              missing_ingredient_count: excluded.length,
+            });
+            obs.disconnect();
+          }
+        },
+        { threshold: 0.5 }
+      );
+      obs.observe(el);
+      observers.push(obs);
+    });
+
+    return () => observers.forEach((o) => o.disconnect());
+  }, [excluded, ingredients, replacementStatus, state, recipeId]);
 
   const persist = useCallback((patch: Partial<RecipeState>) => {
     setState((prev) => {
@@ -508,6 +566,7 @@ export default function RecipeIngredientPage({ recipeId }: { recipeId: string })
 
   function toggleExcluded(id: string) {
     const ing = ingredients.find((i) => i.id === id);
+    selectionChangeCountRef.current += 1;
     if (excluded.includes(id)) {
       pendingAutoScrollId.current = null;
       // 제외 해제: 해당 재료 삭제 + 다른 카드 후보 변경 감지
@@ -532,6 +591,8 @@ export default function RecipeIngredientPage({ recipeId }: { recipeId: string })
         is_selected: false,
         excluded_count: newExcluded.length,
         recipe_id: recipeId,
+        journey_id: state?.journeyId,
+        input_type: state?.inputType ?? "image",
       });
     } else {
       pendingAutoScrollId.current = id;
@@ -556,6 +617,8 @@ export default function RecipeIngredientPage({ recipeId }: { recipeId: string })
         is_selected: true,
         excluded_count: newExcluded.length,
         recipe_id: recipeId,
+        journey_id: state?.journeyId,
+        input_type: state?.inputType ?? "image",
       });
     }
   }
@@ -571,6 +634,9 @@ export default function RecipeIngredientPage({ recipeId }: { recipeId: string })
       ingredient_name: ing?.name,
       status: s,
       recipe_id: recipeId,
+      journey_id: state?.journeyId,
+      input_type: state?.inputType ?? "image",
+      replacement_id: ingId,
     });
   }
 
@@ -700,7 +766,15 @@ export default function RecipeIngredientPage({ recipeId }: { recipeId: string })
       verdictId: verdictIdResult,
       verdictSource: "basic",
     });
-    trackEvent("Basic Recipe Saved", { recipe_id: recipeId, excluded_count: excluded.length, journey_id: state?.journeyId, input_type: state?.inputType ?? "image" });
+    trackEvent("Basic Recipe Saved", {
+      recipe_id: recipeId,
+      excluded_count: excluded.length,
+      journey_id: state?.journeyId,
+      input_type: state?.inputType ?? "image",
+      missing_ingredient_count: excluded.length,
+      selection_change_count: selectionChangeCountRef.current,
+      review_duration_ms: Date.now() - reviewStartTimeRef.current,
+    });
     router.push(`/recipe/${recipeId}/card?tab=original&from=generation`);
   }
 
@@ -715,6 +789,9 @@ export default function RecipeIngredientPage({ recipeId }: { recipeId: string })
       recipe_id: recipeId,
       journey_id: state?.journeyId,
       input_type: state?.inputType ?? "image",
+      missing_ingredient_count: excluded.length,
+      selection_change_count: selectionChangeCountRef.current,
+      review_duration_ms: Date.now() - reviewStartTimeRef.current,
     });
 
     setIsPersonalizing(true);
@@ -830,6 +907,9 @@ export default function RecipeIngredientPage({ recipeId }: { recipeId: string })
         substituted_count: substituted,
         omitted_count: omitted,
         method_changed_count: methodChanged,
+        accepted_replacement_count: substituted,
+        applied_replacement_count: substituted + omitted + methodChanged,
+        auto_applied_count: 0,
         recipe_id: recipeId,
         journey_id: state?.journeyId,
         input_type: state?.inputType ?? "image",
@@ -1005,6 +1085,7 @@ export default function RecipeIngredientPage({ recipeId }: { recipeId: string })
                       <div
                         key={id}
                         id={`detail-${id}`}
+                        {...(!isEssential ? { "data-replacement-id": id } : {})}
                         className="rounded-lg bg-bg-layer-default overflow-hidden animate-in fade-in-0 slide-in-from-bottom-2 duration-200"
                       >
                         {/* 카드 헤더 */}

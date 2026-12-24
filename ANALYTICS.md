@@ -1,0 +1,497 @@
+# 밥핏 Analytics 가이드
+
+> **tracking_version 3** 기준 (2026-12-24 적용)
+> 이전 버전(2 이하)과 현재 데이터를 Mixpanel에서 `tracking_version` 필터로 구분할 수 있습니다.
+
+---
+
+## 버전 관리
+
+| 상수 | 파일 | 현재값 | 의미 |
+|------|------|--------|------|
+| `TRACKING_VERSION` | `lib/analytics-config.ts` | `"3"` | 이벤트 수집 구조 버전 |
+| `HOME_VERSION` | `lib/analytics-config.ts` | `"v1"` | 홈 화면 UI 버전 |
+| `REVIEW_VERSION` | `lib/analytics-config.ts` | `"v1"` | 재료 확인 화면 UI 버전 |
+
+**디자인 개선 전후 비교 방법:**
+- 홈 화면만 개선 → `HOME_VERSION`만 `"v2"`로 올린다.
+- 재료 확인 화면만 개선 → `REVIEW_VERSION`만 `"v2"`로 올린다.
+- Mixpanel Funnel/Insight에서 `home_version = v1` vs `v2`로 세그먼트 분리.
+
+모든 Mixpanel 이벤트에는 Mixpanel super property로 `tracking_version`, `home_version`, `review_version`, `app_version`, `environment`, `is_internal`이 자동 포함됩니다.
+
+---
+
+## 이벤트 전체 목록
+
+### 홈 화면 이벤트
+
+#### Home CTA Viewed
+**발생 조건:** 홈 화면의 주요 CTA가 화면에 50% 이상 노출될 때 (탭 활성 상태에서만, 동일 방문 1회)  
+**구현:** IntersectionObserver (threshold: 0.5) + document.visibilityState 확인
+
+| 속성 | 타입 | 설명 |
+|------|------|------|
+| `cta_type` | string | `image_upload` / `text_input` / `sample_recipe` / `service_feedback` |
+| `source` | string | `"home"` 고정 |
+| `viewport_width` | number | 뷰포트 너비 (px) |
+| `viewport_height` | number | 뷰포트 높이 (px) |
+| `device_type` | string | `mobile` / `tablet` / `desktop` |
+| `home_view_id` | string | 홈 방문 식별자 (마운트마다 새 UUID) |
+
+**중복 방지:** `viewedCtasRef`(Set)로 동일 `home_view_id` 내 CTA별 최초 1회만 기록.
+
+---
+
+#### Home CTA Clicked *(service_feedback 전용)*
+**발생 조건:** 헤더 '의견 남기기' 버튼 클릭 시  
+**분석 목적:** `Feedback Sheet Opened`와 중복 합산 주의 — Mixpanel에서 이 이벤트는 "클릭" 단위, `Feedback Sheet Opened`는 "시트 열림" 단위. `Service Feedback Submitted`의 모수는 이 이벤트가 아닌 `Home CTA Viewed (cta_type=service_feedback)` 를 사용할 것.
+
+| 속성 | 타입 |
+|------|------|
+| `cta_type` | `"service_feedback"` |
+| `source` | `"home"` |
+| `home_view_id` | string |
+
+---
+
+#### Upload Picker Opened
+**발생 조건:** 이미지 업로드 카드 클릭 또는 '레시피 올리기' 버튼 클릭
+
+| 속성 | 타입 |
+|------|------|
+| `cta_type` | `"image_upload"` |
+| `source` | `"home"` |
+| `home_view_id` | string |
+
+**주의:** 업로드 카드 클릭과 내부 버튼 클릭 중 하나만 발생합니다 (stopPropagation 처리됨).
+
+---
+
+#### Text Input Opened *(신규)*
+**발생 조건:** '텍스트로 입력하기' 버튼 클릭 (텍스트 입력 화면 진입 직전)
+
+| 속성 | 타입 |
+|------|------|
+| `source` | `"home"` |
+| `input_type` | `"text"` |
+| `cta_type` | `"text_input"` |
+| `home_view_id` | string |
+
+---
+
+#### Upload File Selected
+**발생 조건:** 이미지 파일 선택창에서 파일을 선택했을 때 (유효성 검사 이전)
+
+| 속성 | 타입 |
+|------|------|
+| `input_type` | `"image"` |
+| `image_count` | number |
+| `selection_method` | `"picker"` / `"drop"` |
+| `upload_attempt_id` | string |
+| `home_view_id` | string |
+
+**실패율 계산 기준:** 이 이벤트가 모수. 같은 `upload_attempt_id`로 `Upload Failed`가 발생했는지 확인.
+
+---
+
+#### Upload Failed *(보완)*
+**발생 조건:** 이미지 선택 후 유효성 검사 실패 시
+
+| 속성 | 타입 | 값 예시 |
+|------|------|---------|
+| `input_type` | `"image"` | — |
+| `error_type` | string | `unsupported_format` / `file_too_large` |
+| `failure_stage` | string | `"validation"` |
+| `image_count` | number | — |
+| `file_size_mb` | number | 소수점 2자리 |
+| `file_format` | string | MIME 타입 |
+| `upload_attempt_id` | string | — |
+
+**현재 미구현 error_type:** `too_many_files` (현재 코드는 MAX_FILES 초과 시 묵시적 truncation, 오류 없음), `compression_failed` / `image_decode_failed` (AI 분석 실패는 `Recipe Extracted` 이벤트로 별도 집계).
+
+---
+
+#### Sample Recipe Started
+**발생 조건:** '샘플 레시피로 체험하기' 클릭
+
+| 속성 | 타입 |
+|------|------|
+| `input_type` | `"sample"` |
+| `sample_recipe_id` | string |
+| `journey_id` | string |
+| `source` | `"home"` |
+| `home_view_id` | string |
+
+---
+
+#### Recipe Submitted
+**발생 조건:** 이미지 업로드 또는 텍스트 입력 완료 후 분석 화면 이동
+
+| 속성 | 타입 |
+|------|------|
+| `input_type` | `"image"` / `"text"` |
+| `image_count` | number (image만) |
+| `recipe_id` | string |
+| `journey_id` | string |
+| `selection_method` | `"picker"` / `"drop"` (image만) |
+| `upload_attempt_id` | string (image만) |
+| `home_view_id` | string |
+
+---
+
+### 분석 화면 이벤트
+
+#### Recipe Extracted
+**발생 조건:** AI 추출 성공 또는 실패
+
+| 속성 | 타입 |
+|------|------|
+| `success` | boolean |
+| `input_type` | string |
+| `recipe_id` | string |
+| `journey_id` | string |
+| `from_cache` | boolean |
+| `source` | string (`"demo"` 등) |
+| `ingredient_count` | number (성공 시) |
+| `analysis_duration_ms` | number |
+| `attempt_id` | string |
+| `fail_reason` | string (실패 시) |
+| `image_count` | number (image만) |
+
+**AI 처리 시간 계산:** `analysis_duration_ms` 사용. 단, 이미지 압축 시간도 포함됨 (클라이언트 측 측정). 순수 API 시간은 서버 로그에서 별도 확인 필요.
+
+---
+
+#### Analysis Retried
+| 속성 | 타입 |
+|------|------|
+| `fail_reason` | string |
+| `attempt` | number |
+| `recipe_id` | string |
+| `journey_id` | string |
+| `auto` | boolean |
+| `prev_attempt_id` | string |
+
+---
+
+#### Analysis Exit Clicked
+| 속성 | 타입 |
+|------|------|
+| `fail_reason` | string |
+| `recipe_id` | string |
+| `journey_id` | string |
+
+---
+
+### 재료 확인 화면 이벤트
+
+#### Ingredient Review Viewed
+**발생 조건:** 재료 확인 화면 진입
+
+| 속성 | 타입 |
+|------|------|
+| `ingredient_count` | number |
+| `recipe_id` | string |
+| `journey_id` | string |
+| `input_type` | string |
+| `missing_ingredient_count` | number (복원된 세션의 경우 이전 선택값) |
+
+---
+
+#### Ingredient Selection Changed
+| 속성 | 타입 |
+|------|------|
+| `ingredient_name` | string |
+| `category` | string |
+| `importance` | string |
+| `is_selected` | boolean |
+| `excluded_count` | number |
+| `recipe_id` | string |
+| `journey_id` | string |
+| `input_type` | string |
+
+---
+
+#### Replacement Viewed *(신규)*
+**발생 조건:** 대체 추천 카드(`data-replacement-id` 속성이 있는 비필수 재료 카드)가 화면에 50% 이상 노출될 때 (동일 레시피 세션 내 카드별 1회)
+
+| 속성 | 타입 | 설명 |
+|------|------|------|
+| `input_type` | string | — |
+| `journey_id` | string | — |
+| `recipe_id` | string | — |
+| `replacement_id` | string | 재료 ID (개인정보 미포함) |
+| `replacement_count` | number | 현재 화면에 노출된 추천 카드 수 |
+| `replacement_type` | string | `substitute` / `omit` |
+| `missing_ingredient_count` | number | 현재 excluded 재료 수 |
+
+**replacement_type 정의:**
+- `substitute`: 대체 재료가 있거나 조리법 변경 (substitute_*, method_change_* 상태)
+- `omit`: 없어도 무방 또는 생략 가능 (optional, optional_fallback, substitute_omitted 상태)
+
+**필수 재료(`essential_missing` 상태)는 추적하지 않음** — 대체 추천이 없는 항목.
+
+---
+
+#### Replacement Status Set
+**발생 조건:** 대체 추천에 대한 사용자 선택 (있어요/없어요)
+
+| 속성 | 타입 |
+|------|------|
+| `ingredient_name` | string |
+| `status` | string |
+| `recipe_id` | string |
+| `journey_id` | string |
+| `input_type` | string |
+| `replacement_id` | string |
+
+**수용률 계산:** `Replacement Viewed` (노출) → `Replacement Status Set (status=have)` (수용). 단, 사용자가 명시적으로 선택한 경우만. 자동 적용은 없음.
+
+---
+
+#### Personalization Requested
+| 속성 | 타입 |
+|------|------|
+| `excluded_count` | number |
+| `missing_ingredient_count` | number |
+| `selection_change_count` | number |
+| `review_duration_ms` | number |
+| `attempt_id` | string |
+| `recipe_id` | string |
+| `journey_id` | string |
+| `input_type` | string |
+
+**`review_duration_ms` 주의:** 화면 방치 시간 포함 가능. 백그라운드 전환이 있었다면 과대 측정될 수 있음.
+
+---
+
+#### Personalization Failed
+| 속성 | 타입 |
+|------|------|
+| `error_code` | string |
+| `attempt_id` | string |
+| `recipe_id` | string |
+| `journey_id` | string |
+| `input_type` | string |
+
+---
+
+#### Recipe Personalized
+| 속성 | 타입 |
+|------|------|
+| `excluded_count` | number |
+| `substituted_count` | number |
+| `omitted_count` | number |
+| `method_changed_count` | number |
+| `accepted_replacement_count` | number | substituted_count와 동일 (명시적 substitute 선택) |
+| `applied_replacement_count` | number | substituted + omitted + method_changed |
+| `auto_applied_count` | number | 항상 0 (자동 적용 UI 없음) |
+| `recipe_id` | string |
+| `journey_id` | string |
+| `input_type` | string |
+| `from_cache` | boolean |
+| `attempt_id` | string |
+| `personalization_duration_ms` | number |
+
+---
+
+#### Basic Recipe Saved
+| 속성 | 타입 |
+|------|------|
+| `recipe_id` | string |
+| `excluded_count` | number |
+| `missing_ingredient_count` | number |
+| `selection_change_count` | number |
+| `review_duration_ms` | number |
+| `journey_id` | string |
+| `input_type` | string |
+
+---
+
+### 레시피 카드 화면 이벤트
+
+#### Recipe Card Viewed
+| 속성 | 타입 |
+|------|------|
+| `recipe_id` | string |
+| `recipe_type` | `"original"` / `"personalized"` |
+| `entry_source` | `"generation"` / `"recipe_book"` |
+| `journey_id` | string |
+| `input_type` | string |
+| `applied_replacement_count` | number |
+
+---
+
+#### Recipe Tab Switched
+| 속성 | 타입 |
+|------|------|
+| `to` | `"original"` / `"personalized"` |
+| `recipe_id` | string |
+
+---
+
+#### Recipe Export Requested
+| 속성 | 타입 |
+|------|------|
+| `recipe_type` | string |
+| `recipe_id` | string |
+| `input_type` | string |
+| `journey_id` | string |
+| `browser_type` | string |
+| `is_in_app_browser` | boolean |
+
+---
+
+#### Recipe Exported
+**발생 조건:** 이미지 내보내기 완료 (다운로드 요청 완료 또는 iOS 공유 시트 성공)
+
+| 속성 | 타입 |
+|------|------|
+| `export_method` | `"share"` / `"download"` |
+| `recipe_type` | string |
+| `recipe_id` | string |
+| `entry_source` | string |
+| `journey_id` | string |
+| `input_type` | string |
+| `pages` | number |
+| `browser_type` | string |
+| `is_in_app_browser` | boolean |
+
+**⚠️ 측정 한계:** `download` 방식은 브라우저가 실제 갤러리 저장 완료를 콜백으로 알리지 않습니다. 이 이벤트는 "다운로드 요청 완료"를 의미하며, 실제 사용자 갤러리 저장 여부는 확인 불가.
+
+---
+
+#### Recipe Export Failed
+| 속성 | 타입 |
+|------|------|
+| `error_type` | string (`image_generation_failed`) |
+| `failure_stage` | string (`image_generation`) |
+| `export_method` | string |
+| `recipe_type` | string |
+| `recipe_id` | string |
+| `entry_source` | string |
+| `journey_id` | string |
+| `input_type` | string |
+| `browser_type` | string |
+| `is_in_app_browser` | boolean |
+
+**감지 가능한 실패만 집계:** 사용자가 iOS 공유 시트를 직접 취소한 경우(`AbortError`)는 실패로 집계하지 않음.
+
+---
+
+### 피드백 이벤트
+
+#### Feedback Sheet Opened
+*(의견 남기기 시트)*
+| 속성 | 타입 |
+|------|------|
+| `source` | string |
+| `page` | string |
+
+---
+
+#### Service Feedback Submitted
+| 속성 | 타입 |
+|------|------|
+| `opinion_length` | number |
+| `text_length` | number |
+| `source` | string |
+| `opinion_id` | string |
+| *(opinion_text 마스킹 버전)* | — |
+
+---
+
+#### Feedback Viewed / Feedback Rating Selected / Feedback Submitted
+레시피 카드 하단 만족도 피드백. `input_type`, `recipe_id`, `recipe_type` 포함.
+
+---
+
+## Journey 흐름 연결
+
+동일한 `journey_id`로 연결되는 이벤트 흐름:
+
+```
+① 홈 방문
+   └─ Home CTA Viewed (home_view_id)
+   └─ Upload Picker Opened (home_view_id) → Upload File Selected (upload_attempt_id)
+      └─ Recipe Submitted (journey_id 생성, upload_attempt_id)
+         └─ Recipe Extracted (journey_id)
+            └─ Ingredient Review Viewed (journey_id)
+               └─ Replacement Viewed (journey_id, replacement_id)
+               └─ Replacement Status Set (journey_id, replacement_id)
+               └─ Personalization Requested (journey_id)
+                  └─ Recipe Personalized (journey_id)
+                     └─ Recipe Card Viewed (journey_id)
+                        └─ Recipe Export Requested (journey_id)
+                        └─ Recipe Exported / Recipe Export Failed (journey_id)
+                        └─ Feedback Viewed / Feedback Submitted
+
+② 샘플 체험 흐름
+   └─ Sample Recipe Started (journey_id A)
+      └─ (기존 journey_id A로 계속)
+   └─ 직접 제출 시 → Recipe Submitted (journey_id B, 새 UUID)
+      (동일 사용자이지만 별개 journey_id — Mixpanel distinct_id로 연결)
+```
+
+**새로운 분석 시작 조건:** `processFiles()` 또는 `handleSampleStart()` 호출 시 새 `journeyId = crypto.randomUUID()` 생성.  
+**재시도는 같은 journey_id 유지:** `Analysis Retried`의 `prev_attempt_id`로 이전 시도와 연결.
+
+---
+
+## 지표별 계산식
+
+| # | 지표 | 분자 | 분모 | 단위 |
+|---|------|------|------|------|
+| 01 | 홈 주요 CTA별 노출률 | Home CTA Viewed (cta_type=X) | 홈 방문 (home_view_id distinct) | 방문 |
+| 02 | CTA 노출 대비 클릭률 | 클릭 이벤트* | Home CTA Viewed (동일 cta_type) | 방문 |
+| 03 | 이미지 선택 대비 제출 전환율 | Recipe Submitted (input_type=image) | Upload File Selected | 시도 |
+| 04 | 텍스트 진입 대비 제출 전환율 | Recipe Submitted (input_type=text) | Text Input Opened | 진입 |
+| 05 | 샘플 후 직접 제출 전환율 | Recipe Submitted (input_type≠sample) | 동일 distinct_id 중 Sample Recipe Started 있음 | 사용자 |
+| 06 | 레시피 제출 후 결과 도달률 | Recipe Card Viewed | Recipe Submitted | journey_id |
+| 07 | 첫 결과 도달 시간 중앙값 | Recipe Card Viewed.timestamp − Recipe Submitted.timestamp | — | journey_id |
+| 08 | AI 분석 소요 시간 중앙값 | Recipe Extracted.analysis_duration_ms | — | 시도 |
+| 09 | 재료 확인 소요 시간 중앙값 | Personalization Requested.review_duration_ms | — | journey_id |
+| 10 | 대체 재료 추천 노출률 | Replacement Viewed ≥1 인 journey_id | Ingredient Review Viewed | journey_id |
+| 11 | 대체 재료 최종 반영률 | Recipe Personalized.applied_replacement_count > 0 | Replacement Viewed 있음 | journey_id |
+| 12 | 맞춤 레시피 도달률 | Recipe Card Viewed (recipe_type=personalized) | Ingredient Review Viewed | journey_id |
+| 13 | 이미지 업로드 실패율 | Upload Failed | Upload File Selected | upload_attempt_id |
+| 14 | 이미지 내보내기 요청률 | Recipe Export Requested | Recipe Card Viewed | journey_id |
+| 14b | 감지 가능한 내보내기 실패율 | Recipe Export Failed | Recipe Export Requested | journey_id |
+| 15 | 입력 방식별 만족도 | Feedback Submitted.rating (by input_type) | Feedback Viewed | journey_id |
+| 16 | 디자인 개선 전후 전환율 | 지표 06 등 (by home_version/review_version) | — | — |
+
+*CTA별 클릭 이벤트:
+- `image_upload` → `Upload Picker Opened`
+- `text_input` → `Text Input Opened`
+- `sample_recipe` → `Sample Recipe Started`
+- `service_feedback` → `Home CTA Clicked (cta_type=service_feedback)`
+
+---
+
+## 측정 한계 및 주의사항
+
+1. **review_duration_ms**: 화면 방치, 백그라운드 전환 시 과대 측정될 수 있습니다. `visibilitychange` 기반 보정이 없으므로 중앙값(median) 사용을 권장합니다.
+
+2. **Recipe Exported (download)**: 실제 갤러리 저장 여부 미확인 — "다운로드 요청 완료" 의미.
+
+3. **restricted_ingredient_count**: 현재 버전의 UI에 "못 먹어요" 명시적 선택 기능이 없어 미수집. 모든 `excluded` 재료는 "없어요" 처리.
+
+4. **upload_attempt_id ↔ journey_id 연결**: `Upload Picker Opened`는 `journey_id` 생성 이전에 발생합니다. `upload_attempt_id`로 `Upload File Selected`와 `Recipe Submitted`를 연결하세요.
+
+5. **too_many_files 오류**: 현재 코드에서 MAX_FILES(3장) 초과 시 묵시적 truncation이 발생하며 `Upload Failed` 이벤트가 발생하지 않습니다.
+
+6. **샘플 체험 후 직접 제출**: 별도 `journey_id`를 사용하므로 Mixpanel Funnel에서 연결되지 않습니다. 동일 `distinct_id`를 기준으로 별도 분석하세요.
+
+7. **input_type 연속성**: `journey_id`가 sessionStorage(`recipe-store`)에 저장되므로 새로고침·뒤로가기에서도 유지됩니다. 샘플 체험 후 새 레시피 제출 시 `processFiles()`에서 새 `journeyId`가 생성되므로 이전 `sample` 값이 덮어쓰이지 않습니다.
+
+---
+
+## Mixpanel에서 추가 구성이 필요한 보고서
+
+1. **홈 CTA Funnel**: `Home CTA Viewed` → 클릭 이벤트 → `Recipe Submitted` → `Recipe Card Viewed`
+2. **대체 재료 수용 Funnel**: `Replacement Viewed` → `Replacement Status Set` → `Recipe Personalized`
+3. **입력 방식별 만족도**: `Feedback Submitted` breakdown by `input_type`
+4. **디자인 버전 비교**: `home_version` / `review_version`으로 세그먼트 분리 후 전환율 비교
+5. **내보내기 실패 브라우저별 분포**: `Recipe Export Failed` breakdown by `browser_type`, `is_in_app_browser`
+6. **is_internal 필터**: 내부 테스트 기기 제외용 (`is_internal = false` 필터 기본 적용 권장)
