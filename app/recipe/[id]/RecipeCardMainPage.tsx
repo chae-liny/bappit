@@ -600,7 +600,7 @@ export default function RecipeCardMainPage({ recipeId }: { recipeId: string }) {
   return (
     <div className="min-h-dvh sm:min-h-full flex flex-col bg-bg-brand-weak">
       {/* Header */}
-      <div className="sticky top-0 z-20 px-page-x py-4 pt-[calc(1rem+env(safe-area-inset-top))] flex items-center gap-3">
+      <div className="sticky top-0 z-20 bg-bg-brand-weak px-page-x py-4 pt-[calc(1rem+env(safe-area-inset-top))] flex items-center gap-3">
         <button
           onClick={() => router.back()}
           className="text-fg-neutral-secondary hover:text-fg-neutral-primary transition-colors"
