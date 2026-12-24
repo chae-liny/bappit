@@ -14,8 +14,31 @@ const pretendard = localFont({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL("https://bappit.vercel.app"),
   title: "밥핏 — 저장한 레시피, 내게 딱 맞게.",
   description: "SNS 레시피 캡처를 올리면 카드로 정리하고, 내 재료에 맞게 바꿔드려요.",
+  openGraph: {
+    title: "밥핏(bappit) | 캡처만 해둔 레시피, 내 재료에 딱 맞게",
+    description: "없는 재료는 대체하거나 빼고, 내 재료에 맞는 레시피를 한 장으로 정리해 드려요.",
+    url: "https://bappit.vercel.app/",
+    siteName: "밥핏(bappit)",
+    images: [
+      {
+        url: "/opengraph-image.png",
+        width: 1200,
+        height: 630,
+        alt: "SNS 레시피를 내 재료에 맞게 변경하고 한 장의 레시피 카드로 정리한 예시",
+      },
+    ],
+    locale: "ko_KR",
+    type: "website",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "밥핏(bappit) | 캡처만 해둔 레시피, 내 재료에 딱 맞게",
+    description: "없는 재료는 대체하거나 빼고, 내 재료에 맞는 레시피를 한 장으로 정리해 드려요.",
+    images: ["/opengraph-image.png"],
+  },
 };
 
 export const viewport: Viewport = {
