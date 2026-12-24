@@ -287,7 +287,13 @@ export default function AnalyzingPage({ recipeId }: { recipeId: string }) {
       if ((err as Error)?.name === "AbortError") return;
       analysisStarted.current = false;
 
-      const errorCode = (err as Error)?.message ?? "extraction_failed";
+      const KNOWN_ERROR_CODES = new Set([
+        "extraction_failed", "service_unavailable", "quota_exceeded",
+        "gemini_timeout", "steps_normalization_failed", "image_too_large",
+        "unsupported_format", "no_ingredients_found", "load",
+      ]);
+      const rawMsg = (err as Error)?.message ?? "";
+      const errorCode = KNOWN_ERROR_CODES.has(rawMsg) ? rawMsg : "network_error";
       lastErrorCode.current = errorCode;
 
       // service_unavailable: 첫 번째 실패에 한해 4초 후 자동 재시도
