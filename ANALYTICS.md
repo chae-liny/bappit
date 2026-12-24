@@ -5,6 +5,61 @@
 
 ---
 
+## Mixpanel 기본 연동 현황 (STEP 1 진단)
+
+### 패키지 및 초기화
+
+| 항목 | 상태 |
+|------|------|
+| 패키지 | `mixpanel-browser@^2.87.0` (package.json) |
+| 환경변수 | `NEXT_PUBLIC_MIXPANEL_TOKEN` (`.env.local`, `.gitignore` 제외됨) |
+| 초기화 파일 | `lib/mixpanel.ts` |
+| 루트 연결 | `app/layout.tsx` → `<MixpanelInit />` 클라이언트 컴포넌트 |
+| 클라이언트 전용 | `"use client"` + `typeof window === "undefined"` guard 적용 |
+| 중복 초기화 방지 | `instance` 싱글턴 + `initPromise`로 1회만 실행 |
+| Strict Mode 중복 | 싱글턴 패턴으로 차단됨 |
+| api_host | 기본값 사용 (US 리전 `api.mixpanel.com`) |
+| 환경 분리 | `NEXT_PUBLIC_VERCEL_ENV`: `production` / `preview` / `development` 구분 |
+| 내부 기기 제외 | `localStorage.bappit_internal = "true"` 수동 설정 → `is_internal: true` |
+
+### autocapture 설정 현황
+
+**현재 상태: 비활성화**
+
+```typescript
+mixpanel.init(token, {
+  track_pageview: false,   // 자동 페이지뷰 수집 OFF
+  persistence: "localStorage",
+  debug: process.env.NODE_ENV === "development",
+  // autocapture 명시 없음 → v2.x 기본값 false
+});
+```
+
+mixpanel-browser v2.x에서 `autocapture`는 기본값이 `false`입니다. 현재 비활성화 상태를 의도적으로 유지합니다.
+
+**autocapture 활성화 시 얻을 수 있는 데이터:**
+- 버튼·링크 클릭 (자동 DOM 감지)
+- 텍스트 입력 필드 상호작용 *(개인정보 위험)*
+- 폼 제출
+
+**활성화하지 않는 이유:**
+1. 텍스트 입력 필드(레시피 원문, 사용자 의견)에서 PII 수집 위험
+2. 기존 커스텀 이벤트와 클릭 이벤트 중복 집계 발생
+3. 밥핏의 핵심 행동(재료 선택, 맞춤화 등)은 DOM 감지보다 비즈니스 로직 연동이 필요
+
+**권장 설정:** 현재 비활성화 상태 유지 + 커스텀 이벤트로 모든 핵심 행동 추적.
+
+### UTM 파라미터 수집
+
+mixpanel-browser v2.x는 URL에 `utm_source`, `utm_medium`, `utm_campaign`, `utm_content`, `utm_term`이 있으면 **자동으로 super property에 등록**합니다. 별도 구현 없이 모든 이벤트에 자동 포함됩니다.
+
+- **최초 유입**: Mixpanel이 `$initial_referrer`, `$initial_referring_domain`도 자동 저장
+- **현재 방문**: 각 페이지 로드 시점의 UTM 값이 super property로 갱신됨
+- **모집 채널별 분석**: Mixpanel Insight에서 `utm_source` breakdown으로 즉시 가능
+- **중복 구현 불필요**: 현재 코드에 UTM 수동 수집 코드 없음 (SDK가 처리)
+
+---
+
 ## 버전 관리
 
 | 상수 | 파일 | 현재값 | 의미 |
@@ -484,6 +539,15 @@
 6. **샘플 체험 후 직접 제출**: 별도 `journey_id`를 사용하므로 Mixpanel Funnel에서 연결되지 않습니다. 동일 `distinct_id`를 기준으로 별도 분석하세요.
 
 7. **input_type 연속성**: `journey_id`가 sessionStorage(`recipe-store`)에 저장되므로 새로고침·뒤로가기에서도 유지됩니다. 샘플 체험 후 새 레시피 제출 시 `processFiles()`에서 새 `journeyId`가 생성되므로 이전 `sample` 값이 덮어쓰이지 않습니다.
+
+8. **Recipe Personalized 경로별 커버리지**: 세 가지 경로 모두 `accepted_replacement_count`, `applied_replacement_count`, `auto_applied_count` 등을 수집합니다.
+   - API 성공 (`from_cache: false`, `source` 없음): `verdict.changes` 기반 계산
+   - 캐시 히트 (`from_cache: true`): `patchVerdictWithCanonical` 적용 후 계산
+   - 데모 레시피 (`from_cache: false`, `source: "demo"`): `computeStaticVerdict` 결과 기반 계산
+
+9. **autocapture 비활성화**: 텍스트 입력 필드(레시피 원문, 사용자 의견) PII 수집 위험 및 커스텀 이벤트와 중복 방지를 위해 의도적으로 비활성화 상태를 유지합니다.
+
+10. **UTM 자동 수집**: mixpanel-browser v2.x가 URL의 UTM 파라미터를 자동으로 super property에 등록합니다. 별도 구현 없이 모든 이벤트에 포함됩니다.
 
 ---
 

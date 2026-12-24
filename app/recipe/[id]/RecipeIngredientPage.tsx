@@ -813,8 +813,17 @@ export default function RecipeIngredientPage({ recipeId }: { recipeId: string })
         if (cached) {
           const verdict = patchVerdictWithCanonical(cached.verdict, canonicalIds, baseIngs, excluded);
           persist({ excluded, verdict, verdictId: cached.verdictId, replacementStatus, correctedIngredients: ingredients, verdictSource: "personalized" });
+          const cachedSubstituted = verdict.changes.filter((c: { judgement: string }) => c.judgement === "substitute").length;
+          const cachedOmitted = verdict.changes.filter((c: { judgement: string }) => c.judgement === "optional").length;
+          const cachedMethodChanged = verdict.changes.filter((c: { judgement: string }) => c.judgement === "method_change").length;
           trackEvent("Recipe Personalized", {
             excluded_count: excluded.length,
+            substituted_count: cachedSubstituted,
+            omitted_count: cachedOmitted,
+            method_changed_count: cachedMethodChanged,
+            accepted_replacement_count: cachedSubstituted,
+            applied_replacement_count: cachedSubstituted + cachedOmitted + cachedMethodChanged,
+            auto_applied_count: 0,
             recipe_id: recipeId,
             journey_id: state?.journeyId,
             input_type: state?.inputType ?? "image",
@@ -842,8 +851,17 @@ export default function RecipeIngredientPage({ recipeId }: { recipeId: string })
           try { setCachedVerdict(verdictKey, staticVerdict, verdictId); } catch { /* 무시 */ }
         }
         persist({ excluded, verdict, verdictId, replacementStatus, correctedIngredients: ingredients, verdictSource: "personalized" });
+        const demoSubstituted = verdict.changes.filter((c: { judgement: string }) => c.judgement === "substitute").length;
+        const demoOmitted = verdict.changes.filter((c: { judgement: string }) => c.judgement === "optional").length;
+        const demoMethodChanged = verdict.changes.filter((c: { judgement: string }) => c.judgement === "method_change").length;
         trackEvent("Recipe Personalized", {
           excluded_count: excluded.length,
+          substituted_count: demoSubstituted,
+          omitted_count: demoOmitted,
+          method_changed_count: demoMethodChanged,
+          accepted_replacement_count: demoSubstituted,
+          applied_replacement_count: demoSubstituted + demoOmitted + demoMethodChanged,
+          auto_applied_count: 0,
           recipe_id: recipeId,
           journey_id: state?.journeyId,
           input_type: state?.inputType ?? "image",
