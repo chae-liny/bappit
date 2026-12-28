@@ -1,13 +1,11 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import {
   Dialog,
   DialogContent,
-  DialogDescription,
   DialogTitle,
 } from "@/components/ui/dialog";
 import { toast } from "sonner";
@@ -16,6 +14,7 @@ import { submitFeedback } from "@/lib/mixpanel";
 import { trackMixpanelOnly } from "@/lib/analytics";
 import { OPINION_MAX_LENGTH } from "@/lib/feedback-constants";
 import { prepareTextForMixpanel } from "@/lib/feedback-utils";
+import { useServiceAreaPosition, useSwipeDown } from "@/lib/floating-sheet";
 
 const MAX_CHARS = OPINION_MAX_LENGTH;
 
@@ -33,6 +32,11 @@ export function FeedbackSheet({ open, onOpenChange, source = "home" }: Props) {
   const opinionIdRef = useRef<string | null>(null);
 
   const canSend = text.trim().length > 0 && !submitting;
+
+  const [contentEl, setContentEl] = useState<HTMLDivElement | null>(null);
+  useServiceAreaPosition(contentEl);
+  // 전송 중에는 스와이프로 닫지 않는다
+  useSwipeDown(submitting ? null : contentEl, () => onOpenChange(false));
 
   const keepInputVisible = useCallback(() => {
     window.requestAnimationFrame(() => {
@@ -108,70 +112,56 @@ export function FeedbackSheet({ open, onOpenChange, source = "home" }: Props) {
   return (
     <Dialog open={open} onOpenChange={(value) => { if (!submitting) onOpenChange(value); }}>
       <DialogContent
+        ref={setContentEl}
+        variant="floating"
         showCloseButton={false}
-        className={cn(
-          "flex flex-col gap-0 p-0 overflow-hidden",
-          // 모바일: Bottom Sheet
-          "max-sm:top-auto max-sm:bottom-0 max-sm:left-0 max-sm:right-0",
-          "max-sm:w-full max-sm:max-w-full max-sm:max-h-[85dvh]",
-          "max-sm:translate-x-0 max-sm:translate-y-0",
-          "max-sm:rounded-b-none",
-          // 모바일 애니메이션 (slide-up)
-          "max-sm:data-open:zoom-in-100 max-sm:data-open:slide-in-from-bottom-4",
-          "max-sm:data-closed:zoom-out-100 max-sm:data-closed:slide-out-to-bottom-4",
-        )}
+        aria-describedby={undefined}
+        // 열릴 때 키보드가 바로 뜨지 않게 포커스를 시트 자체에 둔다
+        onOpenAutoFocus={(e) => { e.preventDefault(); contentEl?.focus(); }}
       >
-        {/* Header */}
-        <div className="flex items-center justify-between px-5 pt-5 pb-0 shrink-0">
-          <DialogTitle className="text-fg-neutral-primary">의견 남기기</DialogTitle>
-          <DialogDescription className="sr-only">서비스 의견 입력</DialogDescription>
-          <Button
-            variant="ghost"
-            size="icon-sm"
-            aria-label="닫기"
-            disabled={submitting}
-            onClick={() => onOpenChange(false)}
-            className="-mr-1 shrink-0"
-          >
-            <X className="size-4" />
-          </Button>
-        </div>
+        {/* Drag Handle */}
+        <div aria-hidden className="pointer-events-none absolute top-3 left-1/2 h-1 w-12 -translate-x-1/2 rounded-full bg-bg-neutral-solid" />
 
-        {/* Body */}
-        <div className="flex-1 overflow-y-auto px-5 py-2 min-h-0">
-          <Textarea
-            ref={textareaRef}
-            readOnly={submitting}
-            value={text}
-            onChange={(e) => {
-              opinionIdRef.current = null;
-              setText(e.target.value.slice(0, MAX_CHARS));
-              setError("");
-            }}
-            onFocus={keepInputVisible}
-            onInput={keepInputVisible}
-            placeholder="밥핏을 사용하면서 불편했던 점이나 필요한 기능을 알려주세요."
-            aria-label="서비스 의견"
-            className="type-body-2 min-h-32"
-          />
-          <div className="flex items-center justify-between mt-2 min-h-5">
-            {error ? (
-              <p className="type-caption text-fg-critical-contrast" role="alert">{error}</p>
-            ) : (
-              <span />
-            )}
-            <p className={cn(
-              "type-caption ml-auto",
-              text.length >= MAX_CHARS ? "text-fg-warning-contrast" : "text-fg-neutral-tertiary",
-            )}>
-              {text.length}/{MAX_CHARS}
-            </p>
+        {/* 내용: 작은 화면에서는 이 영역만 스크롤 */}
+        <div data-scroll-area className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pt-8">
+          <DialogTitle className="type-heading-2! text-fg-neutral-primary">의견 남기기</DialogTitle>
+          <div className="mt-6">
+            <Textarea
+              ref={textareaRef}
+              readOnly={submitting}
+              value={text}
+              onChange={(e) => {
+                opinionIdRef.current = null;
+                setText(e.target.value.slice(0, MAX_CHARS));
+                setError("");
+              }}
+              onFocus={keepInputVisible}
+              onInput={keepInputVisible}
+              placeholder="밥핏을 사용하면서 불편했던 점이나 필요한 기능을 알려주세요."
+              aria-label="서비스 의견"
+              className="type-body-2 min-h-32"
+            />
+            <div className="flex items-center justify-between mt-2 min-h-5">
+              {error ? (
+                <p className="type-caption text-fg-critical-contrast" role="alert">{error}</p>
+              ) : (
+                <span />
+              )}
+              <p className={cn(
+                "type-caption ml-auto",
+                text.length >= MAX_CHARS ? "text-fg-warning-contrast" : "text-fg-neutral-tertiary",
+              )}>
+                {text.length}/{MAX_CHARS}
+              </p>
+            </div>
           </div>
         </div>
 
-        {/* Footer */}
-        <div className="shrink-0 px-6 pt-2 pb-6 max-sm:pb-[calc(1.5rem+env(safe-area-inset-bottom))]">
+        {/* CTA: 항상 보이도록 스크롤 영역 밖에 고정 */}
+        <div className="shrink-0 px-5 pt-6 pb-5">
           <Button
+            type="button"
+            variant="brand"
             size="lg"
             className="w-full"
             disabled={!canSend}

@@ -554,9 +554,9 @@ Tailwind는 CSS 컬러 이름 앞에 적용 속성 접두사를 붙인다. 예�
 
 필수·미해결·판단 불가 재료가 하나라도 있으면 맞춤 레시피 CTA를 숨기고, 기존 레시피 CTA만 Primary로 표시한다. 확인이 끝나지 않은 대체재만 있을 때는 두 CTA를 표시하고 맞춤 레시피 CTA를 Disabled 처리한다.
 
-### Floating Bottom Sheet (온보딩)
+### Floating Bottom Sheet (온보딩 · 의견 남기기)
 
-`DialogContent`의 `variant="floating"`. 온보딩 시트(`components/OnboardingSheet.tsx`, 현재 홈에서는 띄우지 않음)에만 사용하며, 다른 시트·모달은 기본 variant를 유지한다. 모바일과 데스크톱이 같은 형태이고 중앙 모달로 바뀌지 않는다.
+`DialogContent`의 `variant="floating"`. 온보딩 시트(`components/OnboardingSheet.tsx`, 현재 홈에서는 띄우지 않음)와 의견 남기기 시트(`components/FeedbackSheet.tsx`)에 사용하며, 다른 시트·모달은 기본 variant를 유지한다. 공용 동작(위치 측정, 스와이프 닫기)은 `lib/floating-sheet.ts`에 있다. 온스크린 키보드가 올라오면 보이는 영역 하단 기준으로 올라간다. 모바일과 데스크톱이 같은 형태이고 중앙 모달로 바뀌지 않는다.
 
 | 항목 | 값 |
 |---|---|

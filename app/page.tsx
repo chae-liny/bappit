@@ -274,14 +274,17 @@ export default function UploadPage() {
             캡처만 해둔 레시피,<br />내 재료에 딱 맞게 정리해요
           </h1>
           {/* 타이틀 ↔ 서브 텍스트: 8px */}
-          <p className="mt-2 type-body-1 [@media(max-height:700px)]:type-body-2 text-fg-neutral-secondary">
+          <p className="mt-2 type-body-2 text-fg-neutral-secondary">
             없는 재료는 대체하거나 빼고, 한 장으로 저장해요.
           </p>
         </div>
 
-        {/* 결과 미리보기: 설명 아래에 붙이고(pt-4 + 미리보기 내부 16px = 32px), 남는 높이는 아래로 */}
-        <div className="flex-1 flex items-start pt-6 pb-6 [@media(max-height:700px)]:pb-4">
+        {/* 결과 미리보기: 위 여백은 최대 40px, 남는 높이는 아래로. 화면이 낮으면 여백부터 8px/16px 까지 줄고,
+            그래도 부족하면 미리보기를 줄이지 않고 스크롤한다 */}
+        <div className="flex-1 flex flex-col">
+          <div aria-hidden className="grow basis-2 max-h-10" />
           <HomeResultPreview />
+          <div aria-hidden className="grow basis-4" />
         </div>
 
         {/* 하단 행동: 업로드(주) → 텍스트 입력·샘플 체험(보조) */}

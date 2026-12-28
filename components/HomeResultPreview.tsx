@@ -1,59 +1,82 @@
 import Image from "next/image";
-import { ArrowRight } from "lucide-react";
+// 정적 import: 파일이 바뀌면 URL(해시)도 바뀌어 브라우저·이미지 캐시가 옛 이미지를 내주지 않는다
+import beforeImage from "@/public/image/before.png";
+import afterImage from "@/public/image/after.png";
+
+/**
+ * 기준 화면(393px)에서 미리보기 폭은 353px. 아래 모든 치수는 이 353 단위의 좌표이며,
+ * --u(= 컨테이너 폭 / 353)를 곱해 그룹 전체가 같은 비율로 커지고 줄어든다.
+ * 화면 높이별로 개별 요소를 따로 조정하지 않는다.
+ */
+const u = (n: number) => `calc(${n} * var(--u))`;
+const text = (size: number, lineHeight: number) => ({ fontSize: u(size), lineHeight: u(lineHeight) });
 
 /** 홈 결과 미리보기: 내 캡처(원본)가 내 재료에 맞춘 레시피 한 장으로 바뀌는 모습 */
 export function HomeResultPreview() {
   return (
-    <figure className="w-full max-w-90 mx-auto [@media(max-height:700px)]:max-w-62">
-      <div className="relative aspect-square">
-        {/* 상하좌우 16px 패딩: absolute 자식은 padding이 먹지 않아 inset-4 래퍼로 적용 */}
-        <div className="absolute inset-4">
-          {/* 원본 캡처: 뒤쪽에 수직·수평을 맞춰 배치 */}
-          <div className="absolute left-0 top-0 w-[58%] rounded-lg border border-stroke-neutral-subtle bg-bg-layer-default overflow-hidden">
-            <div className="relative aspect-square">
-              <Image src="/image/before.png" alt="캡처한 원본 레시피" fill sizes="220px" className="object-contain" />
-            </div>
+    <figure className="w-full max-w-90 mx-auto [container-type:inline-size]">
+      {/* flow-root: 결과 박스의 margin-top 이 밖으로 빠져 원본까지 함께 내려가지 않게 한다 */}
+      <div className="relative flow-root [--u:calc(100cqw/353)]">
+        {/* 원본 캡처: 좌측 상단 */}
+        <div
+          className="absolute top-0 overflow-hidden bg-bg-layer-default opacity-80"
+          style={{ left: u(8), width: u(161.76), borderRadius: u(16) }}
+        >
+          <div className="relative aspect-square">
+            <Image src={beforeImage} alt="캡처한 원본 레시피" fill sizes="220px" className="object-contain" />
           </div>
+        </div>
 
-          {/* 원본 → 결과를 잇는 작은 곡선 화살표: 두 카드가 만나는 모서리에서 16px 띄움 */}
-          <svg
-            aria-hidden
-            className="absolute left-[calc(32%-48px)] top-[calc(58%+16px)] text-stroke-neutral-weak"
-            width="32"
-            height="32"
-            viewBox="0 0 32 32"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.5"
-            strokeLinecap="round"
-            strokeLinejoin="round"
+        {/* 원본 → 결과 화살표: 시작점은 원본 카드 하단, 화살촉은 결과 박스 앞. 선 두께 1.5px */}
+        <svg
+          aria-hidden
+          className="absolute h-auto overflow-visible text-stroke-neutral-weak"
+          style={{ left: u(38.14), top: u(161.76), width: u(36) }}
+          width="56"
+          height="44"
+          viewBox="0 0 56 44"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.5"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        >
+          <path d="M2 0 C2 23 17 36 40 36 H53" vectorEffect="non-scaling-stroke" />
+          <path d="M46 29 L53 36 L46 43" vectorEffect="non-scaling-stroke" />
+        </svg>
+
+        {/* 변환 결과(우측 하단): 노란 배경 위에 '바꾼 재료' → 레시피 카드.
+            흐름에 두어 박스 높이가 그룹 높이가 된다 */}
+        <div
+          className="relative bg-bg-brand-weak shadow-floating"
+          style={{ marginLeft: u(82.14), marginTop: u(74.14), width: u(262.86), padding: u(16), borderRadius: u(24) }}
+        >
+          <figcaption className="flex justify-center">
+            <span className="sr-only">바꾼 재료</span>
+            <span
+              className="inline-flex items-baseline whitespace-nowrap"
+              style={{ columnGap: u(4), paddingBlock: u(4) }}
+            >
+              <del className="type-body-2 text-(--palette-gray-600) line-through" style={text(14, 20)}>굴소스</del>
+              <span className="type-label text-(--palette-gray-600)" style={text(14, 20)} aria-label="대신">→</span>
+              <span className="type-label text-fg-neutral-primary" style={text(14, 20)}>간장 + 액젓 + 설탕</span>
+            </span>
+          </figcaption>
+          <div
+            className="relative aspect-square overflow-hidden bg-bg-layer-default"
+            style={{ marginTop: u(8), borderRadius: u(16) }}
           >
-            <path d="M5 2c0 12.7 9.3 22 23 22" />
-            <path d="M23 19l5 5-5 5" />
-          </svg>
-
-          {/* 변환 결과 */}
-          <div className="absolute right-0 bottom-0 w-[68%] rounded-xl bg-bg-layer-default overflow-hidden shadow-floating">
-            <div className="relative aspect-square">
-              <Image
-                src="/image/after.png"
-                alt="정리된 레시피"
-                fill
-                sizes="260px"
-                className="object-contain"
-                priority
-              />
-            </div>
+            <Image
+              src={afterImage}
+              alt="정리된 레시피"
+              fill
+              sizes="280px"
+              className="object-contain"
+              priority
+            />
           </div>
         </div>
       </div>
-
-      <figcaption className="mx-auto mt-2 flex w-fit items-center gap-1.5 whitespace-nowrap rounded-full bg-bg-brand-weak px-3 py-1.5">
-        <span className="type-caption text-fg-neutral-secondary">바꾼 재료</span>
-        <span className="type-caption-strong text-fg-neutral-tertiary line-through">굴소스</span>
-        <ArrowRight className="w-3 h-3 text-fg-neutral-tertiary" aria-label="대신" />
-        <span className="type-caption-strong text-fg-neutral-primary">간장 + 액젓 + 설탕</span>
-      </figcaption>
     </figure>
   );
 }
