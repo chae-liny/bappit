@@ -36,9 +36,9 @@ colors:
 typography:
   title-1:
     fontFamily: Pretendard Variable
-    fontSize: 22px
+    fontSize: 24px
     fontWeight: 700
-    lineHeight: 30px
+    lineHeight: 36px
     letterSpacing: -0.02em
   heading-1:
     fontFamily: Pretendard Variable
@@ -96,9 +96,11 @@ rounded:
   none: 0px
   xs: 4px
   sm: 8px
+  sm-plus: 10px
   md: 12px
   lg: 16px
   xl: 24px
+  2xl: 32px
   full: 9999px
 spacing:
   xs: 4px
@@ -113,7 +115,7 @@ components:
   button-brand:
     backgroundColor: "{colors.bg-brand-solid}"
     textColor: "{colors.fg-on-brand-solid}"
-    rounded: "{rounded.lg}"
+    rounded: "{rounded.full}"
     padding: 16px
     typography: "{typography.heading-3}"
   button-brand-hover:
@@ -121,7 +123,7 @@ components:
   button-secondary:
     backgroundColor: "{colors.bg-neutral-muted}"
     textColor: "{colors.fg-neutral-primary}"
-    rounded: "{rounded.lg}"
+    rounded: "{rounded.full}"
   button-ghost:
     textColor: "{colors.fg-neutral-tertiary}"
     rounded: "{rounded.xl}"
@@ -132,23 +134,38 @@ components:
   input:
     backgroundColor: "{colors.bg-layer-default}"
     textColor: "{colors.fg-neutral-primary}"
-    rounded: "{rounded.lg}"
+    rounded: "{rounded.md}"
     padding: 12px
   badge-essential:
     backgroundColor: "{colors.bg-critical-weak}"
     textColor: "{colors.fg-critical-contrast}"
+    rounded: "{rounded.full}"
+    typography: "{typography.caption-strong}"
+  badge-replacement-needed:
+    backgroundColor: "{colors.bg-critical-weak}"
+    textColor: "{colors.fg-critical-contrast}"
+    rounded: "{rounded.full}"
+    typography: "{typography.caption-strong}"
   badge-substitute:
     backgroundColor: "{colors.bg-warning-weak}"
     textColor: "{colors.fg-warning-contrast}"
+    rounded: "{rounded.full}"
+    typography: "{typography.caption-strong}"
   badge-optional:
     backgroundColor: "{colors.bg-positive-weak}"
     textColor: "{colors.fg-positive-contrast}"
+    rounded: "{rounded.full}"
+    typography: "{typography.caption-strong}"
   badge-uncertain:
     backgroundColor: "{colors.bg-neutral-muted}"
     textColor: "{colors.fg-neutral-primary}"
+    rounded: "{rounded.full}"
+    typography: "{typography.caption-strong}"
   badge-method-change:
     backgroundColor: "{colors.bg-informative-weak}"
     textColor: "{colors.fg-informative-contrast}"
+    rounded: "{rounded.full}"
+    typography: "{typography.caption-strong}"
   ingredient-detail-card:
     backgroundColor: "{colors.bg-layer-default}"
     rounded: "{rounded.xl}"
@@ -341,7 +358,7 @@ Tailwind는 CSS 컬러 이름 앞에 적용 속성 접두사를 붙인다. 예�
 | 이름 | CSS 유틸리티 | weight/size | 용도 |
 |---|---|---|---|
 | Brand | (유틸리티 없음) `text-xl font-black` | 900 / 20px | 앱 이름 "밥핏" 전용. 한 화면에 한 번만. |
-| Title 1 | `type-title-1` | 700 / 22px | 페이지 주제 타이틀, 메인 슬로건 |
+| Title 1 | `type-title-1` | 700 / 24px (line-height 36px) | 페이지 주제 타이틀, 메인 슬로건 |
 | Heading 1 | `type-heading-1` | 700 / 20px | 섹션 제목, 레시피 카드 타이틀 |
 | Heading 2 | `type-heading-2` | 600 / 18px | 카드 서브타이틀, 모달 제목, 중간 계층 헤딩 |
 | Heading 3 | `type-heading-3` | 600 / 16px | 서브 섹션, 재료 그룹명 |
@@ -350,8 +367,8 @@ Tailwind는 CSS 컬러 이름 앞에 적용 속성 접두사를 붙인다. 예�
 | Label | `type-label` | 600 / 14px | 버튼 텍스트, 인라인 레이블 |
 | Caption | `type-caption` | 400 / 12px | 출처, 메타 정보, 보조 설명 |
 | Caption Strong | `type-caption-strong` | 600 / 12px | 강조 캡션, 파일 형식 안내 |
-| Recipe Ingredient | `type-recipe-ingredient` | 600 / 13px | 레시피 카드 일반 재료명 |
-| Recipe Body | `type-recipe-body` | 400 / 13px | 레시피 카드 조리 방법 본문 |
+| Recipe Ingredient | `type-recipe-ingredient` | 600 / 14px (line-height 21px) | 레시피 카드 재료명 |
+| Recipe Body | `type-recipe-body` | 400 / 14px (line-height 21px) | 레시피 카드 조리 방법 본문, 재료 수량 |
 | Label Caps | (유틸리티 없음) `text-xs font-bold tracking-widest uppercase` | 700 / 12px | 섹션 레이블("재료", "조리 순서") |
 
 한글 fallback 순서: Pretendard Variable → -apple-system → Apple SD Gothic Neo → Noto Sans KR → Malgun Gothic → sans-serif.
@@ -363,6 +380,7 @@ Tailwind는 CSS 컬러 이름 앞에 적용 속성 접두사를 붙인다. 예�
 - 기준 디자인 너비: **393px**. `max-w-content-max` 토큰은 393px이며, 루트 콘텐츠와 하단 고정 CTA, 오버레이에 `sm:` breakpoint부터 공통 적용한다.
 - 모바일: 최소 검증 너비 **360px**. 393px 미만과 초과 모두 실제 viewport 너비를 사용하며, 데스크톱에서는 콘텐츠를 최대 393px로 가운데 정렬한다.
 - 페이지 좌우 패딩: `page-x` **20px**. 각 화면의 기존 개별 여백은 유지한다.
+- 터치 영역: 단독 아이콘·텍스트 버튼(뒤로, 초기화, 샘플 체험, 의견 남기기)은 보이는 크기를 유지하고 음수 마진과 패딩으로 터치 영역을 44px 이상 확보한다. 칩과 `md` 버튼은 40px이며 8px 간격으로 배치한다.
 - 높이: `min-h-dvh`를 사용해 모바일 주소창 변화에 대응한다. safe area 상하 inset은 기존 패딩에 더한다.
 - 하단 고정 CTA: 콘텐츠 컬럼과 같은 폭과 중심선을 사용한다. 스크롤 콘텐츠에는 CTA 높이만큼 하단 여유를 둔다.
 - 기본 Tailwind 반응형 breakpoint: `sm` 640px, `md` 768px, `lg` 1024px. 콘텐츠 최대 너비는 breakpoint와 무관하게 393px이다.
@@ -408,7 +426,7 @@ Tailwind는 CSS 컬러 이름 앞에 적용 속성 접두사를 붙인다. 예�
 
 ## Shapes
 
-8가지 공통 Radius 토큰으로 모든 모서리 처리를 관리한다. 임의의 수치를 하드코딩하지 않고 반드시 토큰을 참조한다.
+9가지 공통 Radius 토큰으로 모든 모서리 처리를 관리한다. 임의의 수치를 하드코딩하지 않고 반드시 토큰을 참조한다.
 
 | 토큰 | 값 | 사용 컴포넌트 |
 |---|---:|---|
@@ -416,11 +434,11 @@ Tailwind는 CSS 컬러 이름 앞에 적용 속성 접두사를 붙인다. 예�
 | radius-xs | 4px | 체크박스, 작은 인디케이터 |
 | radius-sm | 8px | 배지, 태그 |
 | radius-sm-plus | 10px | 작은 버튼(sm/xs) |
-| radius-md | 12px | 썸네일 |
-| radius-lg | 16px | 기본/대형 버튼, 입력창, 선택 영역 |
-| radius-xl | 24px | 카드, 모달, 바텀시트, 업로드 영역 |
+| radius-md | 12px | 입력창, 옵션 선택 버튼, 썸네일 |
+| radius-lg | 16px | 카드 |
+| radius-xl | 24px | 모달, 바텀시트, 결과 레시피 카드 |
 | radius-2xl | 32px | 데스크톱 폰 컨테이너 프레임 |
-| radius-full | 9999px | 칩, 원형 아이콘 버튼, 토글 |
+| radius-full | 9999px | 행동 버튼(Primary·Secondary·하단 CTA), 칩, 배지, 원형 아이콘 버튼, 토글 |
 
 **원칙:**
 - 컴포넌트의 크기와 역할이 같으면 Radius도 같다. 중요도에 따라 다르게 적용하지 않는다.
@@ -432,13 +450,15 @@ Tailwind는 CSS 컬러 이름 앞에 적용 속성 접두사를 붙인다. 예�
 
 ### Button
 
-주요 Button variant는 Brand, Secondary, Ghost다.
+주요 Button variant는 Brand, Secondary, Ghost다. 크기는 `lg` 56px(주요 CTA, 좌우 24px, 아이콘 간격 8px) · `md` 40px · `sm` 32px · `xs` 28px이다.
 
-**Brand:** Primary 배경, Primary-foreground 텍스트, `rounded-lg`(16px) 형태. 한 화면의 가장 중요한 단일 액션에만 사용. 하단 고정 CTA 영역의 메인 버튼이 여기 해당한다.
+**Brand:** Primary 배경, Primary-foreground 텍스트, `rounded-full` 형태. 한 화면의 가장 중요한 단일 액션에만 사용. 하단 고정 CTA 영역의 메인 버튼이 여기 해당한다.
 
 **Secondary:** `bg-neutral-muted` 배경과 `fg-neutral-primary` 텍스트를 사용한다. Primary CTA와 함께 배치하는 보조 액션에 사용한다.
 
 **Ghost:** 배경을 채우지 않는 낮은 강조도의 액션에 사용한다.
+
+**Radius 규칙:** `default`·`brand`·`secondary`·`outline` variant는 모든 size에서 `rounded-full`이며 `buttonVariants`의 `compoundVariants`로 지정한다(size 클래스보다 우선). Ghost·destructive·white·link는 size별 Radius를 유지한다. '있어요/없어요'와 피드백 평가 버튼 같은 옵션 선택 버튼은 Button을 쓰더라도 `rounded-md`(12px)를 직접 지정한다. 상태(hover, pressed, focus, disabled, loading)에 따라 Radius는 바뀌지 않는다.
 
 ### Spinner 및 Loading
 
@@ -452,15 +472,20 @@ Tailwind는 CSS 컬러 이름 앞에 적용 속성 접두사를 붙인다. 예�
 
 ### Badge
 
-| 재료 판정 | 배경 | 텍스트 |
-|---|---|---|
-| 없어도 무방 | `bg-positive-weak` | `fg-positive-contrast` |
-| 대체 가능 | `bg-warning-weak` | `fg-warning-contrast` |
-| 필수 재료 | `bg-critical-weak` | `fg-critical-contrast` |
-| 대체재 필요 | `bg-critical-weak` | `fg-critical-contrast` |
-| 조리법 변경 | `bg-informative-weak` | `fg-informative-contrast` |
+재료 판정 태그는 `components/ui/badge.tsx`의 판정 variant 6종을 사용한다. 서비스(재료 확인 화면), Storybook(`UI/Badge`), 디자인 시스템 페이지가 같은 문구와 variant를 참조한다.
 
-판단 불가는 `bg-neutral-muted`과 `fg-neutral-primary`을 사용한다. 네 상태 배지의 텍스트 대비는 9.73:1 이상이다.
+| 재료 판정 (표시 문구) | variant | 배경 | 텍스트 | 대비(WCAG) |
+|---|---|---|---|---|
+| 필수 재료 | `essential` | `bg-critical-weak` | `fg-critical-contrast` | 5.40:1 |
+| 대체재 필요 | `replacement_needed` | `bg-critical-weak` | `fg-critical-contrast` | 5.40:1 |
+| 대체 가능 | `substitute` | `bg-warning-weak` | `fg-warning-contrast` | 4.56:1 |
+| 없어도 무방 | `optional` | `bg-positive-weak` | `fg-positive-contrast` | 5.32:1 |
+| 조리법 변경 | `method_change` | `bg-informative-weak` | `fg-informative-contrast` | 5.41:1 |
+| 판단 불가 | `uncertain` | `bg-neutral-muted` | `fg-neutral-primary` | 19.26:1 |
+
+- 공통 스타일: `type-caption-strong`(12px/600), 높이 `h-5`(20px), 좌우 `px-2`(8px), 상하 `py-0.5`(2px), 아이콘 간격 `gap-1`(4px).
+- Radius: 판정 variant 6종은 `rounded-full`을 variant 안에 포함한다. 호출부에서 `rounded-full`을 따로 지정하지 않는다. 판정이 아닌 `default`, `secondary`, `outline`, `ghost`, `destructive`, `link`는 기본 `rounded-sm`(8px)을 유지한다.
+- 대비는 `globals.css`의 Primitive HEX로 계산했다(WCAG 2.x 상대 휘도). 일반 텍스트 AA 기준 4.5:1을 모두 넘으며, `대체 가능`이 가장 낮다.
 
 ### Chip
 
@@ -470,14 +495,15 @@ Tailwind는 CSS 컬러 이름 앞에 적용 속성 접두사를 붙인다. 예�
 
 | 사이즈 | 용도 | 높이 | 패딩 | 텍스트 |
 |---|---|---|---|---|
-| `lg` (기본) | 재료 선택 화면 | `h-9` (36px) | `px-3.5` | `type-label` (14px/600) |
+| `lg` (기본) | 재료 선택 화면 | `h-10` (40px) | `px-3.5` | `type-label` (14px/600) |
 | `md` | 피드백 바텀시트 칩 | `h-8` (32px) | `px-2.5` | `type-caption-strong` (12px/600) |
 
 **공통 원칙:**
 - 선택(Selected) / 미선택(Default) 양쪽에 `border`(1px)를 항상 적용한다. 테두리 색만 전환하여 레이아웃 시프트를 방지한다.
 - 상태별 변경 항목: 배경색·테두리 색·수량 텍스트 컬러만 전환한다. padding, font-size, font-weight, line-height, border-width, 크기 관련 transform은 불변.
-- **Default:** `bg-bg-layer-default border border-stroke-neutral-muted text-fg-neutral-primary hover:bg-bg-neutral-muted active:bg-bg-neutral-weak` — 흰색 배경, 연한 테두리
-- **Selected:** `bg-bg-brand-weak border border-stroke-brand-weak text-fg-neutral-primary active:bg-bg-brand-weak-pressed` — 브랜드 Yellow 배경, 앰버 포인트 테두리
+- **Default:** `bg-bg-layer-default border border-stroke-neutral-subtle text-fg-neutral-primary hover:bg-bg-neutral-muted active:bg-bg-neutral-weak` — 흰색 배경, 회색 테두리
+- **Selected:** `bg-bg-layer-default border border-stroke-brand-solid shadow-[inset_0_0_0_1px_var(--stroke-brand-solid)] text-fg-neutral-primary active:bg-bg-neutral-muted` — 어두운 2px 테두리(1px border + 1px inset). 테두리 두께는 그대로라 크기·글자 위치가 변하지 않는다.
+- 재료 확인 화면의 칩은 "없는 재료"를 고르는 컨트롤이므로 노란 배경이나 체크 아이콘을 쓰지 않는다. `strikeOnSelect`를 켜면 선택 시 재료명과 수량(사이 공백 포함)에 `line-through`(1px)를 적용하고 글자색을 `fg-neutral-secondary`(#454545, 흰 배경 대비 9.7:1 이상)로 바꾼다. 굵기·크기·패딩은 그대로다. 이 옵션은 재료 확인 화면에서만 켜고 피드백 칩 등에는 쓰지 않는다.
 - **수량 텍스트:** `lg` → `type-body-2` (14px/400), `md` → `type-caption` (12px/400). Default → `text-fg-neutral-tertiary`, Selected → `text-fg-neutral-secondary`
 
 선택한 재료 상세 영역은 `bg-layer-basement`, 각 재료 판정 카드는 `bg-layer-default` 표면에 표시한다. 하단 고정 CTA 컨테이너도 `bg-layer-default`를 사용한다.
@@ -487,7 +513,7 @@ Tailwind는 CSS 컬러 이름 앞에 적용 속성 접두사를 붙인다. 예�
 대체 재료 카드(VerdictCard) 하단에서 "있어요 / 없어요" 보유 여부를 묻는 라디오 그룹 버튼이다. `components/ui/selection-button-group.tsx`의 `<SelectionButtonGroup>` 컴포넌트를 사용한다.
 
 - **레이아웃:** `flex gap-2`, 각 버튼 `flex-1` (1:1 비율 균등 분할)
-- **높이:** `h-9` (36px)
+- **높이:** Button `md` 사이즈 `h-10` (40px)
 - **반경:** `rounded-md` (12px)
 - **아이콘 크기:** `w-5 h-5` (20px), `strokeWidth={2}`, 선택 여부와 무관하게 항상 표시
 - **아이콘 색상:** 모노크롬 — 상태별 텍스트 컬러를 그대로 따름 (green/red 없음)
@@ -528,9 +554,32 @@ Tailwind는 CSS 컬러 이름 앞에 적용 속성 접두사를 붙인다. 예�
 
 필수·미해결·판단 불가 재료가 하나라도 있으면 맞춤 레시피 CTA를 숨기고, 기존 레시피 CTA만 Primary로 표시한다. 확인이 끝나지 않은 대체재만 있을 때는 두 CTA를 표시하고 맞춤 레시피 CTA를 Disabled 처리한다.
 
+### Floating Bottom Sheet (온보딩)
+
+`DialogContent`의 `variant="floating"`. 온보딩 시트(`components/OnboardingSheet.tsx`, 현재 홈에서는 띄우지 않음)에만 사용하며, 다른 시트·모달은 기본 variant를 유지한다. 모바일과 데스크톱이 같은 형태이고 중앙 모달로 바뀌지 않는다.
+
+| 항목 | 값 |
+|---|---|
+| 배경·Radius | `bg-layer-floating` · `rounded-2xl`(32px), 네 모서리 동일 |
+| Border · Shadow | 없음 |
+| 위치·폭 | 서비스 컨테이너(`[data-phone-container]`)를 측정해 좌·우·하단 경계에서 각각 12px. 모바일은 컨테이너가 뷰포트 전체이므로 뷰포트 기준, 데스크톱은 가운데 떠 있는 흰색 컨테이너 기준. 컨테이너가 뷰포트보다 길면 화면에 보이는 부분의 하단을 기준으로 한다 |
+| 하단 외부 여백 | 컨테이너 하단 + `max(12px, env(safe-area-inset-bottom, 0px))`. 내부 하단 패딩 20px과 중복 적용하지 않는다 |
+| 최대 높이 | `min(90dvh, 보이는 컨테이너 높이 − 24px)`. 작은 화면에서는 내용 영역(`data-scroll-area`)만 스크롤, CTA는 항상 표시 |
+| 내부 패딩 | 상단 24px · 좌우 20px · 하단 20px |
+| 간격 | 상단→문구 24 · 문구→Visual 24 · Visual→CTA 24 · CTA→하단 20 |
+| Dim | `bg-layer-overlay` 40%, Blur 없음, 브라우저 전체 |
+| 타이포 | 제목과 본문을 나누지 않은 한 문장, `type-heading-2`(18px/600/26px, `fg-neutral-primary`), 왼쪽 정렬·`break-keep`. 보조 설명 없음 |
+| CTA | 공통 Button `brand` `lg`(56px, Full Radius) · 전체 폭 |
+| 닫기 버튼 | 없음. 닫기는 시작하기·Dim 클릭·스와이프·ESC로만 한다 |
+| 모션 | 아래에서 올라옴/내려감 250ms + Dim 페이드. `prefers-reduced-motion`에서는 애니메이션 없음 |
+
+시트는 Portal로 body에 렌더링되어 Dim이 브라우저 전체를 덮는다. 대신 위치는 CSS만으로 컨테이너 크기를 알 수 없으므로 `OnboardingSheet`가 열릴 때 컨테이너의 실제 위치를 측정해 `--sheet-left`, `--sheet-w`, `--sheet-bottom`, `--sheet-maxh`를 설정하고, 창 크기 변경과 컨테이너 크기 변경에 맞춰 다시 계산한다. `app/globals.css`의 `--sheet-*`와 `--content-w`(layout 폰 컨테이너와 같은 공식)는 측정 전 폴백이다. 고정 `bottom` 값이나 너비는 쓰지 않는다. 제목은 `DialogTitle` 기본 `type-heading-3`보다 우선하도록 `type-heading-2!`로 지정한다(`type-*` 유틸리티는 `cn`이 충돌로 인식하지 못한다).
+
+종료는 시작하기, Dim 클릭, 아래로 스와이프(터치·마우스 드래그), ESC 모두 가능하다. 스와이프는 내용 영역이 맨 위일 때만 시트를 움직여 내부 스크롤과 충돌하지 않는다. 노출 여부는 `localStorage`의 `bappit_onboarding_seen_v1`에 `"1"`로 저장하며, 저장소 접근이 막힌 환경에서는 같은 페이지 로드 안에서만 다시 뜨지 않도록 메모리 플래그를 쓴다.
+
 ### Input
 
-`stroke-neutral-weak` 1px, `rounded-lg`, `h-9` 기본 높이, `px-3 py-1` 패딩. Focus 상태에서 ring(`--stroke-focus-ring` 토큰) 3px 표시. Textarea도 동일 스타일(`rounded-lg`, `px-3 py-3`, auto-height). **타이포그래피:** 본문·플레이스홀더 모두 `type-body-2` (14px/400) 적용.
+`stroke-neutral-weak` 1px, `rounded-md`(12px), `h-9` 기본 높이, `px-3 py-1` 패딩. Focus 상태에서 ring(`--stroke-focus-ring` 토큰) 3px 표시. Textarea도 동일 스타일(`rounded-md`, `px-3 py-3`, auto-height). **타이포그래피:** 본문·플레이스홀더 모두 `type-body-2` (14px/400) 적용.
 
 **Textarea 글자 수 표시:** `showCount` prop으로 활성화. `maxLength` prop이 있으면 `현재/최대` 형식, 없으면 `현재` 숫자만 표시. 위치는 Textarea 외부 하단 우측, `type-caption text-fg-neutral-tertiary`. 최대 글자 수 도달 시 `text-fg-warning-contrast`로 전환.
 

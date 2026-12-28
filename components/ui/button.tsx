@@ -28,13 +28,21 @@ const buttonVariants = cva(
           "h-10 text-sm gap-1.5 px-3 rounded-md has-data-[icon=inline-end]:pr-2.5 has-data-[icon=inline-start]:pl-2.5",
         xs: "h-7 text-xs gap-1 px-2.5 rounded-sm has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-2 [&_svg:not([class*='size-'])]:size-3",
         sm: "h-8 type-caption-strong gap-1 px-3 rounded-sm-plus has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-2",
-        lg: "h-12 text-base gap-1.5 px-5 has-data-[icon=inline-end]:pr-4 has-data-[icon=inline-start]:pl-4",
+        lg: "h-14 text-base gap-2 px-6 has-data-[icon=inline-end]:pr-5 has-data-[icon=inline-start]:pl-5",
         icon: "size-11 text-sm rounded-full",
         "icon-xs": "size-7 text-xs rounded-full [&_svg:not([class*='size-'])]:size-3",
         "icon-sm": "size-10 text-sm rounded-full",
         "icon-lg": "size-12 text-base rounded-full",
       },
     },
+    // 행동 유도 버튼(채움·아웃라인 보조)은 크기와 무관하게 Full Radius.
+    // size 클래스보다 뒤에 적용되도록 compoundVariants로 둔다.
+    compoundVariants: [
+      {
+        variant: ["default", "brand", "secondary", "outline"],
+        className: "rounded-full",
+      },
+    ],
     defaultVariants: {
       variant: "default",
       size: "md",

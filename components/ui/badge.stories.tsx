@@ -59,7 +59,7 @@ export const Optional: Story = {
 
 export const Uncertain: Story = {
   name: "Verdict / Uncertain",
-  args: { variant: "uncertain", children: "불확실" },
+  args: { variant: "uncertain", children: "판단 불가" },
 };
 
 export const MethodChange: Story = {
@@ -76,7 +76,7 @@ export const AllVerdicts: Story = {
       <Badge variant="replacement_needed">대체재 필요</Badge>
       <Badge variant="substitute">대체 가능</Badge>
       <Badge variant="optional">없어도 무방</Badge>
-      <Badge variant="uncertain">불확실</Badge>
+      <Badge variant="uncertain">판단 불가</Badge>
       <Badge variant="method_change">조리법 변경</Badge>
     </div>
   ),

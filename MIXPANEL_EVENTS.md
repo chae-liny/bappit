@@ -53,6 +53,9 @@
 | **P1** | Analysis Retried | 분석 재시도 | 추출 실패 후 재시도 |
 | **P1** | Analysis Exit Clicked | 분석 중 나가기 | 오류 화면에서 홈 이동 |
 | **P2** | Page Viewed | 페이지 조회 | 각 페이지 접속 |
+| **P2** | Onboarding Viewed | 온보딩 노출 | 홈 최초 방문 시 온보딩 시트가 열림 |
+| **P2** | Onboarding Started | 온보딩 시작하기 | 온보딩 "시작하기" 클릭 |
+| **P2** | Onboarding Dismissed | 온보딩 닫기 | "시작하기" 이외의 방법으로 종료 |
 | **P2** | Upload Picker Opened | 파일 선택 창 열기 | 이미지 업로드 버튼 클릭 |
 | **P2** | Upload File Selected | 파일 선택 완료 | 이미지 선택 |
 | **P2** | Upload Failed | 업로드 실패 | 파일 형식·크기 오류 |
@@ -278,6 +281,42 @@
 | 속성 | 설명 | 예시 |
 |---|---|---|
 | `page` | 페이지 경로 | `"/"`, `"/analyzing/[id]"`, `"/recipe/[id]/card"` |
+
+---
+
+### P2 · Onboarding Viewed — 온보딩 노출
+
+> 홈에서 온보딩 시트를 띄우지 않아 현재 수집되지 않음 (`home_version` v2부터).
+
+홈 방문당 최대 1회. 시트가 실제로 열렸을 때 기록한다(재렌더링·재마운트로 중복되지 않음).
+
+| 속성 | 설명 | 예시 |
+|---|---|---|
+| `source` | 노출 위치 | `"home"` |
+| `home_view_id` | 홈 방문 식별자 (Page Viewed·Home CTA와 연결) | UUID |
+
+### P2 · Onboarding Started — 온보딩 시작하기
+
+> 홈에서 온보딩 시트를 띄우지 않아 현재 수집되지 않음 (`home_version` v2부터).
+
+"시작하기" 클릭 시 1회. **레시피 이용 시작(Recipe Submitted 등)으로 집계하지 않는다.** 이미지 업로드 창은 열리지 않는다.
+
+| 속성 | 설명 | 예시 |
+|---|---|---|
+| `source` | 노출 위치 | `"home"` |
+| `home_view_id` | 홈 방문 식별자 | UUID |
+
+### P2 · Onboarding Dismissed — 온보딩 닫기
+
+> 홈에서 온보딩 시트를 띄우지 않아 현재 수집되지 않음 (`home_version` v2부터).
+
+"시작하기" 이외의 방법으로 종료했을 때 1회. 한 방문에서 Started와 Dismissed는 둘 중 하나만 기록된다.
+
+| 속성 | 설명 | 예시 |
+|---|---|---|
+| `source` | 노출 위치 | `"home"` |
+| `home_view_id` | 홈 방문 식별자 | UUID |
+| `dismiss_method` | 종료 방식 | `"backdrop"` · `"swipe"` · `"escape"` (닫기 버튼 제거로 `"close_button"`은 더 이상 발생하지 않음) |
 
 ---
 

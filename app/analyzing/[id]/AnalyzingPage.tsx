@@ -426,7 +426,7 @@ export default function AnalyzingPage({ recipeId }: { recipeId: string }) {
           {isMulti && slideIdx > 0 && (
             <button
               onClick={prevSlide}
-              className="absolute left-3 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-bg-layer-overlay/50 flex items-center justify-center text-fg-on-layer-overlay z-10"
+              className="absolute left-3 top-1/2 -translate-y-1/2 size-11 rounded-full bg-bg-layer-overlay/50 flex items-center justify-center text-fg-on-layer-overlay z-10"
               aria-label="이전 이미지"
             >
               <ChevronLeft className="w-5 h-5" />
@@ -435,7 +435,7 @@ export default function AnalyzingPage({ recipeId }: { recipeId: string }) {
           {isMulti && slideIdx < previewUrls.length - 1 && (
             <button
               onClick={nextSlide}
-              className="absolute right-3 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-bg-layer-overlay/50 flex items-center justify-center text-fg-on-layer-overlay z-10"
+              className="absolute right-3 top-1/2 -translate-y-1/2 size-11 rounded-full bg-bg-layer-overlay/50 flex items-center justify-center text-fg-on-layer-overlay z-10"
               aria-label="다음 이미지"
             >
               <ChevronRight className="w-5 h-5" />

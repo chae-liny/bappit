@@ -160,16 +160,16 @@ export default function DesignSystemPage() {
           </Row>
 
           <Row label="Custom (verdict states)">
-            <Badge variant="essential">꼭 필요해요</Badge>
-            <Badge variant="substitute">대체 가능해요</Badge>
-            <Badge variant="optional">없어도 돼요</Badge>
+            <Badge variant="essential">필수 재료</Badge>
+            <Badge variant="substitute">대체 가능</Badge>
+            <Badge variant="optional">없어도 무방</Badge>
             <Badge variant="uncertain">판단 불가</Badge>
             <Badge variant="method_change">조리법 변경</Badge>
           </Row>
 
           <Row label="With icons">
             <Badge variant="default"><Sparkles />AI 맞춤</Badge>
-            <Badge variant="essential"><Trash2 />필수</Badge>
+            <Badge variant="essential"><Trash2 />필수 재료</Badge>
           </Row>
         </Section>
 
@@ -259,9 +259,9 @@ export default function DesignSystemPage() {
               </CardHeader>
               <CardContent>
                 <div className="flex gap-2 flex-wrap">
-                  <Badge variant="essential">꼭 필요해요</Badge>
-                  <Badge variant="substitute">대체 가능해요</Badge>
-                  <Badge variant="optional">없어도 돼요</Badge>
+                  <Badge variant="essential">필수 재료</Badge>
+                  <Badge variant="substitute">대체 가능</Badge>
+                  <Badge variant="optional">없어도 무방</Badge>
                 </div>
               </CardContent>
             </Card>
@@ -273,7 +273,7 @@ export default function DesignSystemPage() {
                 <CardTitle>판정 결과</CardTitle>
                 <CardDescription>재료 대체 가능 여부를 확인했어요</CardDescription>
                 <div data-slot="card-action">
-                  <Badge variant="substitute">대체 가능해요</Badge>
+                  <Badge variant="substitute">대체 가능</Badge>
                 </div>
               </CardHeader>
               <CardContent>
@@ -331,9 +331,9 @@ export default function DesignSystemPage() {
                 </DialogHeader>
                 <div className="space-y-3">
                   {[
-                    { name: "햄", verdict: "substitute" as const, label: "대체 가능해요", desc: "베이컨으로 대체 가능해요." },
-                    { name: "달걀", verdict: "optional" as const, label: "없어도 돼요", desc: "선택 토핑이에요." },
-                    { name: "참기름", verdict: "essential" as const, label: "꼭 필요해요", desc: "핵심 향 재료예요." },
+                    { name: "햄", verdict: "substitute" as const, label: "대체 가능", desc: "베이컨으로 대체 가능해요." },
+                    { name: "달걀", verdict: "optional" as const, label: "없어도 무방", desc: "선택 토핑이에요." },
+                    { name: "참기름", verdict: "essential" as const, label: "필수 재료", desc: "핵심 향 재료예요." },
                   ].map((item) => (
                     <div key={item.name} className="flex items-start gap-3">
                       <Badge variant={item.verdict}>{item.label}</Badge>
@@ -362,10 +362,12 @@ export default function DesignSystemPage() {
               { token: "radius-none", value: "0px", cls: "rounded-none", usage: "모서리 없는 영역" },
               { token: "radius-xs", value: "4px", cls: "rounded-xs", usage: "체크박스, 작은 인디케이터" },
               { token: "radius-sm", value: "8px", cls: "rounded-sm", usage: "배지, 태그" },
-              { token: "radius-md", value: "12px", cls: "rounded-md", usage: "작은 버튼, 썸네일" },
-              { token: "radius-lg", value: "16px", cls: "rounded-lg", usage: "기본 버튼, 입력창, 선택 영역" },
+              { token: "radius-sm-plus", value: "10px", cls: "rounded-sm-plus", usage: "작은 버튼(sm) 중 Ghost 등 비행동 variant" },
+              { token: "radius-md", value: "12px", cls: "rounded-md", usage: "입력창, 옵션 선택 버튼(있어요/없어요), 썸네일" },
+              { token: "radius-lg", value: "16px", cls: "rounded-lg", usage: "카드" },
               { token: "radius-xl", value: "24px", cls: "rounded-xl", usage: "카드, 모달, 바텀시트, 업로드 영역" },
-              { token: "radius-full", value: "9999px", cls: "rounded-full", usage: "칩, 원형 버튼, 토글" },
+              { token: "radius-2xl", value: "32px", cls: "rounded-2xl", usage: "데스크톱 폰 컨테이너 프레임" },
+              { token: "radius-full", value: "9999px", cls: "rounded-full", usage: "행동 버튼(Primary·Secondary), 칩, 배지, 토글" },
             ].map(({ token, value, cls, usage }) => (
               <div key={token} className="flex items-center gap-4">
                 <div className={`w-16 h-10 bg-bg-brand-solid shrink-0 ${cls}`} />
@@ -381,13 +383,13 @@ export default function DesignSystemPage() {
            space-y-2">
             <p className="text-xs text-fg-neutral-secondary">Component mapping</p>
             <div className="flex flex-wrap gap-2">
-              <Button variant="brand" size="lg">Brand (lg · 16px)</Button>
-              <Button variant="secondary" size="sm">Secondary sm (md · 12px)</Button>
+              <Button variant="brand" size="lg">Brand (lg · full)</Button>
+              <Button variant="secondary" size="sm">Secondary sm (full)</Button>
               <Button variant="secondary" size="icon"><Plus /></Button>
             </div>
             <div className="flex flex-wrap gap-2 items-center">
               <Badge variant="default">badge (sm · 8px)</Badge>
-              <Badge variant="essential">essential</Badge>
+              <Badge variant="essential">essential (full)</Badge>
               <span className="px-3 py-1 rounded-full bg-bg-neutral-muted text-xs text-fg-neutral-secondary">chip / full</span>
             </div>
           </div>
@@ -470,13 +472,6 @@ export default function DesignSystemPage() {
                 x: 0, y: -4, blur: 16, spread: 0, opacity: "8%",
                 usage: "하단 고정 CTA 영역",
                 shadow: "0 -4px 16px 0 rgba(0,0,0,0.08)",
-              },
-              {
-                token: "shadow-recipe-card",
-                cssVar: "--shadow-recipe-card",
-                x: 0, y: 2, blur: 12, spread: 0, opacity: "10%",
-                usage: "흰색 화면 위 레시피 카드",
-                shadow: "var(--shadow-recipe-card)",
               },
               {
                 token: "shadow-floating",

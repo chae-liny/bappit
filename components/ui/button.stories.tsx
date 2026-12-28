@@ -137,10 +137,10 @@ export const AllSizes: Story = {
               {size}
             </Button>
             <span className="text-xs text-fg-neutral-tertiary">
-              {size === "xs" ? "28px" : size === "sm" ? "32px" : size === "md" ? "40px" : "48px"}
+              {size === "xs" ? "28px" : size === "sm" ? "32px" : size === "md" ? "40px" : "56px"}
             </span>
             <span className="text-xs text-fg-neutral-tertiary">
-              {size === "xs" ? "rounded-sm" : size === "sm" ? "rounded-sm" : size === "md" ? "rounded-md" : "rounded-lg"}
+              rounded-full
             </span>
           </div>
         ))}

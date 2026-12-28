@@ -106,7 +106,7 @@ DEFAULT_CONFIG = {
 | 상수 | 파일 | 현재값 | 의미 |
 |------|------|--------|------|
 | `TRACKING_VERSION` | `lib/analytics-config.ts` | `"5"` | 이벤트 수집 구조 버전 |
-| `HOME_VERSION` | `lib/analytics-config.ts` | `"v1"` | 홈 화면 UI 버전 |
+| `HOME_VERSION` | `lib/analytics-config.ts` | `"v2"` | 홈 화면 UI 버전 |
 | `REVIEW_VERSION` | `lib/analytics-config.ts` | `"v1"` | 재료 확인 화면 UI 버전 |
 
 **디자인 개선 전후 비교 방법:**
