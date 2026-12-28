@@ -236,7 +236,9 @@ export default function UploadPage() {
   }
 
   return (
-    <div className="min-h-dvh sm:min-h-full flex flex-col">
+    // 페이지 안의 이미지를 끌어다 놓으면 파일 업로드로 처리되므로, 내부 요소의 드래그 시작을 막는다.
+    // 바깥(파일 탐색기 등)에서 끌어오는 파일은 dragstart 가 발생하지 않아 그대로 올릴 수 있다.
+    <div className="min-h-dvh sm:min-h-full flex flex-col [--app-h:100svh] sm:[--app-h:min(852px,100dvh-48px)]" onDragStart={(e) => e.preventDefault()}>
       {/* Header */}
       <header className="w-full flex items-center justify-between px-page-x bg-bg-layer-default pt-[calc(1rem+env(safe-area-inset-top))] pb-4">
         <Image src="/bappit.svg" alt="bappit" width={70} height={20} priority />
@@ -279,12 +281,12 @@ export default function UploadPage() {
           </p>
         </div>
 
-        {/* 결과 미리보기: 위 여백은 최대 40px, 남는 높이는 아래로. 화면이 낮으면 여백부터 8px/16px 까지 줄고,
-            그래도 부족하면 미리보기를 줄이지 않고 스크롤한다 */}
+        {/* 결과 미리보기: 크기는 앱 높이(--app-h, layout 의 폰 컨테이너 공식과 동일)에 비례해 줄어든다.
+            위 여백 24~48px, 아래 여백 32px 이상이며 남는 높이는 아래로. 그래도 부족하면 스크롤한다 */}
         <div className="flex-1 flex flex-col">
-          <div aria-hidden className="grow basis-2 max-h-10" />
+          <div aria-hidden className="grow basis-6 max-h-12" />
           <HomeResultPreview />
-          <div aria-hidden className="grow basis-4" />
+          <div aria-hidden className="grow basis-8" />
         </div>
 
         {/* 하단 행동: 업로드(주) → 텍스트 입력·샘플 체험(보조) */}
