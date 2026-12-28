@@ -38,7 +38,7 @@ export default function TextInputPage() {
       <div className="shrink-0 bg-bg-layer-default/95 backdrop-blur-sm px-6 py-4 pt-[calc(1rem+env(safe-area-inset-top))] flex items-center gap-3">
         <button
           onClick={() => router.back()}
-          className="text-fg-neutral-secondary hover:text-fg-neutral-primary transition-colors"
+          className="-m-3 p-3 text-fg-neutral-secondary hover:text-fg-neutral-primary transition-colors"
           aria-label="뒤로 가기"
         >
           <ChevronLeft className="w-5 h-5" />

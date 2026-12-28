@@ -4,7 +4,7 @@
 export const TRACKING_VERSION = "5";
 
 // 홈 화면 UI 개선 시 올립니다 (개선 전후 행동 비교용).
-export const HOME_VERSION = "v1";
+export const HOME_VERSION = "v2";
 
 // 재료 확인 화면 UI 개선 시 올립니다.
 export const REVIEW_VERSION = "v1";

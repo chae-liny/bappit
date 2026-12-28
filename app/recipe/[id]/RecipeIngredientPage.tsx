@@ -327,28 +327,28 @@ function unresolvedMessage(ingName: string): string {
 
 function StatusBadge({ ds, isEssential }: { ds: IngredientDisplayState; isEssential: boolean }) {
   if (isEssential || ds === "essential_missing") {
-    return <Badge variant="essential" className="rounded-full">필수 재료</Badge>;
+    return <Badge variant="essential">필수 재료</Badge>;
   }
   if (ds === "substitute_unconfirmed" || ds === "substitute_have") {
-    return <Badge variant="substitute" className="rounded-full">대체 가능</Badge>;
+    return <Badge variant="substitute">대체 가능</Badge>;
   }
   if (ds === "substitute_omitted") {
-    return <Badge variant="optional" className="rounded-full">없어도 무방</Badge>;
+    return <Badge variant="optional">없어도 무방</Badge>;
   }
   if (ds === "substitute_required" || ds === "failed") {
-    return <Badge variant="replacement_needed" className="rounded-full">대체재 필요</Badge>;
+    return <Badge variant="replacement_needed">대체재 필요</Badge>;
   }
   if (ds === "substitute_uncertain") {
-    return <Badge variant="uncertain" className="rounded-full">판단 불가</Badge>;
+    return <Badge variant="uncertain">판단 불가</Badge>;
   }
   if (ds === "optional" || ds === "optional_fallback") {
-    return <Badge variant="optional" className="rounded-full">없어도 무방</Badge>;
+    return <Badge variant="optional">없어도 무방</Badge>;
   }
   if (ds === "method_change" || ds === "method_change_fallback") {
-    return <Badge variant="method_change" className="rounded-full">조리법 변경</Badge>;
+    return <Badge variant="method_change">조리법 변경</Badge>;
   }
   if (ds === "uncertain") {
-    return <Badge variant="uncertain" className="rounded-full">판단 불가</Badge>;
+    return <Badge variant="uncertain">판단 불가</Badge>;
   }
   return null;
 }
@@ -1045,7 +1045,7 @@ export default function RecipeIngredientPage({ recipeId }: { recipeId: string })
       <div ref={headerRef} className="sticky top-0 z-20 bg-bg-layer-floating px-page-x py-4 pt-[calc(1rem+env(safe-area-inset-top))] flex items-center gap-3">
         <button
           onClick={() => router.back()}
-          className="text-fg-neutral-primary hover:text-fg-neutral-primary transition-colors"
+          className="-m-2.5 p-2.5 text-fg-neutral-primary hover:text-fg-neutral-primary transition-colors"
           aria-label="뒤로"
         >
           <ChevronLeft className="w-6 h-6" />
@@ -1094,6 +1094,7 @@ export default function RecipeIngredientPage({ recipeId }: { recipeId: string })
                   suggestedAmount={ing.suggested_amount}
                   isSelected={excluded.includes(ing.id)}
                   onToggle={() => toggleExcluded(ing.id)}
+                  strikeOnSelect
                 />
               ))}
             </div>
@@ -1110,7 +1111,7 @@ export default function RecipeIngredientPage({ recipeId }: { recipeId: string })
                   <span className="type-label text-fg-neutral-primary">없는 재료 {excluded.length}개</span>
                   <button
                     onClick={resetAll}
-                    className="type-caption text-fg-neutral-tertiary hover:text-fg-neutral-primary transition-colors"
+                    className="-my-3.5 -mr-2 px-2 py-3.5 type-caption text-fg-neutral-tertiary hover:text-fg-neutral-primary transition-colors"
                   >
                     초기화
                   </button>

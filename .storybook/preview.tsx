@@ -1,5 +1,9 @@
 import type { Preview } from "@storybook/nextjs-vite";
+import { sb } from "storybook/test";
 import "../app/globals.css";
+
+// 스토리에서 분석 이벤트를 실제로 보내지 않도록 스파이로 감싼다
+sb.mock(import("../lib/analytics.ts"), { spy: true });
 
 const preview: Preview = {
   parameters: {

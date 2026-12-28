@@ -47,21 +47,37 @@ function DialogOverlay({
   )
 }
 
+/**
+ * floating: 서비스 영역 하단에서 12px 띄운 네 모서리 라운드 바텀시트(온보딩·의견 남기기).
+ * 모바일·데스크톱 모두 같은 형태이며 위치·폭은 --sheet-* 변수로 정한다(서비스 컨테이너 기준,
+ * OnboardingSheet가 실제 컨테이너를 측정해 설정). Dim은 브라우저 전체에 적용한다. 기본 variant(중앙 모달)와 다른 시트는 영향받지 않는다.
+ */
+const FLOATING_CONTENT =
+  "fixed z-50 flex flex-col left-(--sheet-left) bottom-(--sheet-bottom) w-(--sheet-w) max-h-(--sheet-maxh) overflow-hidden rounded-2xl bg-bg-layer-floating text-fg-neutral-primary outline-none duration-250 data-open:animate-in data-open:fade-in-0 data-open:slide-in-from-bottom-full data-closed:animate-out data-closed:fade-out-0 data-closed:slide-out-to-bottom-full motion-reduce:animate-none data-[swiped=true]:animate-none!"
+const FLOATING_OVERLAY =
+  "bg-bg-layer-overlay/40 supports-backdrop-filter:backdrop-blur-none duration-250 motion-reduce:animate-none"
+
 function DialogContent({
   className,
   children,
   showCloseButton = true,
+  variant = "default",
   ...props
 }: React.ComponentProps<typeof DialogPrimitive.Content> & {
   showCloseButton?: boolean
+  variant?: "default" | "floating"
 }) {
+  const floating = variant === "floating"
   return (
     <DialogPortal>
-      <DialogOverlay />
+      <DialogOverlay className={floating ? FLOATING_OVERLAY : undefined} />
       <DialogPrimitive.Content
         data-slot="dialog-content"
+        data-variant={variant}
         className={cn(
-          "fixed top-1/2 left-1/2 z-50 grid w-[calc(100%-2rem)] sm:max-w-content-max max-h-[calc(100dvh-2rem)] overflow-y-auto -translate-x-1/2 -translate-y-1/2 gap-6 rounded-xl bg-bg-layer-floating p-6 text-sm text-fg-neutral-primary shadow-overlay duration-100 outline-none data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95",
+          floating
+            ? FLOATING_CONTENT
+            : "fixed top-1/2 left-1/2 z-50 grid w-[calc(100%-2rem)] sm:max-w-content-max max-h-[calc(100dvh-2rem)] overflow-y-auto -translate-x-1/2 -translate-y-1/2 gap-6 rounded-xl bg-bg-layer-floating p-6 text-sm text-fg-neutral-primary shadow-overlay duration-100 outline-none data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95",
           className
         )}
         {...props}

@@ -101,7 +101,6 @@
 
   /* ── Shadow (DESIGN.md) ── */
   --shadow-bottom:   0 -4px 16px 0 color-mix(in srgb, var(--palette-gray-900) 8%, transparent);
-  --shadow-recipe-card: 0 2px 12px 0 color-mix(in srgb, var(--palette-gray-900) 10%, transparent);
   --shadow-floating: 0 4px 16px 0 color-mix(in srgb, var(--palette-gray-900) 12%, transparent);
   --shadow-overlay:  0 8px 32px 0 color-mix(in srgb, var(--palette-gray-900) 16%, transparent);
 
@@ -119,9 +118,9 @@
 
 /* ── Typography Scale (DESIGN.md) ── */
 @utility type-title-1 {
-  font-size: 22px;
+  font-size: 24px;
   font-weight: 700;
-  line-height: 2rem;
+  line-height: 2.25rem;
   letter-spacing: -0.02em;
 }
 @utility type-heading-1 {
@@ -173,15 +172,15 @@
   letter-spacing: 0em;
 }
 @utility type-recipe-ingredient {
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 600;
-  line-height: 1.25rem;
+  line-height: 1.3125rem;
   letter-spacing: -0.01em;
 }
 @utility type-recipe-body {
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 400;
-  line-height: 1.25rem;
+  line-height: 1.3125rem;
   letter-spacing: 0em;
 }
 
@@ -375,6 +374,21 @@
     --sidebar-ring:               oklch(0.553 0.013 58.071);
   }
 
+  /* 서비스 콘텐츠 영역 너비 — app/layout.tsx 폰 컨테이너 폭과 같은 공식.
+     Floating Bottom Sheet(portal로 body에 렌더링)가 콘텐츠 영역 기준 폭을 계산할 때 사용 */
+  :root {
+    --content-w: 100vw;
+    /* Floating Bottom Sheet 위치 기본값. 실제 값은 OnboardingSheet가 서비스 컨테이너를 측정해 덮어쓴다 */
+    --sheet-left: calc(50% - (var(--content-w) - 24px) / 2);
+    --sheet-w: calc(var(--content-w) - 24px);
+    --sheet-bottom: max(12px, env(safe-area-inset-bottom, 0px));
+    --sheet-maxh: 90dvh;
+  }
+  @media (min-width: 640px) {
+    :root {
+      --content-w: max(360px, min(393px, calc((100dvh - 48px) * 393 / 852)));
+    }
+  }
   * {
     border-color: var(--stroke-neutral-muted);
   }

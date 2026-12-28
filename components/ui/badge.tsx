@@ -18,12 +18,12 @@ const badgeVariants = cva(
         ghost:
         "hover:bg-bg-neutral-muted hover:text-fg-neutral-tertiary dark:hover:bg-bg-neutral-muted/50",
         link: "text-fg-neutral-primary underline-offset-4 hover:underline",
-        essential: "bg-bg-critical-weak text-fg-critical-contrast",
-        replacement_needed: "bg-bg-critical-weak text-fg-critical-contrast",
-        substitute: "bg-bg-warning-weak text-fg-warning-contrast",
-        optional: "bg-bg-positive-weak text-fg-positive-contrast",
-        uncertain: "bg-bg-neutral-muted text-fg-neutral-primary",
-        method_change: "bg-bg-informative-weak text-fg-informative-contrast",
+        essential: "rounded-full bg-bg-critical-weak text-fg-critical-contrast",
+        replacement_needed: "rounded-full bg-bg-critical-weak text-fg-critical-contrast",
+        substitute: "rounded-full bg-bg-warning-weak text-fg-warning-contrast",
+        optional: "rounded-full bg-bg-positive-weak text-fg-positive-contrast",
+        uncertain: "rounded-full bg-bg-neutral-muted text-fg-neutral-primary",
+        method_change: "rounded-full bg-bg-informative-weak text-fg-informative-contrast",
       },
     },
     defaultVariants: {

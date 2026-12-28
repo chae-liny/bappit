@@ -31,7 +31,7 @@ const { red, amber, green, blue } = pastelPalette;
 // ═══ Typography ════════════════════════════════════════════════
 
 const typography = [
-  { name: "title-1",        cls: "type-title-1",        weight: 700, size: "22px", sample: "저장한 레시피, 내게 딱 맞게." },
+  { name: "title-1",        cls: "type-title-1",        weight: 700, size: "24px", sample: "저장한 레시피, 내게 딱 맞게." },
   { name: "heading-1",      cls: "type-heading-1",      weight: 700, size: "20px", sample: "레시피 분석 결과" },
   { name: "heading-2",      cls: "type-heading-2",      weight: 600, size: "18px", sample: "재료 선택" },
   { name: "heading-3",      cls: "type-heading-3",      weight: 600, size: "16px", sample: "재료 목록" },
@@ -48,9 +48,11 @@ const radii = [
   { name: "none",  value: "0px",    token: "rounded-none" },
   { name: "xs",    value: "4px",    token: "rounded-xs"   },
   { name: "sm",    value: "8px",    token: "rounded-sm"   },
+  { name: "sm-plus", value: "10px",  token: "rounded-sm-plus" },
   { name: "md",    value: "12px",   token: "rounded-md"   },
   { name: "lg",    value: "16px",   token: "rounded-lg"   },
   { name: "xl",    value: "24px",   token: "rounded-xl"   },
+  { name: "2xl",   value: "32px",   token: "rounded-2xl"  },
   { name: "full",  value: "9999px", token: "rounded-full" },
 ];
 

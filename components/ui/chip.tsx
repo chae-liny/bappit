@@ -9,6 +9,8 @@ export interface ChipProps {
   onToggle?: () => void;
   disabled?: boolean;
   size?: "lg" | "md";
+  /** 선택 시 재료명·수량에 취소선을 적용한다. '없는 재료' 선택처럼 선택이 '제외'를 뜻할 때만 사용. */
+  strikeOnSelect?: boolean;
   className?: string;
 }
 
@@ -20,6 +22,7 @@ export function Chip({
   onToggle,
   disabled = false,
   size = "lg",
+  strikeOnSelect = false,
   className,
 }: ChipProps) {
   const displayAmount = amount === undefined && suggestedAmount === undefined
@@ -39,25 +42,35 @@ export function Chip({
         "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus-ring focus-visible:ring-offset-1",
         "disabled:opacity-50 disabled:pointer-events-none",
         // size 베리언트
-        size === "lg" && "px-3.5 h-9 type-label",
+        size === "lg" && "px-3.5 h-10 type-label",
         size === "md" && "px-2.5 h-8 type-caption-strong",
         // 선택 상태
         isSelected
-          ? "bg-bg-brand-weak border-stroke-brand-weak text-fg-neutral-primary active:bg-bg-brand-weak-pressed"
-          : "bg-bg-layer-default border-stroke-neutral-muted text-fg-neutral-primary hover:bg-bg-neutral-muted active:bg-bg-neutral-weak",
+          ? "bg-bg-layer-default border-stroke-brand-solid shadow-[inset_0_0_0_1px_var(--stroke-brand-solid)] text-fg-neutral-primary active:bg-bg-neutral-muted"
+          : "bg-bg-layer-default border-stroke-neutral-subtle text-fg-neutral-primary hover:bg-bg-neutral-muted active:bg-bg-neutral-weak",
         className
       )}
     >
-      <span className="whitespace-nowrap">{name}</span>
-      {displayAmount && (
-        <span className={cn(
-          "ml-1 whitespace-nowrap",
-          size === "lg" ? "type-body-2" : "type-caption",
-          isSelected ? "text-fg-neutral-secondary" : "text-fg-neutral-tertiary"
-        )}>
-          {displayAmount}
-        </span>
-      )}
+      {/* 이름·공백·수량을 한 인라인 흐름에 두어 취소선이 사이 공백까지 이어지게 한다 */}
+      <span
+        className={cn(
+          "whitespace-nowrap decoration-1",
+          strikeOnSelect && isSelected && "line-through text-fg-neutral-secondary"
+        )}
+      >
+        {name}
+        {displayAmount && (
+          <>
+            {" "}
+            <span className={cn(
+              size === "lg" ? "type-body-2" : "type-caption",
+              isSelected ? "text-fg-neutral-secondary" : "text-fg-neutral-tertiary"
+            )}>
+              {displayAmount}
+            </span>
+          </>
+        )}
+      </span>
     </button>
   );
 }

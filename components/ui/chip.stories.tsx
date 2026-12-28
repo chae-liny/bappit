@@ -11,6 +11,7 @@ const meta: Meta<typeof Chip> = {
     amount: { control: "text" },
     name: { control: "text" },
     size: { control: "radio", options: ["lg", "md"] },
+    strikeOnSelect: { control: "boolean" },
   },
   args: {
     name: "대파",
@@ -28,6 +29,11 @@ export const Default: Story = {};
 
 export const Selected: Story = {
   args: { isSelected: true },
+};
+
+export const SelectedStrike: Story = {
+  name: "Selected (없는 재료 · 취소선)",
+  args: { isSelected: true, strikeOnSelect: true },
 };
 
 export const SizeMd: Story = {

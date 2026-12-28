@@ -246,7 +246,7 @@ function RecipeCardDisplay({
                       {ing.emoji && <span className="text-sm shrink-0">{ing.emoji}</span>}
                       <span className="type-recipe-ingredient text-fg-neutral-primary">{ing.name}</span>
                     </div>
-                    <span className="type-caption shrink-0 tabular-nums text-fg-neutral-tertiary">
+                    <span className="type-recipe-body shrink-0 tabular-nums text-fg-neutral-tertiary">
                       {formatIngredientAmount(ing.amount, ing.suggested_amount)}
                     </span>
                   </div>
@@ -262,7 +262,7 @@ function RecipeCardDisplay({
                   {ing.emoji && <span className="text-sm shrink-0">{ing.emoji}</span>}
                   <span className="type-label text-fg-neutral-primary">{ing.name}</span>
                 </div>
-                <span className="type-caption shrink-0 tabular-nums text-fg-neutral-secondary">
+                <span className="type-recipe-body shrink-0 tabular-nums text-fg-neutral-secondary">
                   {formatIngredientAmount(ing.amount, ing.suggested_amount)}
                 </span>
               </div>
@@ -279,7 +279,7 @@ function RecipeCardDisplay({
         <ol className="space-y-1.5">
           {steps.map((step, i) => (
             <li key={i} className="flex gap-1.5 type-recipe-body">
-              <span className="shrink-0 w-4 h-4 rounded-full bg-bg-neutral-muted text-fg-neutral-tertiary type-caption-strong flex items-center justify-center my-0.5">
+              <span className="shrink-0 w-5 h-5 rounded-full bg-bg-neutral-muted text-fg-neutral-tertiary type-caption-strong flex items-center justify-center mt-px">
                 {i + 1}
               </span>
               <span className="text-fg-neutral-primary">
@@ -603,7 +603,8 @@ export default function RecipeCardMainPage({ recipeId }: { recipeId: string }) {
       <div className="sticky top-0 z-20 bg-bg-brand-weak px-page-x py-4 pt-[calc(1rem+env(safe-area-inset-top))] flex items-center gap-3">
         <button
           onClick={() => router.back()}
-          className="text-fg-neutral-secondary hover:text-fg-neutral-primary transition-colors"
+          className="-m-2.5 p-2.5 text-fg-neutral-secondary hover:text-fg-neutral-primary transition-colors"
+          aria-label="뒤로"
         >
           <ChevronLeft className="w-6 h-6" />
         </button>
@@ -660,7 +661,7 @@ export default function RecipeCardMainPage({ recipeId }: { recipeId: string }) {
           </div>
         )}
 
-        <div className="rounded-xl shadow-recipe-card">
+        <div className="rounded-xl">
           <RecipeCardDisplay
             state={state}
             exportRef={cardRef as React.RefObject<HTMLDivElement>}

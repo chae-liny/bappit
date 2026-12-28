@@ -219,7 +219,7 @@ export function RecipeFeedback({
             aria-pressed={rating === value}
             onClick={() => handleRatingClick(value)}
             className={cn(
-              "whitespace-nowrap gap-2 justify-center",
+              "rounded-md whitespace-nowrap gap-2 justify-center",
               rating === value
                 ? "border-0 focus-visible:border-0 bg-bg-layer-default text-fg-neutral-primary hover:bg-bg-layer-default active:bg-bg-layer-default shadow-[inset_0_0_0_2px_var(--stroke-brand-solid)]"
                 : "border-0"

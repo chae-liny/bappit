@@ -63,7 +63,7 @@ export const BorderRadius: Story = {
     <div>
       <h2 style={{ fontSize: 18, fontWeight: 700, marginBottom: 4 }}>Border Radius</h2>
       <p style={{ fontSize: 13, color: "#888", marginBottom: 24 }}>
-        7개 토큰: <code>rounded-none / xs / sm / md / lg / xl / full</code>
+        9개 토큰: <code>rounded-none / xs / sm / sm-plus / md / lg / xl / 2xl / full</code>
       </p>
       <RadiusScale />
     </div>
