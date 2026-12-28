@@ -308,7 +308,7 @@ export default function UploadPage() {
             {dragActive ? (
               "여기에 놓아주세요."
             ) : (
-              "재료와 조리법이 보이는 캡처 · 최대 3장"
+              "재료와 조리법이 보이게 올려주세요 · 최대 3장"
             )}
           </p>
 
