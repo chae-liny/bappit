@@ -50,8 +50,9 @@ export function HomeResultPreview() {
             흐름에 두어 박스 높이가 그룹 높이가 된다 */}
         <div
           className="relative bg-bg-brand-weak shadow-floating"
-          style={{ marginLeft: u(82.14), marginTop: u(74.14), width: u(262.86), padding: u(16), borderRadius: u(24) }}
+          style={{ marginLeft: u(82.14), marginTop: u(74.14), width: u(262.86), padding: u(16), paddingTop: u(12), borderRadius: u(24) }}
         >
+          {/* 박스 위 끝 ↔ 카드 사이에서 문구가 세로 가운데: 위 12+4, 아래 4+12 */}
           <figcaption className="flex justify-center">
             <span className="sr-only">바꾼 재료</span>
             <span
@@ -65,7 +66,7 @@ export function HomeResultPreview() {
           </figcaption>
           <div
             className="relative aspect-square overflow-hidden bg-bg-layer-default"
-            style={{ marginTop: u(8), borderRadius: u(16) }}
+            style={{ marginTop: u(12), borderRadius: u(16) }}
           >
             <Image
               src={afterImage}
