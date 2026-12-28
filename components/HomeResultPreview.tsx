@@ -7,6 +7,7 @@ import afterImage from "@/public/image/after.png";
  * 기준 화면(393px)에서 미리보기 폭은 353px. 아래 모든 치수는 이 353 단위의 좌표이며,
  * --u(= 컨테이너 폭 / 353)를 곱해 그룹 전체가 같은 비율로 커지고 줄어든다.
  * 화면 높이별로 개별 요소를 따로 조정하지 않는다.
+ * 폭 상한은 앱 높이 × 353/852 이므로, 낮은 화면에서는 그룹 높이가 앱 높이의 약 43.8%(373/852)가 된다.
  */
 const u = (n: number) => `calc(${n} * var(--u))`;
 const text = (size: number, lineHeight: number) => ({ fontSize: u(size), lineHeight: u(lineHeight) });
@@ -14,7 +15,7 @@ const text = (size: number, lineHeight: number) => ({ fontSize: u(size), lineHei
 /** 홈 결과 미리보기: 내 캡처(원본)가 내 재료에 맞춘 레시피 한 장으로 바뀌는 모습 */
 export function HomeResultPreview() {
   return (
-    <figure className="w-full max-w-90 mx-auto [container-type:inline-size]">
+    <figure className="w-full max-w-[min(var(--spacing)*90,var(--app-h,100svh)*353/852)] mx-auto [container-type:inline-size]">
       {/* flow-root: 결과 박스의 margin-top 이 밖으로 빠져 원본까지 함께 내려가지 않게 한다 */}
       <div className="relative flow-root [--u:calc(100cqw/353)]">
         {/* 원본 캡처: 좌측 상단 */}
